@@ -1,0 +1,34 @@
+# Controllers for RIVET (prepared for M1; not yet tested).
+controller_manager:
+  ros__parameters:
+    update_rate: 250
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    rail_arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    gripper_controller:
+      type: parallel_gripper_action_controller/GripperActionController
+
+rail_arm_controller:
+  ros__parameters:
+    joints:
+      - rail_joint
+      - base_yaw_joint
+      - shoulder_joint
+      - elbow_joint
+      - wrist_roll_1_joint
+      - wrist_pitch_joint
+      - wrist_roll_2_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    allow_partial_joints_goal: false
+
+gripper_controller:
+  ros__parameters:
+    joint: finger_left_joint

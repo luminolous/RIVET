@@ -1,0 +1,26 @@
+# RIVET exchangeable tools. Frames: tool origin = grip-block top centre, +Z away from the gripper.
+# When a tool is held, its origin coincides with the robot frame `tool_mount` (gripper_base + 0.060 m).
+# Values from the Fusion export (RIVET_tool_suction v2, _magnet v1, _camera v1).
+tools:
+  suction:
+    model: tool_suction
+    mesh: meshes/tools/visual/tool_suction.stl
+    mass_kg: 0.065591
+    com_m: [-0.000000, 0.000000, 0.025141]
+    tcp_m: [0.0, 0.0, 0.085]
+    grip: {finger_opening_per_finger_m: 0.015, aruco_id: null}   # aruco_id assigned in M3
+  magnet:
+    model: tool_magnet
+    mesh: meshes/tools/visual/tool_magnet.stl
+    mass_kg: 0.110463
+    com_m: [-0.000000, 0.000000, 0.034231]
+    tcp_m: [0.0, 0.0, 0.065]
+    grip: {finger_opening_per_finger_m: 0.015, aruco_id: null}   # aruco_id assigned in M3
+  camera:
+    model: tool_camera
+    mesh: meshes/tools/visual/tool_camera.stl
+    mass_kg: 0.098394
+    com_m: [0.000000, -0.000000, 0.028130]
+    camera_optical_frame_m: [0.0, 0.0, 0.063]   # optical axis +Z
+    camera: {width: 1280, height: 960, hfov_deg: 60}
+    grip: {finger_opening_per_finger_m: 0.015, aruco_id: null}   # aruco_id assigned in M3

@@ -1,0 +1,323 @@
+<?xml version="1.0"?>
+<!--
+  RIVET robot description.
+  Generated from Fusion 360 export of RIVET_robot v11 (M0 complete) plus the M0 hand-off joint table.
+  Meshes are in world millimetres at zero pose; each link's visual origin cancels its frame offset.
+  All link frames are axis-aligned with world at zero pose.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rivet">
+
+  <xacro:arg name="sim_mode" default="none"/>  <!-- none | mock | gz -->
+  <xacro:arg name="mount_xyz" default="0 0 0"/>  <!-- rail base pose in world, e.g. "0 0 0.9" on the bench -->
+
+  <xacro:property name="pkg" value="package://rivet_description"/>
+  <xacro:property name="mesh_scale" value="0.001 0.001 0.001"/>
+
+  <material name="rivet_alu"><color rgba="0.78 0.79 0.81 1"/></material>
+  <material name="rivet_dark"><color rgba="0.35 0.36 0.38 1"/></material>
+  <material name="rivet_abs"><color rgba="0.92 0.92 0.90 1"/></material>
+  <material name="rivet_black"><color rgba="0.08 0.08 0.08 1"/></material>
+
+  <link name="world"/>
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="$(arg mount_xyz)" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/base_link.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/base_link.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.7 2.06687708e-19 0.0204796146" rpy="0 0 0"/>
+      <mass value="1.8563904"/>
+      <inertia ixx="0.000897476853" ixy="5.98561201e-19" ixz="-1.25677246e-17" iyy="0.365622359" iyz="-2.2235796e-19" izz="0.365637737"/>
+    </inertial>
+  </link>
+
+  <link name="carriage">
+    <visual>
+      <origin xyz="-0.06 0 -0.0525" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/carriage.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.0525" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/carriage.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="1.42108547e-17 -0.0226003349 -0.000263448165" rpy="0 0 0"/>
+      <mass value="0.611072419"/>
+      <inertia ixx="0.00104386508" ixy="-3.88494933e-19" ixz="7.98867861e-20" iyy="0.000621355734" iyz="7.26905419e-05" izz="0.00151386889"/>
+    </inertial>
+  </link>
+
+  <link name="turret">
+    <visual>
+      <origin xyz="-0.06 0 -0.065" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/turret.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.065" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/turret.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00779896229 -1.07770127e-17 0.0455994711" rpy="0 0 0"/>
+      <mass value="0.592310551"/>
+      <inertia ixx="0.000970964302" ixy="-2.95338102e-19" ixz="-0.000158910067" iyy="0.00143157701" iyz="9.21055245e-20" izz="0.00101874949"/>
+    </inertial>
+  </link>
+
+  <link name="upper_arm">
+    <visual>
+      <origin xyz="-0.06 0 -0.145" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/upper_arm.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.145" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/upper_arm.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00276849239 3.78926295e-17 0.144553516" rpy="0 0 0"/>
+      <mass value="0.648051013"/>
+      <inertia ixx="0.00820077136" ixy="1.90417262e-19" ixz="-0.000243007827" iyy="0.00844237928" iyz="1.20569831e-18" izz="0.000673963056"/>
+    </inertial>
+  </link>
+
+  <link name="forearm">
+    <visual>
+      <origin xyz="-0.06 0 -0.425" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/forearm.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.425" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/forearm.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-1.51926917e-05 -1.13238928e-07 0.0989840568" rpy="0 0 0"/>
+      <mass value="0.456458568"/>
+      <inertia ixx="0.00237195221" ixy="7.08552575e-08" ixz="-3.79047014e-08" iyy="0.00238033837" iyz="-2.51661524e-09" izz="0.000202210405"/>
+    </inertial>
+  </link>
+
+  <link name="wrist_1">
+    <visual>
+      <origin xyz="-0.06 0 -0.615" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/wrist_1.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.615" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/wrist_1.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0111580066 -3.31494422e-13 0.0430923931" rpy="0 0 0"/>
+      <mass value="0.199436631"/>
+      <inertia ixx="0.000144707284" ixy="-7.37664952e-16" ixz="-3.76247556e-05" iyy="0.000259145327" iyz="-1.95636355e-15" izz="0.000165813121"/>
+    </inertial>
+  </link>
+
+  <link name="wrist_2">
+    <visual>
+      <origin xyz="-0.06 0 -0.675" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/wrist_2.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.675" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/wrist_2.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-1.83869986e-12 0 0.0208382392" rpy="0 0 0"/>
+      <mass value="0.137663387"/>
+      <inertia ixx="6.91971904e-05" ixy="-1.4650503e-20" ixz="4.11837024e-15" iyy="7.30199916e-05" iyz="-7.53530571e-20" izz="3.48399054e-05"/>
+    </inertial>
+  </link>
+
+  <link name="flange">
+    <visual>
+      <origin xyz="-0.06 0 -0.675" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/flange.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.675" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/flange.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="3.60489594e-12 4.97403239e-18 0.0549788875" rpy="0 0 0"/>
+      <mass value="0.0385696199"/>
+      <inertia ixx="6.91327914e-06" ixy="1.15107923e-20" ixz="-2.84217094e-18" iyy="7.18387538e-06" iyz="4.31614208e-20" izz="1.33001655e-05"/>
+    </inertial>
+  </link>
+
+  <link name="gripper_base">
+    <visual>
+      <origin xyz="-0.06 0 -0.735" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/gripper_base.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_abs"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.735" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/gripper_base.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00363005766 -1.41905763e-18 0.0174388873" rpy="0 0 0"/>
+      <mass value="0.21230295"/>
+      <inertia ixx="3.39127846e-05" ixy="-7.94238591e-20" ixz="-4.70978206e-08" iyy="0.00012097779" iyz="1.12130122e-20" izz="0.000123634282"/>
+    </inertial>
+  </link>
+
+  <link name="finger_left">
+    <visual>
+      <origin xyz="-0.06 0 -0.77" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/finger_left.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_abs"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.77" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/finger_left.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0073824292 0 0.0261266494" rpy="0 0 0"/>
+      <mass value="0.00965784"/>
+      <inertia ixx="2.58046597e-06" ixy="1.7151558e-22" ixz="-6.91992121e-08" iyy="2.37100173e-06" iyz="1.08846265e-21" izz="5.67595601e-07"/>
+    </inertial>
+  </link>
+
+  <link name="finger_right">
+    <visual>
+      <origin xyz="-0.06 0 -0.77" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/visual/finger_right.stl" scale="${mesh_scale}"/></geometry>
+      <material name="rivet_abs"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 -0.77" rpy="0 0 0"/>
+      <geometry><mesh filename="${pkg}/meshes/collision/finger_right.stl" scale="${mesh_scale}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0073824292 0 0.0261266494" rpy="0 0 0"/>
+      <mass value="0.00965784"/>
+      <inertia ixx="2.58046597e-06" ixy="2.1410651e-22" ixz="6.91992121e-08" iyy="2.37100173e-06" iyz="1.17106325e-21" izz="5.67595601e-07"/>
+    </inertial>
+  </link>
+
+  <joint name="rail_joint" type="prismatic">
+    <parent link="base_link"/>
+    <child link="carriage"/>
+    <origin xyz="0.06 0 0.0525" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.28" effort="50" velocity="0.3"/>
+    <dynamics damping="5" friction="0.0"/>
+  </joint>
+
+  <joint name="base_yaw_joint" type="revolute">
+    <parent link="carriage"/>
+    <child link="turret"/>
+    <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.96705973" upper="2.96705973" effort="5" velocity="1.57079633"/>
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <joint name="shoulder_joint" type="revolute">
+    <parent link="turret"/>
+    <child link="upper_arm"/>
+    <origin xyz="0 0 0.08" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-1.57079633" upper="1.83259571" effort="15" velocity="1.04719755"/>
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <joint name="elbow_joint" type="revolute">
+    <parent link="upper_arm"/>
+    <child link="forearm"/>
+    <origin xyz="0 0 0.28" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-2.0943951" upper="2.0943951" effort="7" velocity="1.04719755"/>
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <joint name="wrist_roll_1_joint" type="revolute">
+    <parent link="forearm"/>
+    <child link="wrist_1"/>
+    <origin xyz="0 0 0.19" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159265" upper="3.14159265" effort="1.5" velocity="2.0943951"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+
+  <joint name="wrist_pitch_joint" type="revolute">
+    <parent link="wrist_1"/>
+    <child link="wrist_2"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="-2.0943951" upper="2.0943951" effort="1.5" velocity="2.0943951"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+
+  <joint name="wrist_roll_2_joint" type="revolute">
+    <parent link="wrist_2"/>
+    <child link="flange"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.14159265" upper="3.14159265" effort="1" velocity="2.0943951"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+
+  <joint name="gripper_mount" type="fixed">
+    <parent link="flange"/>
+    <child link="gripper_base"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="finger_left_joint" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="finger_left"/>
+    <origin xyz="0 0 0.035" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="0" upper="0.04" effort="20" velocity="0.05"/>
+    <dynamics damping="1" friction="0.0"/>
+  </joint>
+
+  <joint name="finger_right_joint" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="finger_right"/>
+    <origin xyz="0 0 0.035" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="0.04" effort="20" velocity="0.05"/>
+    <dynamics damping="1" friction="0.0"/>
+    <mimic joint="finger_left_joint" multiplier="1" offset="0"/>
+  </joint>
+
+  <!-- Reference frames -->
+  <!-- Gripper TCP: midpoint between the finger V-grooves, 70 mm beyond the flange face (world (60,0,805) mm at zero pose). -->
+  <link name="gripper_tcp"/>
+  <joint name="gripper_tcp_joint" type="fixed">
+    <parent link="gripper_base"/>
+    <child link="gripper_tcp"/>
+    <origin xyz="0 0 0.07" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Tool mount: grip-block top centre when a tool is held (world (60,0,795) mm at zero pose); tool TCP offsets are in config/tools.yaml. -->
+  <link name="tool_mount"/>
+  <joint name="tool_mount_joint" type="fixed">
+    <parent link="gripper_base"/>
+    <child link="tool_mount"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:include filename="$(find rivet_description)/urdf/rivet.ros2_control.xacro"/>
+  <xacro:rivet_ros2_control sim_mode="$(arg sim_mode)"/>
+
+</robot>

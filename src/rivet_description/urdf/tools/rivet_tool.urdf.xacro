@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!-- Standalone model of one RIVET exchangeable tool. Usage: xacro rivet_tool.urdf.xacro tool:=suction|magnet|camera
+     Frame: tool origin = grip-block top centre, +Z away from the gripper (attach to the robot's tool_mount frame). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rivet_tool">
+  <xacro:arg name="tool" default="suction"/>
+  <xacro:property name="tool" value="$(arg tool)"/>
+  <xacro:property name="pkg" value="package://rivet_description"/>
+  <material name="rivet_alu"><color rgba="0.78 0.79 0.81 1"/></material>
+  <material name="rivet_abs"><color rgba="0.92 0.92 0.90 1"/></material>
+
+  <xacro:if value="${tool == 'suction'}">
+    <link name="tool_suction">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/visual/tool_suction.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="rivet_alu"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/collision/tool_suction.stl" scale="0.001 0.001 0.001"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="-1.9581114e-13 1.25932244e-19 0.0251410896" rpy="0 0 0"/>
+        <mass value="0.0655912977"/>
+        <inertia ixx="3.11892679e-05" ixy="-1.7945645e-21" ixz="1.82002286e-16" iyy="3.33775837e-05" iyz="3.46639351e-21" izz="6.14757058e-06"/>
+      </inertial>
+    </link>
+    <link name="tool_suction_tcp"/>
+    <joint name="tool_suction_tcp_joint" type="fixed">
+      <parent link="tool_suction"/>
+      <child link="tool_suction_tcp"/>
+      <origin xyz="0 0 0.085" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <xacro:if value="${tool == 'magnet'}">
+    <link name="tool_magnet">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/visual/tool_magnet.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="rivet_alu"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/collision/tool_magnet.stl" scale="0.001 0.001 0.001"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="-7.76746961e-13 0 0.0342305485" rpy="0 0 0"/>
+        <mass value="0.110463333"/>
+        <inertia ixx="4.96089776e-05" ixy="-6.27942143e-21" ixz="3.67121186e-16" iyy="5.17972932e-05" iyz="6.54087895e-21" izz="1.05904691e-05"/>
+      </inertial>
+    </link>
+    <link name="tool_magnet_tcp"/>
+    <joint name="tool_magnet_tcp_joint" type="fixed">
+      <parent link="tool_magnet"/>
+      <child link="tool_magnet_tcp"/>
+      <origin xyz="0 0 0.065" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <xacro:if value="${tool == 'camera'}">
+    <link name="tool_camera">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/visual/tool_camera.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="rivet_abs"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="${pkg}/meshes/tools/collision/tool_camera.stl" scale="0.001 0.001 0.001"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="1.33437089e-14 -9.50972784e-19 0.0281304808" rpy="0 0 0"/>
+        <mass value="0.0983935588"/>
+        <inertia ixx="3.34622449e-05" ixy="4.70734562e-23" ixz="-4.74417019e-17" iyy="3.54967759e-05" iyz="-7.72534174e-22" izz="1.89052775e-05"/>
+      </inertial>
+    </link>
+    <link name="camera_optical"/>
+    <joint name="camera_optical_joint" type="fixed">
+      <parent link="tool_camera"/>
+      <child link="camera_optical"/>
+      <origin xyz="0 0 0.063" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+</robot>
