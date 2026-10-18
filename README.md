@@ -1,2 +1,2 @@
 # RIVET
-Rail-mounted Inspection &amp; Vise arm with Exchangeable Tools.
+Rail-mounted Inspection & Vise arm with Exchangeable Tools.
