@@ -2,7 +2,7 @@
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Fusion design → URDF, validated in RViz | Done (2026-10-19). Repo tag `m0-complete` |
+| M0 | Fusion design → URDF, validated in RViz | Done (2026-10-19), tag `m0-complete` |
 | M1 | Robot in Gazebo Harmonic + ros2_control | Next |
 | M2 | MoveIt 2 (rail + arm planning) | |
 | M3 | Workbench world (bench, pegboard, dock, tray, ArUco objects, camera) | |

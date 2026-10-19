@@ -362,7 +362,7 @@ Fusion 360 design
 ### 9.1 Package Layout
 
 ```
-rivet_ws/src/
+RIVET/src/
 ├── rivet_description/     # URDF/xacro (rail + arm + gripper), meshes from Fusion, ros2_control tags
 ├── rivet_tools/           # Tool models (SDF), tool registry (YAML), attach/detach helpers
 ├── rivet_gazebo/          # Workbench world, pegboard, dock, objects, cameras, launch files
