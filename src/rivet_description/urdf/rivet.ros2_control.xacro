@@ -5,8 +5,9 @@
     ros2_control interfaces for RIVET.
     sim_mode: none = no ros2_control block (RViz only), mock = mock_components/GenericSystem,
               gz = Gazebo Harmonic via gz_ros2_control.
-    The mock/gz blocks are prepared for M1 and are not yet tested in Gazebo.
-    finger_right_joint is a URDF mimic of finger_left_joint and is not commanded directly.
+    finger_right_joint is a URDF mimic of finger_left_joint. It is listed with state interfaces
+    only: ros2_control reads <mimic> just for joints in this block, and mimic joints may not
+    have command interfaces; the hardware (mock or gz) then drives it from finger_left_joint.
   -->
   <xacro:macro name="rivet_ros2_control" params="sim_mode">
     <xacro:unless value="${sim_mode == 'none'}">
@@ -57,6 +58,10 @@
         </joint>
         <joint name="finger_left_joint">
           <command_interface name="position"/>
+          <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+        <joint name="finger_right_joint">
           <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
           <state_interface name="velocity"/>
         </joint>
