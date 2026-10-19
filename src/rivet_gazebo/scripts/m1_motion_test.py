@@ -4,9 +4,12 @@
 Run against a running simulation (or mock hardware):
     ros2 run rivet_gazebo m1_motion_test.py
     ros2 run rivet_gazebo m1_motion_test.py --only gripper
+    ros2 run rivet_gazebo m1_motion_test.py --only hold --hold-seconds 10
 
 Each goal is sent, its result checked, then the final error is measured from /joint_states
 after a settle time, so steady-state error is reported rather than the controller's own verdict.
+The hold test keeps a pose, samples /joint_states for drift and peak velocity, and estimates
+the real-time factor from /clock.
 """
 import argparse
 import math
@@ -19,7 +22,9 @@ from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory, ParallelGripperCommand
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from rclpy.utilities import remove_ros_args
+from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectoryPoint
 
@@ -63,6 +68,14 @@ ARM_TOL_REVOLUTE = math.radians(0.5)
 GRIPPER_TOL = 0.001  # m
 SYMMETRY_TOL = 0.001  # m
 
+# Hold test: (label, arm pose, gripper opening per finger in m). Drift limits from the M1 milestone.
+HOLD_POSES = [
+    ("hold zero pose", [0.0] * 7, 0.0),
+    ("hold far_reach_horizontal", COMBINED_POSES["far_reach_horizontal"], 0.040),
+]
+HOLD_DRIFT_PRISMATIC = 0.002  # m
+HOLD_DRIFT_REVOLUTE = math.radians(1.0)
+
 SPEED_FRACTION = 0.5  # of the URDF velocity limit
 MIN_DURATION_S = 2.0
 SETTLE_S = 1.0
@@ -80,13 +93,21 @@ class MotionTest(Node):
     def __init__(self):
         super().__init__("m1_motion_test")
         self._positions: dict[str, float] = {}
+        self._samples: list[tuple[dict, dict]] | None = None  # (positions, velocities) while holding
+        self._sim_time: float | None = None
         self.create_subscription(JointState, "/joint_states", self._on_joint_states, 10)
+        self.create_subscription(Clock, "/clock", self._on_clock, qos_profile_sensor_data)
         self._arm = ActionClient(self, FollowJointTrajectory, "/rail_arm_controller/follow_joint_trajectory")
         self._gripper = ActionClient(self, ParallelGripperCommand, "/gripper_controller/gripper_cmd")
         self.results: list[Result] = []
 
     def _on_joint_states(self, msg: JointState) -> None:
         self._positions.update(zip(msg.name, msg.position))
+        if self._samples is not None:
+            self._samples.append((dict(zip(msg.name, msg.position)), dict(zip(msg.name, msg.velocity))))
+
+    def _on_clock(self, msg: Clock) -> None:
+        self._sim_time = msg.clock.sec + msg.clock.nanosec * 1e-9
 
     def spin_for(self, seconds: float) -> None:
         end = time.monotonic() + seconds
@@ -199,6 +220,48 @@ class MotionTest(Node):
         for target in GRIPPER_TARGETS:
             self.move_gripper(target)
 
+    def hold(self, label: str, arm_target: list[float], gripper_target: float, seconds: float) -> None:
+        self.move_arm(f"{label}: move", arm_target)
+        self.move_gripper(gripper_target)
+
+        print(f"[hold] {label} ({seconds:.0f} s) ...", flush=True)
+        sim_start, wall_start = self._sim_time, time.monotonic()
+        self._samples = []
+        self.spin_for(seconds)
+        samples, self._samples = self._samples, None
+        sim_end, wall_end = self._sim_time, time.monotonic()
+
+        if not samples:
+            self.results.append(Result(label, False, ["no /joint_states samples received"]))
+            return
+        targets = dict(zip(ARM_NAMES, arm_target))
+        targets[GRIPPER_JOINT] = targets[MIMIC_JOINT] = gripper_target
+        prismatic = {j.name for j in ARM_JOINTS if j.prismatic} | {GRIPPER_JOINT, MIMIC_JOINT}
+
+        passed = True
+        details = [f"{len(samples)} samples; columns: max drift from target, max |velocity|"]
+        for name, target in targets.items():
+            drift = max(abs(pos[name] - target) for pos, _ in samples if name in pos)
+            peak_vel = max((abs(vel[name]) for _, vel in samples if name in vel), default=float("nan"))
+            if name in prismatic:
+                ok = drift <= HOLD_DRIFT_PRISMATIC
+                details.append(f"{name:20s} {drift * 1000:8.3f} mm  {peak_vel * 1000:8.3f} mm/s  {'ok' if ok else 'FAIL'}")
+            else:
+                ok = drift <= HOLD_DRIFT_REVOLUTE
+                details.append(f"{name:20s} {math.degrees(drift):8.3f} deg {math.degrees(peak_vel):8.3f} deg/s {'ok' if ok else 'FAIL'}")
+            passed = passed and ok
+        if sim_start is not None and sim_end is not None:
+            details.append(f"real-time factor ~ {(sim_end - sim_start) / (wall_end - wall_start):.2f}")
+        else:
+            details.append("real-time factor: no /clock received")
+        self.results.append(Result(label, passed, details))
+
+    def run_hold(self, seconds: float) -> None:
+        for label, arm_target, gripper_target in HOLD_POSES:
+            self.hold(label, arm_target, gripper_target, seconds)
+        self.move_gripper(0.0)
+        self.move_arm("zero pose (end of hold)", [0.0] * len(ARM_JOINTS))
+
     def report(self) -> bool:
         print("\n===== M1 motion test summary =====")
         for r in self.results:
@@ -212,7 +275,8 @@ class MotionTest(Node):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--only", choices=["arm", "gripper"], help="Run only the arm or gripper part")
+    parser.add_argument("--only", choices=["arm", "gripper", "hold"], help="Run only one part of the test")
+    parser.add_argument("--hold-seconds", type=float, default=60.0, help="Duration of each hold (s)")
     args = parser.parse_args(remove_ros_args(sys.argv)[1:])
 
     rclpy.init()
@@ -220,12 +284,15 @@ def main() -> int:
     try:
         run_arm = args.only in (None, "arm")
         run_gripper = args.only in (None, "gripper")
-        if not node.wait_ready(run_arm, run_gripper):
+        run_hold = args.only in (None, "hold")
+        if not node.wait_ready(run_arm or run_hold, run_gripper or run_hold):
             return 2
         if run_arm:
             node.run_arm()
         if run_gripper:
             node.run_gripper()
+        if run_hold:
+            node.run_hold(args.hold_seconds)
         return 0 if node.report() else 1
     except KeyboardInterrupt:
         return 130
