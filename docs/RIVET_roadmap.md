@@ -3,8 +3,8 @@
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Fusion design → URDF, validated in RViz | Done (2026-10-19), tag `m0-complete` |
-| M1 | Robot in Gazebo Harmonic + ros2_control | Next |
-| M2 | MoveIt 2 (rail + arm planning) | |
+| M1 | Robot in Gazebo Harmonic + ros2_control | Done (2026-10-19), tag `m1-complete` |
+| M2 | MoveIt 2 (rail + arm planning) | Next |
 | M3 | Workbench world (bench, pegboard, dock, tray, ArUco objects, camera) | |
 | M4 | ArUco perception → object poses | |
 | M5 | Fetch & Return + automatic hand-over detection | |
@@ -33,3 +33,11 @@ New package `rivet_gazebo` (world + launch); small changes to `rivet_description
 | 7 Test script | Python script running steps 5–6 and printing per-joint error | Repeatable after any URDF change |
 
 Risks: mimic joint support in gz_ros2_control (fallback: drive both fingers explicitly); very light fingers (~10 g) causing instability (fallback: raise finger inertia in URDF only); gain/damping tuning; WSL rendering speed (fallback: headless server + RViz).
+
+### M1 outcome
+
+- New package `rivet_gazebo` (bench world, `sim.launch.py`, `/clock` bridge, `m1_motion_test.py`); `rivet_description` gained `mock.launch.py` and tested controller config.
+- Motion test 35/35 PASS (0.5° / 1 mm), 60 s holds with zero drift, real-time factor ≈ 1.0 on WSL2.
+- Mimic finger works through gz_ros2_control (`finger_right_joint` listed state-only in the ros2_control block); no inertia or damping changes were needed.
+- Prismatic joints locked on their limits under DART velocity control; fixed with a 2 mm physics-limit margin applied only with `sim_mode:=gz`.
+- The S7 audit pose reaches below the bench top, so the test uses a variant with J2 = 60°.

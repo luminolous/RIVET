@@ -5,7 +5,7 @@
   <version>0.1.0</version>
   <description>Gazebo Harmonic worlds, simulation launch files and bridge configuration for RIVET.</description>
   <maintainer email="syauqinabil132@gmail.com">Syauqi Nabil Tasri</maintainer>
-  <license>MIT</license>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
