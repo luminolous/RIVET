@@ -13,6 +13,15 @@
   <xacro:property name="pkg" value="package://rivet_description"/>
   <xacro:property name="mesh_scale" value="0.001 0.001 0.001"/>
 
+  <!--
+    Gazebo only: widen the physics limits of the prismatic joints by 2 mm at each end.
+    A prismatic joint resting exactly on its limit locks under gz_ros2_control velocity
+    commands (DART limit constraint), and rail/fingers start at their lower limit 0.
+    Controllers still command within the real range from the M0 hand-off (rail 0-1.28 m,
+    fingers 0-0.040 m); the margin is 0 for sim_mode none/mock.
+  -->
+  <xacro:property name="prismatic_sim_margin" value="${0.002 if '$(arg sim_mode)' == 'gz' else 0.0}"/>
+
   <material name="rivet_alu"><color rgba="0.78 0.79 0.81 1"/></material>
   <material name="rivet_dark"><color rgba="0.35 0.36 0.38 1"/></material>
   <material name="rivet_abs"><color rgba="0.92 0.92 0.90 1"/></material>
@@ -217,7 +226,7 @@
     <child link="carriage"/>
     <origin xyz="0.06 0 0.0525" rpy="0 0 0"/>
     <axis xyz="1 0 0"/>
-    <limit lower="0" upper="1.28" effort="50" velocity="0.3"/>
+    <limit lower="${0.0 - prismatic_sim_margin}" upper="${1.28 + prismatic_sim_margin}" effort="50" velocity="0.3"/>
     <dynamics damping="5" friction="0.0"/>
   </joint>
 
@@ -286,7 +295,7 @@
     <child link="finger_left"/>
     <origin xyz="0 0 0.035" rpy="0 0 0"/>
     <axis xyz="-1 0 0"/>
-    <limit lower="0" upper="0.04" effort="20" velocity="0.05"/>
+    <limit lower="${0.0 - prismatic_sim_margin}" upper="${0.04 + prismatic_sim_margin}" effort="20" velocity="0.05"/>
     <dynamics damping="1" friction="0.0"/>
   </joint>
 
@@ -295,7 +304,7 @@
     <child link="finger_right"/>
     <origin xyz="0 0 0.035" rpy="0 0 0"/>
     <axis xyz="1 0 0"/>
-    <limit lower="0" upper="0.04" effort="20" velocity="0.05"/>
+    <limit lower="${0.0 - prismatic_sim_margin}" upper="${0.04 + prismatic_sim_margin}" effort="20" velocity="0.05"/>
     <dynamics damping="1" friction="0.0"/>
     <mimic joint="finger_left_joint" multiplier="1" offset="0"/>
   </joint>
