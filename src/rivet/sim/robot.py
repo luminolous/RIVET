@@ -1,0 +1,167 @@
+"""Robot wrapper: loads a scene, reads robot state and sends joint targets.
+
+Arm vectors follow the order of `ARM_JOINTS`, hand vectors the order of `HAND_JOINTS`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from functools import lru_cache
+from pathlib import Path
+
+import mujoco
+import numpy as np
+from numpy.typing import ArrayLike
+
+# The models live outside the package, so RIVET must be installed in editable mode.
+MODELS_DIR = Path(__file__).resolve().parents[3] / "models"
+
+ARM_JOINTS = (
+    "shoulder_yaw",
+    "shoulder_pitch",
+    "upper_arm_roll",
+    "elbow_pitch",
+    "forearm_roll",
+    "wrist_pitch",
+    "wrist_roll",
+)
+HAND_JOINTS = (
+    "finger_a_proximal_joint",
+    "finger_a_distal_joint",
+    "finger_b_proximal_joint",
+    "finger_b_distal_joint",
+    "finger_c_proximal_joint",
+    "finger_c_distal_joint",
+)
+
+# Accepts targets that miss a limit only through floating-point rounding.
+_LIMIT_TOLERANCE_RAD = 1e-6
+
+
+class _JointGroup:
+    """Addresses of a set of joints and their actuators in the MuJoCo arrays."""
+
+    def __init__(self, model: mujoco.MjModel, joints: Sequence[str]) -> None:
+        self.names = tuple(joints)
+        joint_ids = [model.joint(name).id for name in joints]
+        # Finger actuators are named like their joints, without the "_joint" suffix.
+        actuator_ids = [model.actuator(name.removesuffix("_joint")).id for name in joints]
+        self.qpos = model.jnt_qposadr[joint_ids]
+        self.qvel = model.jnt_dofadr[joint_ids]
+        self.ctrl = model.actuator_ctrladr[actuator_ids]
+        self.limits_rad = model.jnt_range[joint_ids].copy()
+
+    def validated(self, positions_rad: ArrayLike) -> np.ndarray:
+        """Return the positions as an array, or raise if the shape or a value is invalid."""
+        positions = np.asarray(positions_rad, dtype=float)
+        if positions.shape != (len(self.names),):
+            raise ValueError(f"expected {len(self.names)} joint positions, got shape {positions.shape}")
+        lower, upper = self.limits_rad.T
+        # Written so that NaN also counts as outside the limits.
+        inside = (positions >= lower - _LIMIT_TOLERANCE_RAD) & (positions <= upper + _LIMIT_TOLERANCE_RAD)
+        if not inside.all():
+            details = ", ".join(
+                f"{name}={value:.4f} rad (range {low:.4f} to {high:.4f})"
+                for name, value, low, high, ok in zip(self.names, positions, lower, upper, inside)
+                if not ok
+            )
+            raise ValueError(f"joint position outside its limits: {details}")
+        return np.clip(positions, lower, upper)
+
+
+@lru_cache(maxsize=1)
+def _keyframes() -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """Arm and hand positions of every keyframe in the robot model.
+
+    They are read from the robot file because scenes add joints of their own,
+    which changes the layout of the full state vector.
+    """
+    model = mujoco.MjModel.from_xml_path(str(MODELS_DIR / "rivet.xml"))
+    arm = _JointGroup(model, ARM_JOINTS)
+    hand = _JointGroup(model, HAND_JOINTS)
+    return {
+        model.key(k).name: (model.key_qpos[k, arm.qpos].copy(), model.key_qpos[k, hand.qpos].copy())
+        for k in range(model.nkey)
+    }
+
+
+class Robot:
+    """RIVET in a MuJoCo scene."""
+
+    def __init__(self, scene: str | Path = "scenes/bench.xml") -> None:
+        """Load a scene. Relative paths start at the `models/` folder of the repository."""
+        self.model = mujoco.MjModel.from_xml_path(str(MODELS_DIR / scene))
+        self.data = mujoco.MjData(self.model)
+        self._arm = _JointGroup(self.model, ARM_JOINTS)
+        self._hand = _JointGroup(self.model, HAND_JOINTS)
+        self.reset()
+
+    @property
+    def arm_limits_rad(self) -> np.ndarray:
+        """Lower and upper arm joint limits, shape (7, 2)."""
+        return self._arm.limits_rad.copy()
+
+    @property
+    def hand_limits_rad(self) -> np.ndarray:
+        """Lower and upper finger joint limits, shape (6, 2)."""
+        return self._hand.limits_rad.copy()
+
+    @property
+    def arm_positions_rad(self) -> np.ndarray:
+        return self.data.qpos[self._arm.qpos]
+
+    @property
+    def arm_speeds_rad_s(self) -> np.ndarray:
+        return self.data.qvel[self._arm.qvel]
+
+    @property
+    def hand_positions_rad(self) -> np.ndarray:
+        return self.data.qpos[self._hand.qpos]
+
+    @property
+    def hand_speeds_rad_s(self) -> np.ndarray:
+        return self.data.qvel[self._hand.qvel]
+
+    @property
+    def arm_targets_rad(self) -> np.ndarray:
+        return self.data.ctrl[self._arm.ctrl]
+
+    @property
+    def hand_targets_rad(self) -> np.ndarray:
+        return self.data.ctrl[self._hand.ctrl]
+
+    def set_arm_targets(self, positions_rad: ArrayLike) -> None:
+        """Send arm joint targets. Raises ValueError outside the joint limits.
+
+        Speed is not limited here; callers must send a smooth sequence of targets.
+        """
+        self.data.ctrl[self._arm.ctrl] = self._arm.validated(positions_rad)
+
+    def set_hand_targets(self, positions_rad: ArrayLike) -> None:
+        """Send finger joint targets. Raises ValueError outside the joint limits."""
+        self.data.ctrl[self._hand.ctrl] = self._hand.validated(positions_rad)
+
+    def reset(self, keyframe: str = "ready") -> None:
+        """Reset the whole scene and place the robot at rest in a keyframe of `rivet.xml`."""
+        keyframes = _keyframes()
+        if keyframe not in keyframes:
+            raise KeyError(f"unknown keyframe {keyframe!r}; available: {sorted(keyframes)}")
+        arm, hand = keyframes[keyframe]
+        mujoco.mj_resetData(self.model, self.data)
+        self.data.qpos[self._arm.qpos] = arm
+        self.data.qpos[self._hand.qpos] = hand
+        self.set_arm_targets(arm)
+        self.set_hand_targets(hand)
+        mujoco.mj_forward(self.model, self.data)
+
+    def site_pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """World position (m) and 3x3 rotation matrix of a site, such as `grasp_tcp`.
+
+        After `step`, the pose is one physics step older than the joint positions.
+        """
+        site = self.data.site(name)
+        return site.xpos.copy(), site.xmat.reshape(3, 3).copy()
+
+    def step(self, count: int = 1) -> None:
+        """Advance the simulation by a number of physics steps."""
+        mujoco.mj_step(self.model, self.data, nstep=count)

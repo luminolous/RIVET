@@ -40,7 +40,7 @@ Actuator values are estimates; no real motors have been selected.
 
 ## Quick start
 
-Requires Python 3.10 or newer.
+Requires Python 3.11 or newer.
 
 ```bash
 pip install mujoco numpy
