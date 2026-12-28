@@ -1,0 +1,25 @@
+# Settings for collision-free arm moves. Values are first estimates unless noted.
+
+clearance_m: 0.01             # distance kept from everything that is not the robot; covers servo lag
+# Upper bound on how far any point of the robot moves per radian of each joint.
+# From the link lengths: distance from the joint axis to the fingertips, plus 0.05 m for the link width.
+joint_reach_m:
+  shoulder_yaw: 0.87
+  shoulder_pitch: 0.87
+  upper_arm_roll: 0.55
+  elbow_pitch: 0.55
+  forearm_roll: 0.25
+  wrist_pitch: 0.25
+  wrist_roll: 0.10
+max_motion_per_check_m: 0.01  # no point moves further than this between two checks; keep below 2 * clearance_m
+
+step_m: 0.15                  # largest extension of a search tree, measured with joint_reach_m
+max_iterations: 5000          # limit per search; the same seed gives the same path unless max_time_s is hit
+max_time_s: 10.0
+max_paths: 5                  # searches per move, in case a path has a corner that cannot be rounded
+shortcut_attempts: 150
+max_blend_rad: 0.4            # largest corner rounding, along the path on each side of a waypoint
+min_blend_rad: 0.005          # give up on a corner that is not free even with this rounding
+
+limit_share: 0.9              # part of the arm limits used by planned moves; the servos overshoot slightly
+smoothing_time_s: 0.2         # averaging window of the speed profile; longer is smoother and slower
