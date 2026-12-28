@@ -1,0 +1,24 @@
+# Motion limits of the arm and the poses used by scripts/demo_trajectory.py.
+
+arm_limits:
+  # speed_rad_s: design limits from docs/RIVET_concept.md, Section 6.2 (60, 90 and 120 deg/s).
+  # acceleration_rad_s2: first estimate, twice the speed limit per second. Not a design value.
+  shoulder_yaw: {speed_rad_s: 1.5708, acceleration_rad_s2: 3.1416}
+  shoulder_pitch: {speed_rad_s: 1.0472, acceleration_rad_s2: 2.0944}
+  upper_arm_roll: {speed_rad_s: 1.5708, acceleration_rad_s2: 3.1416}
+  elbow_pitch: {speed_rad_s: 1.5708, acceleration_rad_s2: 3.1416}
+  forearm_roll: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
+  wrist_pitch: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
+  wrist_roll: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
+
+demo:
+  scene: scenes/bench_empty.xml
+  settle_time_s: 0.5   # pause at each pose, so the servos catch up before the final error is read
+  # Each pose is a keyframe of models/rivet.xml; `joints_rad` replaces single arm joints.
+  # The keyframe `far_reach` is left out because it goes through the bench.
+  poses:
+    - {name: home, keyframe: home}
+    - {name: ready, keyframe: ready}
+    - {name: ready_left, keyframe: ready, joints_rad: {shoulder_yaw: -1.0472}}
+    - {name: ready_right, keyframe: ready, joints_rad: {shoulder_yaw: 1.0472}}
+    - {name: home, keyframe: home}
