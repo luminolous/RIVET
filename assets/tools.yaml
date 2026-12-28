@@ -1,0 +1,17 @@
+# RIVET exchangeable tools.
+# Tool frame: origin at the handle centre, +Z away from the hand.
+# When a tool is held, its frame coincides with the "tool_mount" site of the hand.
+handle:
+  core_diameter_m: 0.028
+  length_m: 0.036
+  flute_contact_radius_m: 0.012   # pad contact depth; one flute per finger, 120 deg apart
+  grasp_deg: {proximal: 12.64, distal: -12.64}   # pads just touch the flutes
+tools:
+  suction:
+    model: models/tools/tool_suction.xml
+    mass_kg: 0.0602
+    tcp_m: [0.0, 0.0, 0.075]
+  magnet:
+    model: models/tools/tool_magnet.xml
+    mass_kg: 0.1021
+    tcp_m: [0.0, 0.0, 0.050]

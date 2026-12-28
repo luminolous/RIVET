@@ -1,0 +1,43 @@
+<mujoco model="tool_magnet">
+  <!--
+    Frame: origin at the handle centre, +Z away from the hand.
+    When held, this frame coincides with the "tool_mount" site of the hand.
+    One flute faces each finger, so the tool roll angle must match the hand.
+  -->
+  <compiler angle="degree" meshdir="../../assets/meshes" autolimits="true"/>
+  <default>
+    <default class="tool_magnet">
+      <mesh scale="0.001 0.001 0.001" inertia="shell"/>
+      <default class="tool_magnet_visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" mass="0"/>
+      </default>
+      <default class="tool_magnet_collision">
+        <geom group="3" mass="0" rgba="0.2 0.8 0.4 0.4" friction="0.8 0.005 0.0001"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="tool_magnet_white" rgba="0.957 0.953 0.969 1" specular="0.4" shininess="0.5"/>
+    <material name="tool_magnet_purple" rgba="0.486 0.302 1 1" specular="0.4" shininess="0.5"/>
+    <material name="tool_magnet_dark_grey" rgba="0.165 0.165 0.196 1" specular="0.2" shininess="0.2"/>
+    <material name="tool_magnet_pad" rgba="0.725 0.635 1 1" specular="0.1" shininess="0.1"/>
+    <mesh name="tool_magnet_white" class="tool_magnet" file="tools/tool_magnet_white.stl"/>
+    <mesh name="tool_magnet_purple" class="tool_magnet" file="tools/tool_magnet_purple.stl"/>
+    <mesh name="tool_magnet_grey" class="tool_magnet" file="tools/tool_magnet_grey.stl"/>
+  </asset>
+  <worldbody>
+    <body name="tool_magnet" childclass="tool_magnet">
+      <freejoint name="tool_magnet_free"/>
+      <inertial pos="0 0 0.02010786" mass="0.102093" fullinertia="5.052959e-05 5.052958e-05 9.821086e-06 0 0 9.919693e-12"/>
+      <geom class="tool_magnet_visual" mesh="tool_magnet_white" material="tool_magnet_white"/>
+      <geom class="tool_magnet_visual" mesh="tool_magnet_purple" material="tool_magnet_purple"/>
+      <geom class="tool_magnet_visual" mesh="tool_magnet_grey" material="tool_magnet_dark_grey"/>
+      <!-- The handle collides at the flute depth, where the finger pads touch. -->
+      <geom class="tool_magnet_collision" name="tool_magnet_handle_col" type="cylinder" size="0.012 0.018" pos="0 0 0.0005"/>
+      <geom class="tool_magnet_collision" name="tool_magnet_lip_col" type="cylinder" size="0.018 0.0015" pos="0 0 0.02"/>
+      <geom class="tool_magnet_collision" name="tool_magnet_body_col" type="cylinder" size="0.013" fromto="0 0 0.0215 0 0 0.05"/>
+      <site name="tool_magnet_origin" size="0.002" group="4"/>
+      <site name="tool_magnet_tcp" pos="0 0 0.05" size="0.002" group="4"/>
+    </body>
+  </worldbody>
+</mujoco>

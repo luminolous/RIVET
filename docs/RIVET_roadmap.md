@@ -2,42 +2,83 @@
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Fusion design → URDF, validated in RViz | Done (2026-10-19), tag `m0-complete` |
-| M1 | Robot in Gazebo Harmonic + ros2_control | Done (2026-10-19), tag `m1-complete` |
-| M2 | MoveIt 2 (rail + arm planning) | Next |
-| M3 | Workbench world (bench, pegboard, dock, tray, ArUco objects, camera) | |
-| M4 | ArUco perception → object poses | |
-| M5 | Fetch & Return + automatic hand-over detection | |
-| M6 | Tool changer (suction, magnet, camera) | |
-| M7 | Vise (third hand) | |
-| M8 | Inspection + dimensional measurement | |
-| M9 | Full demo + evaluation | |
+| M0 | Robot model: CAD, tools, MJCF and model checks | Done (2026-12-28) |
+| M1 | Motion: IK, planning and smooth trajectories | Next |
+| M2 | Grasping: fingers, suction and magnet | |
+| M3 | Three tasks with the classical controller | |
+| M4 | Environment and demonstration data | |
+| M5 | Learned policy from images | |
+| M6 | English instructions | |
+| M7 | Evaluation, demo video and release | |
+| M8 | Extensions (optional) | |
 
-## Repo layout
-Repo `RIVET` is the colcon workspace: packages in `src/`, docs in `docs/`, `build/ install/ log/` git-ignored.
+Each milestone ends in something that can be shown. M0–M3 already form a complete demo without learning. M4–M6 add the AI part. M7 makes it portfolio-ready.
 
-## M1 — Robot alive in Gazebo
+## Details
 
-Goal: robot spawns in Gazebo Harmonic, stands stable, every joint is commandable through controllers.
+### M0 — Robot model
 
-New package `rivet_gazebo` (world + launch); small changes to `rivet_description`.
+Done when the model matches the CAD design and holds still in simulation.
 
-| Step | Content | Done when |
-|---|---|---|
-| 1 Dependencies | `ros-jazzy-ros-gz`, `ros-jazzy-gz-ros2-control`, `ros-jazzy-ros2-controllers` | Gazebo opens in WSL with GPU rendering (not llvmpipe) |
-| 2 Minimal world | Ground + simple table at 0.9 m; rail mounted on it (`mount_xyz:="0 0 0.9"`) | Robot appears on the table |
-| 3 Spawn + bridge | `ros_gz_sim create` from `/robot_description`, `/clock` bridge | Robot spawns, sim time runs |
-| 4 ros2_control | `sim_mode:=gz`; spawn `joint_state_broadcaster`, `rail_arm_controller`, `gripper_controller` | All three controllers active |
-| 5 Motion test | Trajectories to all 7 joints, gripper open/close | Each joint reaches target without oscillation |
-| 6 Stability test | Hold several poses (upright, far reach) for 60 s | Small drift, no jitter, acceptable real-time factor |
-| 7 Test script | Python script running steps 5–6 and printing per-joint error | Repeatable after any URDF change |
+- Fusion 360 design: `RIVET_robot` v13, `RIVET_tool_suction`, `RIVET_tool_magnet`.
+- `models/rivet.xml`, `models/tools/`, `models/scenes/bench.xml`.
+- `scripts/check_model.py`: 32 of 32 checks passed on MuJoCo 4.2.0 in a cloud Linux workspace. The owner has not yet confirmed it on Windows.
 
-Risks: mimic joint support in gz_ros2_control (fallback: drive both fingers explicitly); very light fingers (~10 g) causing instability (fallback: raise finger inertia in URDF only); gain/damping tuning; WSL rendering speed (fallback: headless server + RViz).
+### M1 — Motion
 
-### M1 outcome
+- Reach a bench target from any start pose without collisions.
+- Smooth trajectories within speed and acceleration limits.
+- Reachability map of the bench.
 
-- New package `rivet_gazebo` (bench world, `sim.launch.py`, `/clock` bridge, `m1_motion_test.py`); `rivet_description` gained `mock.launch.py` and tested controller config.
-- Motion test 35/35 PASS (0.5° / 1 mm), 60 s holds with zero drift, real-time factor ≈ 1.0 on WSL2.
-- Mimic finger works through gz_ros2_control (`finger_right_joint` listed state-only in the ros2_control block); no inertia or damping changes were needed.
-- Prismatic joints locked on their limits under DART velocity control; fixed with a 2 mm physics-limit margin applied only with `sim_mode:=gz`.
-- The S7 audit pose reaches below the bench top, so the test uses a variant with J2 = 60°.
+Done when random targets in the placement band are reached reliably and the motion has no visible jerk.
+
+### M2 — Grasping
+
+- Object set with training objects and held-back objects.
+- Grasp presets for the fingers.
+- Tool dock, tool pick-up and return.
+- Suction and magnet attachment.
+
+Done when every training object can be picked and placed with its usual grasp.
+
+### M3 — Three tasks
+
+- Bench scene with tool rack, bins and hand-over zone.
+- Fetch, sort and tidy with the classical controller.
+- Random starts and automatic success checks.
+
+Done when all three tasks run end to end. **First public demo.**
+
+### M4 — Environment and data
+
+- `gymnasium` environment with images, robot state and success signal.
+- Automatic recording of demonstrations.
+- Compressed dataset with separate training, validation and test seeds.
+
+Done when a recorded demonstration replays correctly and the dataset loads fast enough for training.
+
+### M5 — Learned policy
+
+- One task from state, then one task from images, then all three.
+- Action chunks, blending and interpolation for smooth motion.
+
+Done when the image policy completes all three tasks on known objects within the 6 GB GPU limit.
+
+### M6 — Language
+
+- Instruction templates and paraphrases.
+- Frozen English sentence encoder as policy input.
+- Contrast tests such as "left bin" against "right bin".
+
+Done when the robot picks the right object and bin for new phrasings. **Second public demo.**
+
+### M7 — Evaluation and release
+
+- Comparison with the classical controller on known objects, new objects and new phrasings.
+- Results table, failure analysis, demo video and final README.
+
+### M8 — Extensions (optional)
+
+- Reinforcement learning for more robust grasps.
+- Fine-tuning a small vision-language-action model on a cloud GPU.
+- Holding a workpiece, or inspecting a part with the wrist camera.

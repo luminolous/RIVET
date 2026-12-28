@@ -1,80 +1,63 @@
 # RIVET
 
-**Rail-mounted Inspection & Vise arm with Exchangeable Tools** — a simulated assistant robot for a general engineering workbench.
+**Robot for Instructed, Versatile Engineering-bench Tasks** — a simulated workbench assistant that follows English instructions.
 
-A compact 6-DOF arm with a spherical wrist rides a 1.28 m linear rail along the back edge of a 160 × 70 cm bench (7 DOF in total). It has a permanent parallel gripper and picks up passive tools (suction cup, magnetic gripper, camera head) by gripping a standard grip block. It is designed for three jobs:
+RIVET is a 7-DOF arm with a three-finger hand, designed in Fusion 360 and simulated in MuJoCo. The goal is a robot that understands requests such as:
 
-| Mode | What it does |
-|---|---|
-| **Fetch & Return** | Hands tools from a pegboard to the user and puts them back, with automatic hand-over detection |
-| **Vise** | Holds a workpiece steady at a chosen pose, as a "third hand" |
-| **Inspection** | Scans a workpiece with the camera head, stitches one image and checks 2D dimensions |
+- *"Hand me the screwdriver."*
+- *"Put all the screws in the left bin."*
+- *"Tidy up the bench."*
 
-Simulation only. No heavy AI models: perception is ArUco + OpenCV, motion planning is MoveIt 2.
+A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them, guided by the instruction. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
 
 ## Status
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Fusion 360 design → URDF, validated in RViz | Done |
-| M1 | Robot in Gazebo Harmonic + ros2_control | Done |
-| M2 | MoveIt 2 (rail + arm planning) | Next |
-| M3 | Workbench world | |
-| M4 | ArUco perception | |
-| M5 | Fetch & Return + hand-over detection | |
-| M6 | Tool changer | |
-| M7 | Vise | |
-| M8 | Inspection + measurement | |
-| M9 | Demo + evaluation | |
+| M0 | Robot model | Done |
+| M1 | Motion: IK, planning and smooth trajectories | Next |
+| M2 | Grasping: fingers, suction and magnet | |
+| M3 | Three tasks with the classical controller | |
+| M4 | Environment and demonstration data | |
+| M5 | Learned policy from images | |
+| M6 | English instructions | |
+| M7 | Evaluation, demo video and release | |
 
-Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Only the robot model exists today; the tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
-## Requirements
+## Robot
 
-- Ubuntu 24.04 (native or WSL2)
-- ROS 2 Jazzy, Gazebo Harmonic
+| | |
+|---|---|
+| Arm | 7 revolute joints, upper arm 320 mm, forearm 300 mm |
+| Hand | Three fingers on a triangular palm, two joints each, rubber pads |
+| Tools | Suction cup and magnet, held by the fingers |
+| Sensors | Wrist and overhead cameras, joint position, speed and torque, finger touch, wrist force and torque |
+| Moving mass | 3.99 kg |
+| Rated payload | 0.5 kg (design value) |
 
-```bash
-sudo apt install ros-jazzy-xacro ros-jazzy-robot-state-publisher \
-  ros-jazzy-joint-state-publisher ros-jazzy-joint-state-publisher-gui ros-jazzy-rviz2 \
-  ros-jazzy-ros-gz ros-jazzy-gz-ros2-control \
-  ros-jazzy-ros2-control ros-jazzy-ros2-controllers ros-jazzy-controller-manager
-```
+Actuator values are estimates; no real motors have been selected.
 
 ## Quick start
 
-The repository root is the colcon workspace.
+Requires Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/luminolous/RIVET.git
-cd RIVET
-source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install
-source install/setup.bash
+pip install mujoco numpy
+python scripts/check_model.py
+python -m mujoco.viewer --mjcf=models/scenes/bench.xml
 ```
 
-| What | Command |
+The second command checks kinematics, mass, contacts, joint motion and hold drift. The third opens the bench scene. A warning about an empty attach prefix is harmless.
+
+## Repository
+
+| Path | Contents |
 |---|---|
-| Robot in RViz with joint sliders | `ros2 launch rivet_description display.launch.py` |
-| ros2_control on mock hardware (no Gazebo) | `ros2 launch rivet_description mock.launch.py` |
-| Robot on the bench in Gazebo, controllers active | `ros2 launch rivet_gazebo sim.launch.py` |
-| Motion + hold test (with the simulation running) | `ros2 run rivet_gazebo m1_motion_test.py` |
-
-## Packages
-
-| Package | Contents |
-|---|---|
-| [`rivet_description`](src/rivet_description) | URDF/xacro, meshes, tool models, ros2_control config, RViz and mock launch |
-| [`rivet_gazebo`](src/rivet_gazebo) | Gazebo world, simulation launch, ros_gz bridge config, M1 motion test |
-
-## Documents
-
-| File | Contents |
-|---|---|
-| [docs/RIVET_concept.md](docs/RIVET_concept.md) | Full concept: modes, architecture, evaluation |
-| [docs/RIVET_M0_handoff.md](docs/RIVET_M0_handoff.md) | As-built robot: joints, limits, masses, frames |
-| [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md) | Milestones |
-| [docs/RIVET_fusion_design_spec.md](docs/RIVET_fusion_design_spec.md) | CAD design spec used for the Fusion 360 model |
+| `models/` | MuJoCo models: robot, tools and bench scene |
+| `assets/` | Meshes, CAD export and tool data |
+| `scripts/` | Model checks |
+| `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
 
 ## License
 

@@ -1,0 +1,304 @@
+<mujoco model="rivet">
+  <!--
+    RIVET: fixed-base 7-DOF arm with a three-finger hand.
+    Source: Fusion 360 RIVET_robot v13. Units: metres, kilograms, degrees in this file.
+    Origin: base axis at bench-top level. +Y toward the user, +Z up. Zero pose: arm straight up.
+    Masses and inertias come from the CAD model. Actuator gains, damping, armature,
+    friction and torque limits are first-pass estimates, not measured values.
+  -->
+  <compiler angle="degree" meshdir="../assets/meshes" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+
+  <default>
+    <default class="rivet">
+      <mesh scale="0.001 0.001 0.001" inertia="shell"/>
+      <joint type="hinge" actuatorgravcomp="true"/>
+      <position inheritrange="1" dampratio="1"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" mass="0"/>
+      </default>
+      <default class="collision">
+        <geom group="3" mass="0" rgba="0.2 0.8 0.4 0.4" friction="0.6 0.005 0.0001"/>
+        <default class="pad">
+          <geom type="capsule" size="0.006" condim="6" friction="1.2 0.02 0.0005" solref="0.01 1" solimp="0.9 0.95 0.002" priority="1"/>
+        </default>
+      </default>
+      <default class="touch">
+        <site type="capsule" size="0.0068" group="4" rgba="1 0.5 0 0.3"/>
+      </default>
+      <default class="shoulder_pitch">
+        <joint armature="0.15" damping="2.0" frictionloss="0.3" actuatorfrcrange="-27 27"/>
+        <position kp="900"/>
+      </default>
+      <default class="arm_medium">
+        <joint armature="0.06" damping="1.0" frictionloss="0.15" actuatorfrcrange="-12 12"/>
+        <position kp="500"/>
+      </default>
+      <default class="wrist">
+        <joint armature="0.01" damping="0.2" frictionloss="0.05" actuatorfrcrange="-4 4"/>
+        <position kp="100"/>
+      </default>
+      <default class="finger_proximal">
+        <joint axis="0 -1 0" range="-30 85" armature="0.0005" damping="0.01" frictionloss="0.005" actuatorfrcrange="-0.8 0.8"/>
+        <position kp="8"/>
+      </default>
+      <default class="finger_distal">
+        <joint axis="0 -1 0" range="-40 100" armature="0.0003" damping="0.006" frictionloss="0.003" actuatorfrcrange="-0.5 0.5"/>
+        <position kp="5"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="white" rgba="0.957 0.953 0.969 1" specular="0.4" shininess="0.5"/>
+    <material name="purple" rgba="0.486 0.302 1 1" specular="0.4" shininess="0.5"/>
+    <material name="deep_purple" rgba="0.231 0.165 0.42 1" specular="0.2" shininess="0.2"/>
+    <material name="dark_grey" rgba="0.165 0.165 0.196 1" specular="0.2" shininess="0.2"/>
+    <material name="pad" rgba="0.725 0.635 1 1" specular="0.1" shininess="0.1"/>
+    <material name="carbon" rgba="0.09 0.09 0.105 1" specular="0.6" shininess="0.7"/>
+    <mesh name="base_grey" class="rivet" file="robot/base_grey.stl"/>
+    <mesh name="base_purple" class="rivet" file="robot/base_purple.stl"/>
+    <mesh name="shoulder_yaw_link_white" class="rivet" file="robot/shoulder_yaw_link_white.stl"/>
+    <mesh name="shoulder_yaw_link_purple" class="rivet" file="robot/shoulder_yaw_link_purple.stl"/>
+    <mesh name="shoulder_yaw_link_deep" class="rivet" file="robot/shoulder_yaw_link_deep.stl"/>
+    <mesh name="shoulder_link_white" class="rivet" file="robot/shoulder_link_white.stl"/>
+    <mesh name="shoulder_link_purple" class="rivet" file="robot/shoulder_link_purple.stl"/>
+    <mesh name="upper_arm_white" class="rivet" file="robot/upper_arm_white.stl"/>
+    <mesh name="upper_arm_purple" class="rivet" file="robot/upper_arm_purple.stl"/>
+    <mesh name="upper_arm_deep" class="rivet" file="robot/upper_arm_deep.stl"/>
+    <mesh name="upper_arm_grey" class="rivet" file="robot/upper_arm_grey.stl"/>
+    <mesh name="forearm_white" class="rivet" file="robot/forearm_white.stl"/>
+    <mesh name="forearm_carbon" class="rivet" file="robot/forearm_carbon.stl"/>
+    <mesh name="forearm_purple" class="rivet" file="robot/forearm_purple.stl"/>
+    <mesh name="wrist_1_white" class="rivet" file="robot/wrist_1_white.stl"/>
+    <mesh name="wrist_1_purple" class="rivet" file="robot/wrist_1_purple.stl"/>
+    <mesh name="wrist_1_deep" class="rivet" file="robot/wrist_1_deep.stl"/>
+    <mesh name="wrist_2_white" class="rivet" file="robot/wrist_2_white.stl"/>
+    <mesh name="wrist_2_purple" class="rivet" file="robot/wrist_2_purple.stl"/>
+    <mesh name="hand_white" class="rivet" file="robot/hand_white.stl"/>
+    <mesh name="hand_purple" class="rivet" file="robot/hand_purple.stl"/>
+    <mesh name="hand_grey" class="rivet" file="robot/hand_grey.stl"/>
+    <mesh name="finger_proximal_white" class="rivet" file="robot/finger_proximal_white.stl"/>
+    <mesh name="finger_proximal_purple" class="rivet" file="robot/finger_proximal_purple.stl"/>
+    <mesh name="finger_proximal_grey" class="rivet" file="robot/finger_proximal_grey.stl"/>
+    <mesh name="finger_distal_grey" class="rivet" file="robot/finger_distal_grey.stl"/>
+    <mesh name="finger_distal_rubber" class="rivet" file="robot/finger_distal_rubber.stl"/>
+    <mesh name="palm_hull" vertex="0.0250 0.0000 0.0385  0.0217 0.0125 0.0385  0.0125 0.0217 0.0385  0.0000 0.0250 0.0385  -0.0125 0.0217 0.0385  -0.0217 0.0125 0.0385  -0.0250 0.0000 0.0385  -0.0217 -0.0125 0.0385  -0.0125 -0.0217 0.0385  -0.0000 -0.0250 0.0385  0.0125 -0.0217 0.0385  0.0217 -0.0125 0.0385  0.0113 0.0295 0.0580  0.0044 0.0352 0.0580  -0.0044 0.0352 0.0580  -0.0113 0.0295 0.0580  -0.0312 -0.0050 0.0580  -0.0327 -0.0138 0.0580  -0.0283 -0.0215 0.0580  -0.0199 -0.0245 0.0580  0.0199 -0.0245 0.0580  0.0283 -0.0215 0.0580  0.0327 -0.0138 0.0580  0.0312 -0.0050 0.0580  0.0113 0.0385 0.0740  0.0044 0.0442 0.0740  -0.0044 0.0442 0.0740  -0.0113 0.0385 0.0740  -0.0390 -0.0095 0.0740  -0.0405 -0.0183 0.0740  -0.0361 -0.0260 0.0740  -0.0277 -0.0290 0.0740  0.0277 -0.0290 0.0740  0.0361 -0.0260 0.0740  0.0405 -0.0183 0.0740  0.0390 -0.0095 0.0740  0.0108 0.0382 0.0860  0.0043 0.0437 0.0860  -0.0043 0.0437 0.0860  -0.0108 0.0382 0.0860  -0.0385 -0.0098 0.0860  -0.0400 -0.0182 0.0860  -0.0357 -0.0256 0.0860  -0.0277 -0.0285 0.0860  0.0277 -0.0285 0.0860  0.0357 -0.0256 0.0860  0.0400 -0.0182 0.0860  0.0385 -0.0098 0.0860"/>
+  </asset>
+
+  <worldbody>
+    <body name="base" childclass="rivet">
+      <inertial pos="0 0 0.02693111" mass="0.694616" fullinertia="0.0005830662 0.0005830662 0.0008730571 0 0 0"/>
+      <geom class="visual" mesh="base_grey" material="dark_grey"/>
+      <geom class="visual" mesh="base_purple" material="purple"/>
+      <geom class="collision" name="base_col" type="cylinder" size="0.065 0.0255" pos="0 0 0.0255"/>
+      <body name="shoulder_yaw_link" pos="0 0 0.06" gravcomp="1">
+        <inertial pos="-1.033515e-06 -4.131001e-08 0.06613239" mass="0.348867" fullinertia="0.0009390695 0.00127866 0.0008226614 -2.616039e-09 2.493812e-08 2.984877e-09"/>
+        <joint name="shoulder_yaw" class="arm_medium" axis="0 0 1" range="-170 170"/>
+        <geom class="visual" mesh="shoulder_yaw_link_white" material="white"/>
+        <geom class="visual" mesh="shoulder_yaw_link_purple" material="purple"/>
+        <geom class="visual" mesh="shoulder_yaw_link_deep" material="deep_purple"/>
+        <geom class="collision" name="shoulder_yaw_col" type="cylinder" size="0.052 0.017" pos="0 0 0.017"/>
+        <geom class="collision" name="shoulder_ear_l_col" type="cylinder" size="0.0475" fromto="0.0375 0 0.1 0.055 0 0.1"/>
+        <geom class="collision" name="shoulder_ear_r_col" type="cylinder" size="0.0475" fromto="-0.0375 0 0.1 -0.055 0 0.1"/>
+        <body name="shoulder_link" pos="0 0 0.1" gravcomp="1">
+          <inertial pos="0 0 0.003231015" mass="0.88834" fullinertia="0.0008344159 0.0007574852 0.0006155447 0 0 0"/>
+          <joint name="shoulder_pitch" class="shoulder_pitch" axis="-1 0 0" range="-105 105"/>
+          <geom class="visual" mesh="shoulder_link_white" material="white"/>
+          <geom class="visual" mesh="shoulder_link_purple" material="purple"/>
+          <geom class="collision" name="shoulder_hub_col" type="cylinder" size="0.0475" fromto="-0.036 0 0 0.036 0 0"/>
+          <geom class="collision" name="shoulder_neck_col" type="cylinder" size="0.0365" fromto="0 0 0.03 0 0 0.0685"/>
+          <body name="upper_arm" pos="0 0 0.07" gravcomp="1">
+            <inertial pos="0 -1.03934e-08 0.1102353" mass="1.0442" fullinertia="0.008603014 0.008796798 0.0007937694 4.087001e-10 9.086803e-11 1.709003e-10"/>
+            <joint name="upper_arm_roll" class="arm_medium" axis="0 0 1" range="-170 170"/>
+            <geom class="visual" mesh="upper_arm_white" material="white"/>
+            <geom class="visual" mesh="upper_arm_purple" material="purple"/>
+            <geom class="visual" mesh="upper_arm_deep" material="deep_purple"/>
+            <geom class="visual" mesh="upper_arm_grey" material="dark_grey"/>
+            <geom class="collision" name="upper_arm_lower_col" type="cylinder" size="0.036 0.0215" pos="0 0 0.0215"/>
+            <geom class="collision" name="upper_arm_beam_col" type="box" size="0.022 0.022 0.0685" pos="0 0 0.1105"/>
+            <geom class="collision" name="upper_arm_upper_col" type="cylinder" size="0.031 0.007" pos="0 0 0.183"/>
+            <geom class="collision" name="upper_arm_yoke_col" type="box" size="0.038 0.021 0.009" pos="0 0 0.199"/>
+            <geom class="collision" name="elbow_ear_l_col" type="cylinder" size="0.04" fromto="0.0295 0 0.25 0.0445 0 0.25"/>
+            <geom class="collision" name="elbow_ear_r_col" type="cylinder" size="0.04" fromto="-0.0295 0 0.25 -0.0445 0 0.25"/>
+            <body name="forearm" pos="0 0 0.25" gravcomp="1">
+              <inertial pos="0 0 0.04544253" mass="0.898483" fullinertia="0.005706775 0.005610335 0.0004305707 0 0 0"/>
+              <joint name="elbow_pitch" class="arm_medium" axis="-1 0 0" range="-130 130"/>
+              <geom class="visual" mesh="forearm_white" material="white"/>
+              <geom class="visual" mesh="forearm_carbon" material="carbon"/>
+              <geom class="visual" mesh="forearm_purple" material="purple"/>
+              <geom class="collision" name="elbow_hub_col" type="cylinder" size="0.04" fromto="-0.028 0 0 0.028 0 0"/>
+              <geom class="collision" name="forearm_socket_col" type="cylinder" size="0.0225" fromto="0 0 0.046 0 0 0.066"/>
+              <geom class="collision" name="forearm_tube_col" type="cylinder" size="0.0185" fromto="0 0 0.066 0 0 0.163"/>
+              <geom class="collision" name="forearm_collar_col" type="cylinder" size="0.0285" fromto="0 0 0.163 0 0 0.2085"/>
+              <body name="wrist_1" pos="0 0 0.21" gravcomp="1">
+                <inertial pos="3.063239e-08 -6.620898e-08 0.0637583" mass="0.173974" fullinertia="0.0002546975 0.0003075439 0.0001338659 6.640192e-11 9.574886e-12 -5.024293e-10"/>
+                <joint name="forearm_roll" class="wrist" axis="0 0 1" range="-170 170"/>
+                <geom class="visual" mesh="wrist_1_white" material="white"/>
+                <geom class="visual" mesh="wrist_1_purple" material="purple"/>
+                <geom class="visual" mesh="wrist_1_deep" material="deep_purple"/>
+                <geom class="collision" name="wrist_1_col" type="cylinder" size="0.0285" fromto="0 0 0 0 0 0.03"/>
+                <geom class="collision" name="wrist_1_yoke_col" type="box" size="0.03 0.019 0.013" pos="0 0 0.043"/>
+                <geom class="collision" name="wrist_ear_l_col" type="cylinder" size="0.03" fromto="0.0215 0 0.09 0.0335 0 0.09"/>
+                <geom class="collision" name="wrist_ear_r_col" type="cylinder" size="0.03" fromto="-0.0215 0 0.09 -0.0335 0 0.09"/>
+                <body name="wrist_2" pos="0 0 0.09" gravcomp="1">
+                  <inertial pos="1.016286e-08 3.489685e-08 0.00185653" mass="0.206037" fullinertia="7.336406e-05 6.624761e-05 5.672455e-05 -1.644608e-11 -3.044983e-11 0"/>
+                  <joint name="wrist_pitch" class="wrist" axis="-1 0 0" range="-110 110"/>
+                  <geom class="visual" mesh="wrist_2_white" material="white"/>
+                  <geom class="visual" mesh="wrist_2_purple" material="purple"/>
+                  <geom class="collision" name="wrist_hub_col" type="cylinder" size="0.03" fromto="-0.02 0 0 0.02 0 0"/>
+                  <geom class="collision" name="wrist_neck_col" type="cylinder" size="0.0255" fromto="0 0 0.0325 0 0 0.0365"/>
+                  <body name="hand" gravcomp="1">
+                    <inertial pos="-1.489827e-08 -0.003503392 0.06677956" mass="0.309455" fullinertia="0.0002145 0.0001714643 0.0002209269 -6.26069e-11 -1.992587e-11 -6.013912e-06"/>
+                    <joint name="wrist_roll" class="wrist" axis="0 0 1" range="-175 175"/>
+                    <geom class="visual" mesh="hand_white" material="white"/>
+                    <geom class="visual" mesh="hand_purple" material="purple"/>
+                    <geom class="visual" mesh="hand_grey" material="dark_grey"/>
+                    <geom class="collision" name="palm_col" type="mesh" mesh="palm_hull"/>
+                    <geom class="collision" name="camera_col" type="sphere" size="0.0125" pos="0 -0.0477 0.0625"/>
+                    <!-- grasp_tcp: contact point of a thin parallel pinch. tool_mount: handle centre when a tool is held. -->
+                    <site name="grasp_tcp" pos="0 0 0.177" size="0.002" group="4"/>
+                    <site name="tool_mount" pos="0 0 0.18" size="0.002" group="4"/>
+                    <site name="wrist_ft" pos="0 0 0.038" size="0.002" group="4"/>
+                    <camera name="wrist_cam" pos="0 -0.0450 0.0715" xyaxes="1 0 0 0 -0.9397 0.3420" fovy="46.8"/>
+                    <!-- finger frame: +X points away from the palm centre -->
+                    <body name="finger_a_proximal" pos="0.000000 0.032000 0.1" euler="0 0 90" gravcomp="1">
+                      <inertial pos="0.002173207 0 0.01933369" mass="0.0331619" fullinertia="1.140769e-05 1.161057e-05 1.496215e-06 0 -7.270231e-07 0"/>
+                      <joint name="finger_a_proximal_joint" class="finger_proximal"/>
+                      <geom class="visual" mesh="finger_proximal_white" material="white"/>
+                      <geom class="visual" mesh="finger_proximal_purple" material="purple"/>
+                      <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
+                      <geom class="collision" name="finger_a_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
+                      <body name="finger_a_distal" pos="0 0 0.048" gravcomp="1">
+                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <joint name="finger_a_distal_joint" class="finger_distal"/>
+                        <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
+                        <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
+                        <geom class="collision" name="finger_a_distal_col" type="mesh" mesh="finger_distal_grey"/>
+                        <geom class="pad" name="finger_a_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site class="touch" name="finger_a_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site name="finger_a_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                      </body>
+                    </body>
+                    <!-- finger frame: +X points away from the palm centre -->
+                    <body name="finger_b_proximal" pos="-0.027713 -0.016000 0.1" euler="0 0 210" gravcomp="1">
+                      <inertial pos="0.002173207 0 0.01933369" mass="0.0331619" fullinertia="1.140769e-05 1.161057e-05 1.496215e-06 0 -7.270231e-07 0"/>
+                      <joint name="finger_b_proximal_joint" class="finger_proximal"/>
+                      <geom class="visual" mesh="finger_proximal_white" material="white"/>
+                      <geom class="visual" mesh="finger_proximal_purple" material="purple"/>
+                      <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
+                      <geom class="collision" name="finger_b_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
+                      <body name="finger_b_distal" pos="0 0 0.048" gravcomp="1">
+                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <joint name="finger_b_distal_joint" class="finger_distal"/>
+                        <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
+                        <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
+                        <geom class="collision" name="finger_b_distal_col" type="mesh" mesh="finger_distal_grey"/>
+                        <geom class="pad" name="finger_b_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site class="touch" name="finger_b_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site name="finger_b_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                      </body>
+                    </body>
+                    <!-- finger frame: +X points away from the palm centre -->
+                    <body name="finger_c_proximal" pos="0.027713 -0.016000 0.1" euler="0 0 330" gravcomp="1">
+                      <inertial pos="0.002173207 0 0.01933369" mass="0.0331619" fullinertia="1.140769e-05 1.161057e-05 1.496215e-06 0 -7.270231e-07 0"/>
+                      <joint name="finger_c_proximal_joint" class="finger_proximal"/>
+                      <geom class="visual" mesh="finger_proximal_white" material="white"/>
+                      <geom class="visual" mesh="finger_proximal_purple" material="purple"/>
+                      <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
+                      <geom class="collision" name="finger_c_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
+                      <body name="finger_c_distal" pos="0 0 0.048" gravcomp="1">
+                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <joint name="finger_c_distal_joint" class="finger_distal"/>
+                        <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
+                        <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
+                        <geom class="collision" name="finger_c_distal_col" type="mesh" mesh="finger_distal_grey"/>
+                        <geom class="pad" name="finger_c_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site class="touch" name="finger_c_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
+                        <site name="finger_c_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <!-- The base is static, so MuJoCo does not filter this parent-child pair on its own. -->
+    <exclude name="base_shoulder_yaw" body1="base" body2="shoulder_yaw_link"/>
+  </contact>
+
+  <actuator>
+    <position name="shoulder_yaw" joint="shoulder_yaw" class="arm_medium"/>
+    <position name="shoulder_pitch" joint="shoulder_pitch" class="shoulder_pitch"/>
+    <position name="upper_arm_roll" joint="upper_arm_roll" class="arm_medium"/>
+    <position name="elbow_pitch" joint="elbow_pitch" class="arm_medium"/>
+    <position name="forearm_roll" joint="forearm_roll" class="wrist"/>
+    <position name="wrist_pitch" joint="wrist_pitch" class="wrist"/>
+    <position name="wrist_roll" joint="wrist_roll" class="wrist"/>
+    <position name="finger_a_proximal" joint="finger_a_proximal_joint" class="finger_proximal"/>
+    <position name="finger_a_distal" joint="finger_a_distal_joint" class="finger_distal"/>
+    <position name="finger_b_proximal" joint="finger_b_proximal_joint" class="finger_proximal"/>
+    <position name="finger_b_distal" joint="finger_b_distal_joint" class="finger_distal"/>
+    <position name="finger_c_proximal" joint="finger_c_proximal_joint" class="finger_proximal"/>
+    <position name="finger_c_distal" joint="finger_c_distal_joint" class="finger_distal"/>
+  </actuator>
+
+  <sensor>
+    <jointpos name="shoulder_yaw_pos" joint="shoulder_yaw"/>
+    <jointvel name="shoulder_yaw_vel" joint="shoulder_yaw"/>
+    <jointactuatorfrc name="shoulder_yaw_torque" joint="shoulder_yaw"/>
+    <jointpos name="shoulder_pitch_pos" joint="shoulder_pitch"/>
+    <jointvel name="shoulder_pitch_vel" joint="shoulder_pitch"/>
+    <jointactuatorfrc name="shoulder_pitch_torque" joint="shoulder_pitch"/>
+    <jointpos name="upper_arm_roll_pos" joint="upper_arm_roll"/>
+    <jointvel name="upper_arm_roll_vel" joint="upper_arm_roll"/>
+    <jointactuatorfrc name="upper_arm_roll_torque" joint="upper_arm_roll"/>
+    <jointpos name="elbow_pitch_pos" joint="elbow_pitch"/>
+    <jointvel name="elbow_pitch_vel" joint="elbow_pitch"/>
+    <jointactuatorfrc name="elbow_pitch_torque" joint="elbow_pitch"/>
+    <jointpos name="forearm_roll_pos" joint="forearm_roll"/>
+    <jointvel name="forearm_roll_vel" joint="forearm_roll"/>
+    <jointactuatorfrc name="forearm_roll_torque" joint="forearm_roll"/>
+    <jointpos name="wrist_pitch_pos" joint="wrist_pitch"/>
+    <jointvel name="wrist_pitch_vel" joint="wrist_pitch"/>
+    <jointactuatorfrc name="wrist_pitch_torque" joint="wrist_pitch"/>
+    <jointpos name="wrist_roll_pos" joint="wrist_roll"/>
+    <jointvel name="wrist_roll_vel" joint="wrist_roll"/>
+    <jointactuatorfrc name="wrist_roll_torque" joint="wrist_roll"/>
+    <jointpos name="finger_a_proximal_joint_pos" joint="finger_a_proximal_joint"/>
+    <jointvel name="finger_a_proximal_joint_vel" joint="finger_a_proximal_joint"/>
+    <jointactuatorfrc name="finger_a_proximal_joint_torque" joint="finger_a_proximal_joint"/>
+    <jointpos name="finger_a_distal_joint_pos" joint="finger_a_distal_joint"/>
+    <jointvel name="finger_a_distal_joint_vel" joint="finger_a_distal_joint"/>
+    <jointactuatorfrc name="finger_a_distal_joint_torque" joint="finger_a_distal_joint"/>
+    <jointpos name="finger_b_proximal_joint_pos" joint="finger_b_proximal_joint"/>
+    <jointvel name="finger_b_proximal_joint_vel" joint="finger_b_proximal_joint"/>
+    <jointactuatorfrc name="finger_b_proximal_joint_torque" joint="finger_b_proximal_joint"/>
+    <jointpos name="finger_b_distal_joint_pos" joint="finger_b_distal_joint"/>
+    <jointvel name="finger_b_distal_joint_vel" joint="finger_b_distal_joint"/>
+    <jointactuatorfrc name="finger_b_distal_joint_torque" joint="finger_b_distal_joint"/>
+    <jointpos name="finger_c_proximal_joint_pos" joint="finger_c_proximal_joint"/>
+    <jointvel name="finger_c_proximal_joint_vel" joint="finger_c_proximal_joint"/>
+    <jointactuatorfrc name="finger_c_proximal_joint_torque" joint="finger_c_proximal_joint"/>
+    <jointpos name="finger_c_distal_joint_pos" joint="finger_c_distal_joint"/>
+    <jointvel name="finger_c_distal_joint_vel" joint="finger_c_distal_joint"/>
+    <jointactuatorfrc name="finger_c_distal_joint_torque" joint="finger_c_distal_joint"/>
+    <touch name="finger_a_touch" site="finger_a_touch"/>
+    <touch name="finger_b_touch" site="finger_b_touch"/>
+    <touch name="finger_c_touch" site="finger_c_touch"/>
+    <force name="wrist_force" site="wrist_ft"/>
+    <torque name="wrist_torque" site="wrist_ft"/>
+  </sensor>
+
+  <keyframe>
+    <key name="home" qpos="0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+    <key name="ready" qpos="0 0.34907 0 1.6581 0 1.1345 0 -0.2618 0.2618 -0.2618 0.2618 -0.2618 0.2618" ctrl="0 0.34907 0 1.6581 0 1.1345 0 -0.2618 0.2618 -0.2618 0.2618 -0.2618 0.2618"/>
+    <key name="far_reach" qpos="0 1.309 0 0.5236 0 1.0472 0 0 0 0 0 0 0" ctrl="0 1.309 0 0.5236 0 1.0472 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>
