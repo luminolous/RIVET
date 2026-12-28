@@ -122,12 +122,12 @@ These are outside the core and start only after M7:
 
 ### 4.2 Reach
 
-These figures assume a straight-down grasp with the TCP 15 mm above the bench.
+These figures assume a straight-down hand with the TCP 25 mm above the bench and the fingers as in the `ready` pose. In that finger pose the fingertips touch the bench when the TCP is below about 19.5 mm. Lower grasps need the fingers spread wider or a tool.
 
 | Quantity | Value (est.) |
 |---|---|
 | Maximum radius | 619 mm |
-| Minimum radius | 260 mm |
+| Minimum radius | 259 mm |
 | Recommended placement band | 280–580 mm |
 | Bench area reachable | about 49% |
 
@@ -157,7 +157,7 @@ All task objects and bins sit inside the recommended band.
 |---|---|---|
 | Screwdriver | Tripod | Tool rack |
 | Pliers | Wrap | Tool rack |
-| Hex key | Pinch | Tool rack |
+| Hex key | Magnet | Tool rack |
 | Screws and nuts | Magnet | Left bin |
 | PCB | Suction | Right bin |
 | Enclosure, 80 × 120 × 40 mm | Wrap or suction | Right bin |
