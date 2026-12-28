@@ -1,4 +1,4 @@
-# Motion limits of the arm and the poses used by scripts/demo_trajectory.py.
+# Motion limits of the arm, straight hand lines and the poses used by scripts/demo_trajectory.py.
 
 arm_limits:
   # speed_rad_s: design limits from docs/RIVET_concept.md, Section 6.2 (60, 90 and 120 deg/s).
@@ -10,6 +10,10 @@ arm_limits:
   forearm_roll: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
   wrist_pitch: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
   wrist_roll: {speed_rad_s: 2.0944, acceleration_rad_s2: 4.1888}
+
+line:
+  point_spacing_m: 0.005  # distance between two inverse kinematics solutions along a straight line
+  min_duration_s: 1.0     # first estimate; for 10 cm this gives a peak hand speed of 0.19 m/s
 
 demo:
   scene: scenes/bench_empty.xml

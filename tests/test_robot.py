@@ -94,3 +94,39 @@ def test_robot_follows_a_small_target_change(robot):
     robot.step(1000)
     np.testing.assert_allclose(robot.arm_positions_rad, target, atol=np.radians(0.5))
     np.testing.assert_allclose(robot.arm_speeds_rad_s, 0.0, atol=0.01)
+
+
+def tracking_lag(robot, with_speeds):
+    """Largest distance to a steadily moving target, per joint, once the start has settled."""
+    robot.reset("ready")
+    start, speeds = robot.arm_positions_rad, np.full(len(ARM_JOINTS), 0.3)
+    lag = np.zeros(len(ARM_JOINTS))
+    for i in range(1, 501):
+        time_s = i * robot.model.opt.timestep
+        target = start + speeds * time_s
+        robot.set_arm_targets(target, speeds if with_speeds else None)
+        robot.step()
+        if time_s > 0.5:
+            lag = np.maximum(lag, np.abs(target - robot.arm_positions_rad))
+    return lag
+
+
+def test_planned_speeds_remove_most_of_the_servo_lag():
+    robot = Robot("rivet.xml")
+    assert (tracking_lag(robot, True) < 0.2 * tracking_lag(robot, False)).all()
+
+
+def test_moved_ahead_targets_stay_inside_the_limits(robot):
+    lower, upper = robot.arm_limits_rad.T
+    robot.set_arm_targets(upper, np.ones(len(ARM_JOINTS)))
+    np.testing.assert_array_equal(robot.arm_targets_rad, upper)
+    robot.set_arm_targets(lower, -np.ones(len(ARM_JOINTS)))
+    np.testing.assert_array_equal(robot.arm_targets_rad, lower)
+
+
+@pytest.mark.parametrize("bad_speeds", [np.zeros(6), np.full(7, np.nan)], ids=["wrong length", "nan"])
+def test_invalid_arm_speeds_are_rejected(robot, bad_speeds):
+    before = robot.arm_targets_rad
+    with pytest.raises(ValueError):
+        robot.set_arm_targets(np.zeros(len(ARM_JOINTS)), bad_speeds)
+    np.testing.assert_array_equal(robot.arm_targets_rad, before)

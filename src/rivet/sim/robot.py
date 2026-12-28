@@ -50,6 +50,9 @@ class _JointGroup:
         self.qvel = model.jnt_dofadr[joint_ids]
         self.ctrl = model.actuator_ctrladr[actuator_ids]
         self.limits_rad = model.jnt_range[joint_ids].copy()
+        # A position servo that also damps speed trails a moving target by this time.
+        servo_damping = -model.actuator_biasprm[actuator_ids, 2] + model.dof_damping[self.qvel]
+        self.servo_delay_s = servo_damping / model.actuator_gainprm[actuator_ids, 0]
 
     def validated(self, positions_rad: ArrayLike) -> np.ndarray:
         """Return the positions as an array, or raise if the shape or a value is invalid."""
@@ -130,12 +133,22 @@ class Robot:
     def hand_targets_rad(self) -> np.ndarray:
         return self.data.ctrl[self._hand.ctrl]
 
-    def set_arm_targets(self, positions_rad: ArrayLike) -> None:
+    def set_arm_targets(self, positions_rad: ArrayLike, speeds_rad_s: ArrayLike | None = None) -> None:
         """Send arm joint targets. Raises ValueError outside the joint limits.
+
+        Give the planned joint speeds to make up for the servo delay: each target is then moved
+        ahead by speed times delay, but never past a joint limit. `arm_targets_rad` returns the
+        moved targets.
 
         Speed is not limited here; callers must send a smooth sequence of targets.
         """
-        self.data.ctrl[self._arm.ctrl] = self._arm.validated(positions_rad)
+        targets = self._arm.validated(positions_rad)
+        if speeds_rad_s is not None:
+            speeds = np.asarray(speeds_rad_s, dtype=float)
+            if speeds.shape != targets.shape or not np.isfinite(speeds).all():
+                raise ValueError(f"expected {len(targets)} finite joint speeds, got {speeds}")
+            targets = np.clip(targets + speeds * self._arm.servo_delay_s, *self._arm.limits_rad.T)
+        self.data.ctrl[self._arm.ctrl] = targets
 
     def set_hand_targets(self, positions_rad: ArrayLike) -> None:
         """Send finger joint targets. Raises ValueError outside the joint limits."""

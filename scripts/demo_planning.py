@@ -53,7 +53,8 @@ def execute(robot, trajectory, limits, gauge, view):
     speeds = [robot.arm_speeds_rad_s]
     contact_steps, gap = 0, np.inf
     for i in range(1, math.ceil((trajectory.duration_s + SETTLE_TIME_S) / dt) + 1):
-        robot.set_arm_targets(trajectory.sample(i * dt)[0])
+        position, speed, _ = trajectory.sample(i * dt)
+        robot.set_arm_targets(position, speed)
         robot.step()
         speeds.append(robot.arm_speeds_rad_s)
         contact_steps += robot.data.ncon > 0
