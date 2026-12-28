@@ -1,0 +1,23 @@
+# Inverse kinematics settings. All weights and step sizes are first estimates.
+
+# Accepted error of a solution. Well below the M1 criteria (2 mm, 1 deg) to leave room for the servos.
+position_tolerance_m: 0.0001
+orientation_tolerance_rad: 0.00017   # about 0.01 deg
+
+# Preferred posture: elbow in the vertical plane through the shoulder and the hand.
+preferred_keyframe: ready            # keyframe of models/rivet.xml
+min_elbow_pitch_rad: 0.0873          # 5 deg; keeps the elbow bent forward and away from the straight pose
+joint_limit_margin_rad: 0.01
+# Starting angles of wrist_roll for the retries, so one of them is always close to the needed roll.
+retry_wrist_roll_rad: [0.0, 2.0944, -2.0944]
+
+# Solver
+max_iterations: 100                  # per starting pose
+max_step_rad: 0.2                    # largest joint change per iteration
+settled_step_rad: 0.001              # stop once every joint moves less than this
+position_cost: 1.0                   # per metre
+orientation_cost: 0.3                # per radian; roughly the lever arm of the hand in metres
+lm_damping: 0.01                     # damping that grows with the pose error; helps near singular poses
+damping: 1.0e-7
+posture_cost: 0.003                  # small, so the posture never costs noticeable accuracy
+posture_gain: 0.3                    # share of the posture error removed per iteration
