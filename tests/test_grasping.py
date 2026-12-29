@@ -62,9 +62,8 @@ def run(robot, hand, time_s):
     return states
 
 
-def test_grasps_cover_exactly_the_training_objects():
-    expected = {n for n, o in OBJECTS.items() if not o.held_back}
-    assert set(GRASPS) == expected
+def test_every_object_has_a_grasp_that_matches_its_config():
+    assert set(GRASPS) == set(OBJECTS)
     assert all(CONFIG["grasps"][name]["preset"] == OBJECTS[name].grasp for name in GRASPS)
 
 
@@ -73,6 +72,13 @@ def test_open_hand_fits_the_finger_range(vial_robot, name):
     hand = HandController(vial_robot, CONFIG["hand"])
     assert GRASPS[name].open_radius_m <= hand.max_radius_m
     assert GRASPS[name].contact_radius_m > CONFIG["hand"]["closed_radius_m"]
+
+
+@pytest.mark.parametrize("name", [n for n, o in OBJECTS.items() if o.held_back])
+def test_held_back_grasps_follow_from_the_object_size(name):
+    # Only calculated. Held-back objects are never grasped in tests.
+    assert GRASPS[name].width_m == pytest.approx(OBJECTS[name].size_m[1])
+    np.testing.assert_array_equal(GRASPS[name].point_m[:2], 0.0)
 
 
 def test_pad_radius_matches_the_model(vial_robot):

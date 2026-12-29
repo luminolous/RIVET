@@ -34,3 +34,9 @@ grasps:
   nut: {preset: tripod, point_m: [0.0, 0.0, 0.0225], width_m: 0.024}
   pcb: {preset: tripod, round: false, point_m: [0.0, 0.0, 0.0225], width_m: 0.050, clearance_m: 0.0115}
   enclosure: {preset: wrap, round: false, point_m: [0.0, 0.0, 0.030], width_m: 0.050, clearance_m: 0.0115}
+
+  # Held-back objects. Set from their sizes, like similar training objects (screw, nut, pcb), before
+  # any grasp was tried. Never tune these values, or the held-back test loses its meaning.
+  marker_pen: {preset: tripod, round: false, point_m: [0.0, 0.0, 0.022], width_m: 0.018, clearance_m: 0.014}
+  bearing: {preset: tripod, point_m: [0.0, 0.0, 0.0225], width_m: 0.035}
+  sensor_board: {preset: tripod, round: false, point_m: [0.0, 0.0, 0.0225], width_m: 0.040, clearance_m: 0.0115}

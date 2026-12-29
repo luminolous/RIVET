@@ -1,4 +1,4 @@
-"""Close the hand around each finger-held object, lift it 10 cm, hold it and report slip.
+"""Close the hand around each training object, lift it 10 cm, hold it and report slip.
 
 The hand starts at the grasp pose with a small random error; approach and placing come later (M2.3).
 Run from any folder:
@@ -138,7 +138,7 @@ class LiftTest:
 def main():
     parser = argparse.ArgumentParser(description="Grasp and lift check")
     parser.add_argument("--headless", action="store_true", help="run without a window, as fast as possible")
-    parser.add_argument("--objects", nargs="+", help="default: all objects with a finger grasp")
+    parser.add_argument("--objects", nargs="+", help="default: all training objects")
     parser.add_argument("--count", type=int, help="lifts per object; default 20, or 2 with a window")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -150,8 +150,9 @@ def main():
         f"{'object':<16}{'held':>7}{'shift':>8}{'slip':>8}{'turn':>8}{'force':>8}{'bench':>8}\n"
         f"{'':<16}{'':>7}{'mm':>8}{'mm':>8}{'deg':>8}{'N min':>8}{'touch':>8}"
     )
+    names = args.objects or [name for name, item in items.items() if not item.held_back]
     all_held = True
-    for name in args.objects or grasps:
+    for name in names:
         test = LiftTest(items[name], grasps[name], configs)
         rng = np.random.default_rng(args.seed)
         if args.headless:
