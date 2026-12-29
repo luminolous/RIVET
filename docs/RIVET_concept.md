@@ -168,7 +168,7 @@ All task objects and bins sit inside the recommended band.
 
 Three more objects are held back from training and used only to test new shapes: a marker pen, a washer and a small sensor board.
 
-Shapes are simplified. The cable is one rigid body, and nothing fits inside the glass because its contact shape is a full cylinder. Models are in `models/objects/`, sizes and masses in `configs/objects.yaml`. Masses are estimates.
+Shapes are simplified. The cable is one rigid body, and the glass looks open but nothing fits inside, because its contact shape is a full cylinder. Models are in `models/objects/`, sizes and masses in `configs/objects.yaml`. Masses are estimates.
 
 ---
 
