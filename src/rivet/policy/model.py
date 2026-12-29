@@ -15,7 +15,8 @@ from rivet.policy.geometry import axes, quaternion_to_matrix, rotation_from_vect
 STATE_SIZE = sum(STATE_SIZES.values())
 _HAND_POSE_SIZE = 9
 _OBJECT_SIZE = 12
-_ESTIMATE_SIZE = 10
+_ESTIMATE_SIZE = 8
+_CONFIDENCE_SIZE = 2
 _ARM = slice(0, STATE_SIZES["arm_positions_rad"])
 _TOUCH_BEGIN = sum(list(STATE_SIZES.values())[: list(STATE_SIZES).index("finger_touch_n")])
 _TOUCH = slice(_TOUCH_BEGIN, _TOUCH_BEGIN + STATE_SIZES["finger_touch_n"])
@@ -46,7 +47,10 @@ class ActionTransformer(nn.Module):
         begins = dict(zip(STATE_SIZES, np.cumsum([0, *STATE_SIZES.values()])))
         self._columns = [int(begins[name]) + i for name in parts for i in range(STATE_SIZES[name])]
         sizes = {"state": len(self._columns) + _HAND_POSE_SIZE}
-        sizes["object"] = _OBJECT_SIZE if self.uses_exact_poses else _ESTIMATE_SIZE
+        # How clearly the cameras see is a pattern of the scene that a model can learn by heart.
+        self._use_confidence = not self.uses_exact_poses and config.get("use_confidence", True)
+        estimate_size = _ESTIMATE_SIZE + _CONFIDENCE_SIZE * self._use_confidence
+        sizes["object"] = _OBJECT_SIZE if self.uses_exact_poses else estimate_size
         for name, size in sizes.items():
             self.register_buffer(f"{name}_mean", torch.zeros(size))
             self.register_buffer(f"{name}_spread", torch.ones(size))
@@ -88,7 +92,8 @@ class ActionTransformer(nn.Module):
         else:
             yaw = torch.atan2(rotation[:, 1, 0], rotation[:, 0, 0])
             direction = _turn_code(batch["estimate"][:, 3:5], -yaw * batch["symmetry"])
-            direction = torch.cat([direction, batch["estimate"][:, 5:]], dim=-1)
+            if self._use_confidence:
+                direction = torch.cat([direction, batch["estimate"][:, 5:]], dim=-1)
         values["object"] = torch.cat([place, seen, direction], dim=-1)
         return values
 

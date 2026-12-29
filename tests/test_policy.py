@@ -278,7 +278,11 @@ def new_finders():
 
 
 def eyes_of(states):
-    return Eyes({c: build_finder(state) for c, state in states.items()}, FINDER_CONFIG, load("observation"))
+    """Eyes that believe everything. Finders without training are never sure, so they would be ignored."""
+    config = copy.deepcopy(FINDER_CONFIG)
+    for camera in states:
+        config["tracker"][camera].update(min_confidence=0.0, min_weight=0.0)
+    return Eyes({c: build_finder(state) for c, state in states.items()}, config, load("observation"))
 
 
 def test_an_image_policy_never_gets_exact_poses(image_samples):
@@ -330,6 +334,16 @@ def test_without_speeds_the_model_does_not_read_them(image_samples):
     begin += STATE_SIZES["arm_speeds_rad_s"] + STATE_SIZES["hand_positions_rad"]
     fast[:, begin : begin + STATE_SIZES["hand_speeds_rad_s"]] = 5.0
     assert torch.equal(model(batch), model({**batch, "state": fast}))
+
+
+def test_without_confidence_the_model_does_not_read_it(image_samples):
+    batch = torch.utils.data.default_collate([image_samples[0]])
+    other = batch["estimate"].clone()
+    other[:, 5:] = 0.0
+    for use, same in ((False, True), (True, False)):
+        model = ActionTransformer({**IMAGE_CONFIG, "use_confidence": use}, ENCODER.size).eval()
+        assert torch.equal(model(batch), model({**batch, "estimate": other})) == same
+    assert not IMAGE_CONFIG["use_confidence"]
 
 
 def test_early_steps_weigh_more(image_samples):

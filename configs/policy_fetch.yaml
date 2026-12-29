@@ -4,6 +4,7 @@
 tasks: [fetch]
 exact_poses: false
 finders: {wrist_cam: finder_wrist_cam, overhead_cam: finder_overhead_cam}   # runs of scripts/train_finder.py
+use_confidence: false     # with it, the policy learned scenes by heart from how clearly the cameras see
 use_speeds: false         # with joint speeds, the first image policy only carried on with its own motion
 
 action_count: 16          # actions predicted at once, 1.6 s
