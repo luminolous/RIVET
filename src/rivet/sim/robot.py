@@ -183,6 +183,11 @@ class Robot:
         return self.data.ctrl[self._arm.ctrl]
 
     @property
+    def arm_command_rad(self) -> np.ndarray:
+        """The last positions given to `set_arm_targets`, before they were moved ahead."""
+        return self._arm_command.copy()
+
+    @property
     def hand_targets_rad(self) -> np.ndarray:
         return self.data.ctrl[self._hand.ctrl]
 
@@ -200,7 +205,7 @@ class Robot:
 
         Speed is not limited here; callers must send a smooth sequence of targets.
         """
-        targets = self._arm.validated(positions_rad)
+        targets = self._arm_command = self._arm.validated(positions_rad)
         if speeds_rad_s is not None:
             speeds = np.asarray(speeds_rad_s, dtype=float)
             if speeds.shape != targets.shape or not np.isfinite(speeds).all():

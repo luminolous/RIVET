@@ -55,11 +55,13 @@ class BenchEnv(gymnasium.Env):
         self._config = configs["environment"]
         self._task, self._mode = self._checked(task, mode)
         self._layout = load_layout(configs["tasks"])
-        self._items = {n: i for n, i in load_objects(configs["objects"]).items() if not i.held_back}
+        self.items = {n: i for n, i in load_objects(configs["objects"]).items() if not i.held_back}
+        """The objects that can appear, by kind."""
+        """The objects that can appear, by kind."""
         self._grasps = load_grasps(configs["grasping"])
         self._limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
         self._ik = IkSolver(configs["ik"])
-        self._period_s = 1.0 / self._config["policy_rate_hz"]
+        self.period_s = 1.0 / self._config["policy_rate_hz"]
         self._observer: Observer | None = None
         self.robot: Robot | None = None
         """The simulated robot. For the classical controller and tests; a policy must not use it."""
@@ -89,7 +91,7 @@ class BenchEnv(gymnasium.Env):
         if task is None:
             task = TASKS[self.np_random.integers(len(TASKS))]
         self.scene = sample_scene(
-            task, self._layout, self._items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
+            task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
         )
         self.close()
         self.robot = robot = Robot(SCENE, self.scene.kinds)
@@ -103,29 +105,29 @@ class BenchEnv(gymnasium.Env):
         self._before = read_poses(robot)
         self._monitor = ContactMonitor(robot, self._limits.speed_rad_s)
         joints = [robot.model.joint(f"{name}_free").dofadr[0] for name in robot.objects]
-        self._object_speeds = np.array(joints)[:, None] + np.arange(3)
+        self._object_speeds = np.array(joints)[:, None] + np.arange(6)
         arm, hand = robot.arm_targets_rad, robot.hand_targets_rad
         finger_speed = max(self._configs["grasping"]["hand"]["speed_rad_s"].values())
         limits = self._limits.scaled(self._config["limit_share"])
         self._arm = TargetSmoother(
-            arm, limits.speed_rad_s, limits.acceleration_rad_s2, robot.arm_limits_rad, self._period_s
+            arm, limits.speed_rad_s, limits.acceleration_rad_s2, robot.arm_limits_rad, self.period_s
         )
         # The fingers may reach full speed within one period, like in the classical controller.
         self._fingers = TargetSmoother(
             hand,
             np.full(len(HAND_JOINTS), finger_speed),
-            np.full(len(HAND_JOINTS), 2 * finger_speed / self._period_s),
+            np.full(len(HAND_JOINTS), 2 * finger_speed / self.period_s),
             robot.hand_limits_rad,
-            self._period_s,
+            self.period_s,
         )
         self._arm_goal = arm
         self._hand_pose = robot.site_pose("grasp_tcp")
         self._unreachable = 0
         self._steps = 0
         self._max_steps = round(
-            self._configs["tasks"]["run"]["time_limit_s"] * len(self._named) / self._period_s
+            self._configs["tasks"]["run"]["time_limit_s"] * len(self._named) / self.period_s
         )
-        return self._observation(), self._info(False, "")
+        return self.observe(), self._info(False, "")
 
     def step(
         self, action: np.ndarray
@@ -146,19 +148,26 @@ class BenchEnv(gymnasium.Env):
         self._fingers.add(action[HAND])
 
         robot, dt = self.robot, self.robot.model.opt.timestep
-        for i in range(1, round(self._period_s / dt) + 1):
+        at_rest = True
+        for i in range(1, round(self.period_s / dt) + 1):
             robot.set_arm_targets(*self._arm.sample(i * dt))
             robot.set_hand_targets(self._fingers.sample(i * dt)[0])
             robot.step()
             self._monitor.update(self._monitor.held_object(self._named))
+            at_rest = at_rest and self._objects_at_rest()
         self._steps += 1
 
-        done, failure = self._judge()
+        done, failure = self._judge(at_rest)
         success = done and not self._monitor.collisions and self._monitor.speed_ratio <= 1.0
         terminated = done or bool(failure)
         truncated = not terminated and self._steps >= self._max_steps
         info = self._info(success, failure or ("timeout" if truncated else ""))
-        return self._observation(), float(success), terminated, truncated, info
+        return self.observe(), float(success), terminated, truncated, info
+
+    def observe(self) -> dict[str, np.ndarray]:
+        """The present observation. For recording the classical controller, which does not use `step`."""
+        state = {name: values.astype(np.float32) for name, values in self._observer.state().items()}
+        return {**self._observer.images(), **state}
 
     def close(self) -> None:
         """Free the graphics memory."""
@@ -201,28 +210,30 @@ class BenchEnv(gymnasium.Env):
             self._arm_goal = solution.arm_positions_rad
             self._hand_pose = position, turned
 
-    def _judge(self) -> tuple[bool, str]:
+    def _objects_at_rest(self) -> bool:
+        speeds, limits = self.robot.data.qvel[self._object_speeds], self._config["rest_speed"]
+        return bool(
+            (np.linalg.norm(speeds[:, :3], axis=1) < limits["linear_m_s"]).all()
+            and (np.linalg.norm(speeds[:, 3:], axis=1) < limits["angular_rad_s"]).all()
+        )
+
+    def _judge(self, at_rest: bool) -> tuple[bool, str]:
         """Whether the command is done, and why it can no longer succeed, if so."""
         robot, kinds, config = self.robot, self.scene.kinds, self._configs["tasks"]
         poses = read_poses(robot)
         for name in robot.objects:
             if poses[name][0][2] < -config["judge"]["max_height_m"]:
                 return False, f"{name} fell off the bench"
-        moving = np.linalg.norm(robot.data.qvel[self._object_speeds], axis=1) > self._config["rest_speed_m_s"]
-        if moving.any() or self._monitor.held_object(robot.objects):
+        if not at_rest or self._monitor.held_object(robot.objects):
             return False, ""
         for name in robot.objects:
             if has_tipped(kinds[name], poses[name][1], config["rest"]):
                 return False, f"{name} tipped over"
         problems = find_problems(
-            self.scene.command, self._layout, self._items, kinds, self._before, poses, config
+            self.scene.command, self._layout, self.items, kinds, self._before, poses, config
         )
         moved = [problem for problem in problems if "was moved" in problem]
         return not problems, moved[0] if moved else ""
-
-    def _observation(self) -> dict[str, np.ndarray]:
-        state = {name: values.astype(np.float32) for name, values in self._observer.state().items()}
-        return {**self._observer.images(), **state}
 
     def _info(self, success: bool, failure: str) -> dict[str, Any]:
         command = self.scene.command

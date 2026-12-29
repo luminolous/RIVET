@@ -156,6 +156,21 @@ def test_moving_an_object_that_was_not_named_ends_the_episode(blind_env):
     assert terminated and reward == 0.0 and other in info["failure"]
 
 
+def test_a_rocking_object_is_not_judged_before_it_rests(blind_env):
+    blind_env.reset(seed=1, options={"task": "fetch"})
+    action = hold_still(blind_env)
+    joint = blind_env.robot.data.joint(f"{blind_env.robot.objects[0]}_free")
+    joint.qvel[3:] = [1.0, 0.0, 0.0]
+    assert not blind_env._objects_at_rest()
+    tilt = math.radians(8) / 2
+    joint.qpos[3:] = [math.cos(tilt), math.sin(tilt), 0.0, 0.0]
+    joint.qpos[2] += 0.02
+    joint.qvel[:] = 0.0  # still for an instant, but about to fall back on its base
+    assert blind_env._objects_at_rest()
+    _, _, terminated, _, info = blind_env.step(action)
+    assert not terminated and info["failure"] == ""
+
+
 def test_an_object_that_falls_off_the_bench_ends_the_episode(blind_env):
     blind_env.reset(seed=1, options={"task": "fetch"})
     action = hold_still(blind_env)
@@ -175,8 +190,12 @@ def test_hitting_the_bench_is_a_collision_and_rules_out_success(blind_env):
     name = next(n for n, kind in blind_env.scene.kinds.items() if kind == blind_env.scene.command.kind)
     script.go([0.0, 0.45, 0.3], time_s=2.0)
     blind_env.robot.set_object_pose(name, *LAYOUT.slots(blind_env.scene.command.kind, "hand_over_zone")[0])
-    _, reward, terminated, _, info = blind_env.step(hold_still(blind_env))
-    assert terminated and reward == 0.0 and not info["success"]
+    action = hold_still(blind_env)
+    for _ in range(5):  # judged once everything has been at rest for a whole period
+        _, reward, terminated, _, info = blind_env.step(action)
+        if terminated:
+            break
+    assert terminated and reward == 0.0 and not info["success"] and info["failure"] == ""
 
 
 def test_time_limit_truncates(blind_env):

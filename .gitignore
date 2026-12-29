@@ -7,7 +7,7 @@ __pycache__/
 
 # Generated data
 MUJOCO_LOG.TXT
-data/
+/data/
 outputs/
 checkpoints/
 

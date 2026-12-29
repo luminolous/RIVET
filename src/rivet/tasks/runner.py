@@ -60,6 +60,8 @@ class TaskRunner:
         self._rest_config = configs["tasks"]["rest"]
         self.moving: str | None = None
         """The object the robot is working on right now."""
+        self.result = TaskResult()
+        """The result so far, with every attempt that has ended."""
 
     def run(self, command: Command, kinds: Mapping[str, str], rng: np.random.Generator) -> TaskResult:
         """Carry out a command. `kinds` gives the kind of every object on the bench by its name.
@@ -67,7 +69,7 @@ class TaskRunner:
         The nearest object that the hand can get at goes first. An object that is blocked waits until
         others are gone. An object whose move failed is tried once more, after all the others.
         """
-        result = TaskResult()
+        result = self.result = TaskResult()
         waiting = [name for name, kind in kinds.items() if command.kind in (None, kind)]
         attempts = dict.fromkeys(waiting, 0)
         start_s = self._robot.data.time
