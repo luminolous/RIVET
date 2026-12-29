@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from rivet.planning import CollisionChecker
-from rivet.sim import MODELS_DIR, Robot, load_objects, sample_start_pose
+from rivet.sim import MODELS_DIR, Robot, load_objects, sample_layout, sample_start_pose
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 CONFIG = yaml.safe_load((CONFIGS / "objects.yaml").read_text(encoding="utf-8"))
@@ -107,6 +107,50 @@ def test_same_seed_gives_the_same_start_pose(robot):
     )
     np.testing.assert_array_equal(first[0], second[0])
     assert first[1] == second[1]
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_layout_keeps_all_objects_apart_and_at_rest(robot, seed):
+    layout = sample_layout(OBJECTS.values(), robot, CONFIG["placement"], np.random.default_rng(seed))
+    assert set(layout) == set(OBJECTS)
+    for name, (position, yaw) in layout.items():
+        robot.set_object_pose(name, position, yaw)
+
+    # Real distance between the contact shapes of any two objects.
+    model, data = robot.model, robot.data
+    geoms = {
+        name: [g for g in np.flatnonzero(model.geom_bodyid == model.body(name).id) if model.geom_contype[g]]
+        for name in OBJECTS
+    }
+    names = list(OBJECTS)
+    for i, first in enumerate(names):
+        for second in names[i + 1 :]:
+            for a in geoms[first]:
+                for b in geoms[second]:
+                    gap = mujoco.mj_geomDistance(model, data, a, b, 0.05, None)
+                    assert gap >= CONFIG["placement"]["min_gap_m"] - 1e-6, (first, second)
+
+    robot.step(250)
+    bench = model.geom("bench_top").id
+    assert (data.contact.geom[: data.ncon] == bench).any(axis=1).all()
+    for name, (position, _) in layout.items():
+        np.testing.assert_allclose(robot.object_pose(name)[0], position, atol=0.002)
+
+
+def test_layouts_follow_the_seed(robot):
+    layouts = [
+        sample_layout(OBJECTS.values(), robot, CONFIG["placement"], np.random.default_rng(seed))
+        for seed in (3, 3, 4)
+    ]
+    for name in OBJECTS:
+        np.testing.assert_array_equal(layouts[0][name][0], layouts[1][name][0])
+        assert not np.array_equal(layouts[0][name][0], layouts[2][name][0])
+
+
+def test_layout_without_enough_room_is_rejected(robot):
+    crowded = {**CONFIG["placement"], "min_gap_m": 0.5}
+    with pytest.raises(RuntimeError, match="no room"):
+        sample_layout(OBJECTS.values(), robot, crowded, np.random.default_rng(0))
 
 
 def test_objects_count_as_obstacles_for_planning(robot):

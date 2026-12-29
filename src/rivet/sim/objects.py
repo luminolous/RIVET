@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
 from rivet.sim.robot import Robot
+
+_TRIES_PER_OBJECT = 200
+_TRIES_PER_LAYOUT = 50
 
 
 @dataclass(frozen=True)
@@ -25,8 +28,14 @@ class BenchObject:
     """Contact shape along x, y and z in its start pose."""
     mass_kg: float
     steel: bool
+    """True if the magnet tool can hold it."""
     upright: bool
     """True if it can tip over and must still stand after being placed."""
+
+    @property
+    def footprint_radius_m(self) -> float:
+        """Radius of a circle on the bench that covers the object at any turn about the vertical."""
+        return float(np.hypot(*self.size_m[:2])) / 2
 
 
 def load_objects(config: Mapping[str, Any]) -> dict[str, BenchObject]:
@@ -57,7 +66,7 @@ def sample_start_pose(
     not considered.
     """
     bench = robot.model.geom("bench_top")
-    margin = float(np.hypot(*item.size_m[:2])) / 2
+    margin = item.footprint_radius_m
     lower = bench.pos[:2] - bench.size[:2] + margin
     upper = bench.pos[:2] + bench.size[:2] - margin
     near, far = placement["radius_range_m"]
@@ -68,3 +77,31 @@ def sample_start_pose(
         x, y = radius * math.cos(angle), radius * math.sin(angle)
         if lower[0] <= x <= upper[0] and lower[1] <= y <= upper[1]:
             return np.array([x, y, 0.0]), float(rng.uniform(-math.pi, math.pi))
+
+
+def sample_layout(
+    items: Iterable[BenchObject], robot: Robot, placement: Mapping[str, Any], rng: np.random.Generator
+) -> dict[str, tuple[np.ndarray, float]]:
+    """Random start poses for several objects at once, by name, at least `min_gap_m` apart.
+
+    The gap is kept between circles around the objects, so long objects are often further apart.
+    Raises RuntimeError if the objects do not fit in the placement band.
+    """
+    # The largest objects go first, while there is still room for them.
+    ordered = sorted(items, key=lambda item: item.footprint_radius_m, reverse=True)
+    for _ in range(_TRIES_PER_LAYOUT):
+        layout = {}
+        placed: list[tuple[np.ndarray, float]] = []
+        for item in ordered:
+            for _ in range(_TRIES_PER_OBJECT):
+                position, yaw = sample_start_pose(item, robot, placement, rng)
+                needed = item.footprint_radius_m + placement["min_gap_m"]
+                if all(np.linalg.norm(position - other) >= needed + radius for other, radius in placed):
+                    layout[item.name] = position, yaw
+                    placed.append((position, item.footprint_radius_m))
+                    break
+            else:
+                break  # no room left; start again with an empty bench
+        if len(layout) == len(ordered):
+            return layout
+    raise RuntimeError(f"no room for {len(ordered)} objects in the placement band")

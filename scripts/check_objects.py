@@ -1,7 +1,8 @@
 """Drop every bench object at random poses and check that it comes to rest cleanly.
 
 Run from any folder:  python scripts/check_objects.py [--count 20] [--seed 0] [--view]
-With --view, all objects are shown on the bench and nothing is checked.
+With --view, all objects are shown at random poses and nothing is checked. Another seed gives
+another layout.
 """
 
 import argparse
@@ -15,7 +16,7 @@ import numpy as np
 import yaml
 
 from demo_trajectory import RealTimeView
-from rivet.sim import Robot, load_objects, sample_start_pose
+from rivet.sim import Robot, load_objects, sample_layout, sample_start_pose
 
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "objects.yaml"
 SCENE = "scenes/bench_empty.xml"
@@ -76,8 +77,11 @@ def check(items, placement, count, seed):
     return all_passed
 
 
-def show(items):
+def show(items, placement, seed):
     robot = Robot(SCENE, [item.name for item in items])
+    layout = sample_layout(items, robot, placement, np.random.default_rng(seed))
+    for name, (position, yaw) in layout.items():
+        robot.set_object_pose(name, position, yaw)
     with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
         print("Close the window to exit.")
         view = RealTimeView(robot, viewer)
@@ -95,7 +99,7 @@ def main():
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     items = list(load_objects(config).values())
     if args.view:
-        show(items)
+        show(items, config["placement"], args.seed)
         return 0
     begin = time.perf_counter()
     passed = check(items, config["placement"], args.count, args.seed)

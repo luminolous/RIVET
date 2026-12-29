@@ -3,6 +3,7 @@
 
 placement:                      # random start poses; the whole object also stays on the bench
   radius_range_m: [0.28, 0.58]  # object centre to base axis; docs/RIVET_concept.md, Section 4.2
+  min_gap_m: 0.02               # free space between two objects, so the fingers fit in between; first estimate
 
 # set: `training`, or `held_back` for objects that are only used in final tests and never for tuning.
 # size_m: contact shape along x, y and z in its start pose. steel: the magnet tool can hold it.
