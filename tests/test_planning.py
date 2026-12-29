@@ -177,3 +177,56 @@ def test_search_gives_up_at_the_limit(robot, config, ready):
 def test_poses_outside_the_limits_are_rejected(planner, ready):
     with pytest.raises(ValueError):
         planner.plan(turned(ready, 0.9), turned(ready, 4.0), np.random.default_rng(0))
+
+
+@pytest.fixture
+def carrying(config):
+    """An arm with the long screwdriver between its fingers, well above an empty bench."""
+    robot = Robot("scenes/bench_empty.xml", ["screwdriver", "enclosure"])
+    hand, _ = robot.site_pose("grasp_tcp")
+    robot.set_object_pose("screwdriver", hand)
+    checker = CollisionChecker(
+        robot, config["clearance_m"], config["joint_reach_m"], config["max_motion_per_check_m"]
+    )
+    return robot, checker
+
+
+def test_held_object_may_touch_the_hand_only_while_held(carrying, ready):
+    _, checker = carrying
+    assert not checker.is_free(ready)
+    checker.hold("screwdriver")
+    assert checker.is_free(ready)
+    checker.hold(None)
+    assert not checker.is_free(ready)
+
+
+def test_held_object_moves_with_the_hand(carrying, ready):
+    robot, checker = carrying
+    checker.hold("screwdriver")
+    goal = turned(ready, 0.8)
+    goal[ARM_JOINTS.index("wrist_roll")] += 0.5
+    assert checker.is_free(goal)
+    held = checker._data.joint("screwdriver_free").qpos[:3] - checker._data.site("grasp_tcp").xpos
+    before = robot.object_pose("screwdriver")[0] - robot.site_pose("grasp_tcp")[0]
+    # The same offset in the hand frame, so its length stays while its direction turns.
+    assert np.linalg.norm(held) == pytest.approx(np.linalg.norm(before), abs=1e-9)
+    np.testing.assert_allclose(
+        checker._data.site("grasp_tcp").xmat.reshape(3, 3).T @ held,
+        robot.site_pose("grasp_tcp")[1].T @ before,
+        atol=1e-9,
+    )
+
+
+def test_held_object_is_checked_against_other_objects(carrying, ready):
+    robot, checker = carrying
+    # The box is under the screwdriver's handle end, clear of the fingers.
+    hand, _ = robot.site_pose("grasp_tcp")
+    robot.set_object_pose("enclosure", hand + [0.15, 0.0, -0.02])
+    robot.set_object_pose("screwdriver", hand + [0.02, 0.0, 0.0])
+    checker.update_scene(robot)
+    checker.hold("screwdriver")
+    assert not checker.is_free(ready)
+    robot.set_object_pose("enclosure", hand + [0.3, 0.0, -0.02])
+    checker.update_scene(robot)
+    checker.hold("screwdriver")
+    assert checker.is_free(ready)

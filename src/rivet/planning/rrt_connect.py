@@ -69,7 +69,8 @@ class PathPlanner:
     def plan(self, start_rad: ArrayLike, goal_rad: ArrayLike, rng: np.random.Generator) -> Plan | None:
         """Find a free path, or None if the start or goal is blocked or the search gives up.
 
-        Call `checker.update_scene` first if the fingers or objects have moved.
+        Call `checker.update_scene` first if the fingers or objects have moved, and `checker.hold`
+        if the hand has picked up or let go of an object.
         """
         start = np.array(start_rad, dtype=float)
         goal = np.array(goal_rad, dtype=float)

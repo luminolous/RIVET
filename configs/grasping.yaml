@@ -6,6 +6,13 @@ hand:
   lost_after_s: 0.05        # no pad touching for this long means the object is gone
   closed_radius_m: 0.003    # pads this close to the hand axis without touching: the grasp missed
 
+pick_place:
+  line_lengths_m: [0.10, 0.05]  # straight approach and retreat; the shorter one is only tried if the first does not fit
+  carry_share: 0.6              # part of the arm limits used while an object is held
+  release_height_m: 0.002       # gap under the object when the fingers open
+  settle_time_s: 0.2            # pause after each arm move, so the servos catch up
+  grasp_timeout_s: 4.0
+
 # round: the three pads close around the object; otherwise finger_a presses against the other two.
 # clearance_m: free space per pad while open. squeeze_rad: how far the targets move on after contact.
 presets:
@@ -19,4 +26,4 @@ grasps:
   pliers: {preset: wrap, round: false, point_m: [0.022, 0.0, 0.022], width_m: 0.026, clearance_m: 0.025}
   drinking_glass: {preset: wrap, point_m: [0.0, 0.0, 0.060], width_m: 0.070}
   glass_vial: {preset: tripod, point_m: [0.0, 0.0, 0.035], width_m: 0.030}
-  cable: {preset: wrap, point_m: [0.0, 0.0, 0.0195], width_m: 0.080, clearance_m: 0.006}
+  cable: {preset: wrap, point_m: [0.0, 0.0, 0.019], width_m: 0.080, clearance_m: 0.006}
