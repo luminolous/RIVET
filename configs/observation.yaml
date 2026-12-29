@@ -1,0 +1,11 @@
+# What the policy sees. Exact object poses never belong here.
+
+# render_size is what the camera takes and image_size what is kept of its middle, both as
+# [width, height] in pixels.
+cameras:
+  wrist_cam:
+    render_size: [128, 128]
+    image_size: [128, 128]
+  overhead_cam:                 # about 6 mm of bench per pixel
+    render_size: [192, 192]
+    image_size: [192, 128]      # the rows cut off show only the floor
