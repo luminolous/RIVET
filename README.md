@@ -16,8 +16,8 @@ A classical controller solves the tasks first and produces demonstrations. An im
 |---|---|---|
 | M0 | Robot model | Done |
 | M1 | Motion: IK, planning and smooth trajectories | Done |
-| M2 | Grasping with the fingers | In progress |
-| M3 | Three tasks with the classical controller | |
+| M2 | Grasping with the fingers | Done |
+| M3 | Three tasks with the classical controller | Next |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
@@ -56,22 +56,32 @@ The hand reaches about 49% of the bench. Objects are placed inside the orange ba
 
 ## Grasping
 
-The robot holds everything with its three fingers and confirms each grasp with the touch sensors. `scripts/demo_grasp.py` picks one object from a random pose and places it at a random goal, 50 times per object:
+The robot holds everything with its three fingers and confirms each grasp with the touch sensors. `scripts/test_grasping.py` picks one object from a random pose and places it at a random goal, 50 times per object:
 
 | Object | Placed | Largest distance from the goal |
 |---|---|---|
-| Screwdriver | 50 of 50 | 2.2 mm |
-| Pliers | 49 of 50 | 1.9 mm |
+| Screwdriver | 50 of 50 | 1.9 mm |
+| Pliers | 50 of 50 | 1.0 mm |
 | Hex key | 50 of 50 | 0.8 mm |
-| Screw | 50 of 50 | 1.0 mm |
-| Nut | 50 of 50 | 2.7 mm |
-| Circuit board on standoffs | 50 of 50 | 0.8 mm |
-| Enclosure | 50 of 50 | 1.1 mm |
-| Drinking glass | 50 of 50 | 5.1 mm |
-| Glass vial | 50 of 50 | 2.3 mm |
-| Coiled cable | 50 of 50 | 3.5 mm |
+| Screw | 50 of 50 | 0.9 mm |
+| Nut | 50 of 50 | 2.8 mm |
+| Circuit board on standoffs | 50 of 50 | 0.9 mm |
+| Enclosure | 50 of 50 | 1.2 mm |
+| Drinking glass | 50 of 50 | 5.2 mm |
+| Glass vial | 50 of 50 | 2.4 mm |
+| Coiled cable | 50 of 50 | 3.7 mm |
 
-A trial counts only if nothing collides, the object ends within 20 mm of the goal and glass still stands. In the one failed trial, the straight move down to the object was out of reach. The controller reads exact object poses from the simulator; objects are simplified, rigid shapes.
+Three objects were held back and never used for tuning. Their grasps were set from their size before the first trial:
+
+| Held-back object | Placed | Largest distance from the goal |
+|---|---|---|
+| Marker pen | 50 of 50 | 1.4 mm |
+| Ball bearing | 50 of 50 | 3.2 mm |
+| Sensor board on standoffs | 50 of 50 | 0.7 mm |
+
+A trial counts only if nothing collides, the object ends within 20 mm of the goal and glass still stands. The goal for each training object was 90%. An earlier run with other random poses reached 499 of 500; in the failed trial, a straight move near the edge of the reach did not fit.
+
+These are simulation results with one object on the bench. The controller reads exact object poses from the simulator, and objects are simplified, rigid shapes.
 
 **Limit:** thin objects lying flat on the bench cannot be picked up, because the fingertips cannot get low enough beside them. Circuit boards therefore stand on 10 mm standoffs.
 
@@ -89,7 +99,8 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 
 | Command | What it does |
 |---|---|
-| `python scripts/demo_grasp.py` | Picks and places each object once; add `--headless` for the 50-trial test |
+| `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
+| `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
 | `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
 | `python scripts/test_motion.py` | Runs the 200-target test above, without a window |
 | `python scripts/map_reach.py` | Draws the reach map again |

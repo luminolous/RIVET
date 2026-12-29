@@ -6,7 +6,7 @@ RIVET is a simulated workbench assistant that follows English instructions. A 7-
 
 | | |
 |---|---|
-| **Status** | Robot model and motion complete; grasping in progress |
+| **Status** | Robot model, motion and grasping complete; tasks next |
 | **Purpose** | Portfolio project |
 | **Scope** | Simulation only |
 | **Stack** | Fusion 360, MuJoCo, Python, PyTorch |

@@ -4,8 +4,8 @@
 |---|---|---|
 | M0 | Robot model: CAD, MJCF and model checks | Done (2026-12-28) |
 | M1 | Motion: IK, planning and smooth trajectories | Done (2026-12-29) |
-| M2 | Grasping with the fingers | In progress |
-| M3 | Three tasks with the classical controller | |
+| M2 | Grasping with the fingers | Done (2026-12-29) |
+| M3 | Three tasks with the classical controller | Next |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
@@ -42,6 +42,8 @@ Result: `scripts/test_motion.py` reached 200 of 200 random targets from the `rea
 - Pick and place with touch feedback.
 
 Done when every training object can be picked and placed with its usual grasp.
+
+Result: `scripts/test_grasping.py` placed 500 of 500 objects within 5.2 mm of the goal, 50 trials for each of the ten training objects, without a collision. Three held-back objects, never used for tuning, reached 150 of 150. One object was on the bench at a time.
 
 Limit: thin objects lying flat on the bench cannot be picked up. RIVET has no suction or magnet tool.
 
