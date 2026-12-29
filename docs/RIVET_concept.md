@@ -161,7 +161,7 @@ All task objects and bins sit inside the recommended band.
 | Screw | M6 × 20 mm | Magnet | Left bin |
 | Nut | M8 | Magnet | Left bin |
 | PCB | 80 × 60 × 1.6 mm | Suction | Right bin |
-| Enclosure | 80 × 120 × 40 mm | Wrap or suction | Right bin |
+| Enclosure | 80 × 120 × 40 mm | Suction | Right bin |
 | Drinking glass | Ø70 × 100 mm, standing | Wrap | Set in M3 |
 | Glass vial | Ø30 × 60 mm, standing | Tripod | Set in M3 |
 | Cable, coiled and tied | Ring Ø80 mm, 15 mm high | Wrap | Set in M3 |
@@ -281,7 +281,10 @@ The palm is a rounded triangle with one finger at each corner. The fingers are 1
 | Distal segment, joint to tip | 50 mm |
 | Rubber pad | about 26 mm long, 11 mm wide, 3.5 mm proud of the finger |
 | TCP | about 177 mm from the wrist centre |
-| Opening with parallel pads | about 93 mm |
+| Opening with parallel pads, round objects | about 93 mm across |
+| Opening with parallel pads, one finger against two | about 67 mm |
+
+The hand only opens to 67 mm for objects with flat sides, because two of the three fingers stand at an angle to them. That is why the 80 mm wide enclosure needs suction.
 
 Each finger is an angular claw: wide at the middle joint and tapered toward the tip. The rubber pad has a convex face and sits on the inner side of the distal segment.
 
@@ -309,7 +312,7 @@ All six joints are driven independently. A 0.8 Nm proximal joint gives roughly 1
 | `open` | Approach and release |
 | `pinch` | Small objects |
 | `tripod` | Screwdrivers and other cylinders |
-| `wrap` | The enclosure and larger tools |
+| `wrap` | The drinking glass, pliers and coiled cable |
 | `tool_lock` | Holding an exchangeable tool |
 
 ### 7.5 Wrist camera
@@ -569,7 +572,7 @@ RIVET-github/
 │   ├── sim/                model loading, state, commands
 │   ├── control/            IK, trajectories, limits
 │   ├── planning/           collision-free motion
-│   ├── grasping/           presets, contact checks, tool attach (M2)
+│   ├── grasping/           finger control, grasp poses, tool attach
 │   ├── tasks/              fetch, sort, tidy (M3)
 │   ├── envs/               gymnasium environments (M4)
 │   ├── data/               demonstration recording and loading (M4)

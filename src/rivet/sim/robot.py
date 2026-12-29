@@ -35,6 +35,8 @@ HAND_JOINTS = (
     "finger_c_distal_joint",
 )
 
+_TOUCH_SENSORS = ("finger_a_touch", "finger_b_touch", "finger_c_touch")
+
 # Accepts targets that miss a limit only through floating-point rounding.
 _LIMIT_TOLERANCE_RAD = 1e-6
 
@@ -147,6 +149,11 @@ class Robot:
     @property
     def hand_targets_rad(self) -> np.ndarray:
         return self.data.ctrl[self._hand.ctrl]
+
+    @property
+    def finger_touch_n(self) -> np.ndarray:
+        """Contact force on the pads of finger a, b and c."""
+        return np.array([self.data.sensor(name).data[0] for name in _TOUCH_SENSORS])
 
     def set_arm_targets(self, positions_rad: ArrayLike, speeds_rad_s: ArrayLike | None = None) -> None:
         """Send arm joint targets. Raises ValueError outside the joint limits.

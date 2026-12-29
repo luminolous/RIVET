@@ -1,0 +1,22 @@
+# Finger control and finger grasps. All values are first estimates, tuned in simulation on training objects.
+
+hand:
+  speed_rad_s: {opening: 1.5, closing: 0.6}  # of the proximal joints; slow closing keeps standing glass upright
+  touch_threshold_n: 0.2    # a pad counts as touching above this force
+  lost_after_s: 0.05        # no pad touching for this long means the object is gone
+  closed_radius_m: 0.003    # pads this close to the hand axis without touching: the grasp missed
+
+# round: the three pads close around the object; otherwise finger_a presses against the other two.
+# clearance_m: free space per pad while open. squeeze_rad: how far the targets move on after contact.
+presets:
+  tripod: {round: true, clearance_m: 0.012, squeeze_rad: 0.12}
+  wrap: {round: true, clearance_m: 0.010, squeeze_rad: 0.12}
+
+# point_m: middle of the grasped part in the object frame; z is the height of grasp_tcp above the bench.
+# width_m: size of the grasped part between the pads. Entries here replace preset values.
+grasps:
+  screwdriver: {preset: tripod, round: false, point_m: [-0.028, 0.0, 0.023], width_m: 0.025, clearance_m: 0.025}
+  pliers: {preset: wrap, round: false, point_m: [0.022, 0.0, 0.022], width_m: 0.026, clearance_m: 0.025}
+  drinking_glass: {preset: wrap, point_m: [0.0, 0.0, 0.060], width_m: 0.070}
+  glass_vial: {preset: tripod, point_m: [0.0, 0.0, 0.035], width_m: 0.030}
+  cable: {preset: wrap, point_m: [0.0, 0.0, 0.0195], width_m: 0.080, clearance_m: 0.006}
