@@ -347,7 +347,9 @@ Both tools share one handle:
 | `tool_suction` | 0.060 kg | (0, 0, 75) mm |
 | `tool_magnet` | 0.102 kg | (0, 0, 50) mm |
 
-A weld constraint locks the tool to the hand only after all three finger pads touch the handle and the pose error is within tolerance. Each tool should weigh 0.20 kg or less.
+The dock is a small stand, 170 × 60 mm and 65 mm high, on the user's left. Each tool hangs in a ring by its lip, with the handle up and the working end down.
+
+A weld constraint locks the tool to the hand only after all three finger pads touch the handle and the handle sits within 2 mm and 3° of its place in the hand. Each tool should weigh 0.20 kg or less.
 
 The welds stand in for vacuum and magnetic force. They are not a physical model of either.
 

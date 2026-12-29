@@ -6,8 +6,7 @@ import pytest
 import yaml
 
 from rivet.control import ArmLimits, IkSolver
-from rivet.grasping import PickPlace, load_grasps
-from rivet.grasping.pick_place import Stopped
+from rivet.grasping import ArmMover, PickPlace, Stopped, load_grasps
 from rivet.planning import PathPlanner
 from rivet.sim import Robot
 
@@ -35,7 +34,8 @@ def setup(configs, name, on_step=lambda: True):
     robot.set_object_pose(name, START_M, 0.4)
     limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
     planner = PathPlanner(robot, configs["planning"])
-    return robot, PickPlace(robot, IkSolver(configs["ik"]), planner, limits, configs, on_step)
+    mover = ArmMover(robot, IkSolver(configs["ik"]), planner, limits, configs, on_step)
+    return robot, PickPlace(mover, configs["grasping"]["pick_place"])
 
 
 @pytest.mark.parametrize("name", ["glass_vial", "screwdriver"])

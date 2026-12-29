@@ -215,6 +215,16 @@ class Robot:
         joint.qvel[:] = 0.0
         mujoco.mj_forward(self.model, self.data)
 
+    def set_tool_lock(self, tool: str, locked: bool) -> None:
+        """Lock a tool to the hand, or let it go. The lock pulls the tool to `tool_mount`.
+
+        The robot does not check whether the fingers hold the tool; `ToolChanger` does.
+        """
+        self.data.eq_active[self.model.equality(f"hold_{tool}").id] = locked
+
+    def tool_is_locked(self, tool: str) -> bool:
+        return bool(self.data.eq_active[self.model.equality(f"hold_{tool}").id])
+
     def step(self, count: int = 1) -> None:
         """Advance the simulation by a number of physics steps."""
         mujoco.mj_step(self.model, self.data, nstep=count)

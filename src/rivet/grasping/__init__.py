@@ -1,16 +1,22 @@
-"""Finger control, grasp poses, grasp monitoring, and picking and placing."""
+"""Finger control, grasp poses, picking and placing, and tool changes."""
 
+from rivet.grasping.arm_mover import ArmMover, Stopped
 from rivet.grasping.grasps import Grasp, grasp_pose, load_grasps
 from rivet.grasping.hand import HandController, HandState, ObjectHold
 from rivet.grasping.pick_place import PickPlace, PickPlaceResult
+from rivet.grasping.tools import ToolChanger, ToolResult
 
 __all__ = [
+    "ArmMover",
     "Grasp",
     "HandController",
     "HandState",
     "ObjectHold",
     "PickPlace",
     "PickPlaceResult",
+    "Stopped",
+    "ToolChanger",
+    "ToolResult",
     "grasp_pose",
     "load_grasps",
 ]

@@ -19,8 +19,7 @@ import yaml
 
 from demo_trajectory import RealTimeView
 from rivet.control import ArmLimits, IkSolver
-from rivet.grasping import PickPlace, load_grasps
-from rivet.grasping.pick_place import Stopped
+from rivet.grasping import ArmMover, PickPlace, Stopped, load_grasps
 from rivet.planning import PathPlanner
 from rivet.sim import Robot, load_objects, sample_start_pose
 
@@ -47,7 +46,7 @@ class Trials:
         self.robot = Robot(SCENE, [name])
         self.view = RealTimeView(self.robot, None)
         self.limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
-        self.pick_place = PickPlace(
+        mover = ArmMover(
             self.robot,
             IkSolver(configs["ik"]),
             PathPlanner(self.robot, configs["planning"]),
@@ -55,6 +54,7 @@ class Trials:
             configs,
             self.watch,
         )
+        self.pick_place = PickPlace(mover, configs["grasping"]["pick_place"])
         model = self.robot.model
         names = [model.geom(g).name for g in range(model.ngeom)]
         self.is_finger = np.array([n.startswith("finger_") for n in names])

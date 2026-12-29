@@ -16,6 +16,7 @@
     <material name="bench_top" rgba="0.62 0.6 0.58 1" specular="0.1"/>
     <material name="bench_leg" rgba="0.25 0.25 0.29 1"/>
     <model name="rivet" file="../rivet.xml"/>
+    <model name="tool_dock" file="../tools/tool_dock.xml"/>
     <model name="tool_suction" file="../tools/tool_suction.xml"/>
     <model name="tool_magnet" file="../tools/tool_magnet.xml"/>
   </asset>
@@ -30,13 +31,15 @@
     <geom name="bench_leg_4" type="box" size="0.025 0.025 0.43" pos="0.75 0.58 -0.47" material="bench_leg"/>
     <camera name="overhead_cam" pos="0 0.28 1.35" xyaxes="-1 0 0 0 -1 0" fovy="46.8"/>
     <attach model="rivet" body="base" prefix=""/>
-    <!-- Tools stand on the bench, working end up. The tool dock comes in M2. -->
-    <frame pos="0.38 0.12 0.018"><attach model="tool_suction" body="tool_suction" prefix=""/></frame>
-    <frame pos="0.46 0.12 0.018"><attach model="tool_magnet" body="tool_magnet" prefix=""/></frame>
+    <!-- The tools hang in the dock, handle up. Their places match the slot sites of the dock. -->
+    <frame pos="0.42 0.12 0"><attach model="tool_dock" body="tool_dock" prefix=""/></frame>
+    <frame pos="0.38 0.12 0.0865" euler="180 0 0"><attach model="tool_suction" body="tool_suction" prefix=""/></frame>
+    <frame pos="0.46 0.12 0.0865" euler="180 0 0"><attach model="tool_magnet" body="tool_magnet" prefix=""/></frame>
   </worldbody>
   <equality>
-    <!-- Enabled at runtime once the finger pads hold the handle. -->
-    <weld name="hold_tool_suction" site1="tool_mount" site2="tool_suction_origin" active="false"/>
-    <weld name="hold_tool_magnet" site1="tool_mount" site2="tool_magnet_origin" active="false"/>
+    <!-- Enabled at runtime once the finger pads hold the handle. The default solref is too soft for such light
+         tools: the fingers could push them several millimetres off. 0.004 s is two physics steps, the stiffest safe value. -->
+    <weld name="hold_tool_suction" site1="tool_mount" site2="tool_suction_origin" active="false" solref="0.004 1" solimp="0.95 0.99 0.001"/>
+    <weld name="hold_tool_magnet" site1="tool_mount" site2="tool_magnet_origin" active="false" solref="0.004 1" solimp="0.95 0.99 0.001"/>
   </equality>
 </mujoco>

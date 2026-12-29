@@ -70,6 +70,11 @@ class HandController:
         """Largest distance of the pads from the hand axis with parallel pads."""
         return float(self._radii_m[0])
 
+    @property
+    def all_touching(self) -> bool:
+        """True if every pad touches something right now."""
+        return bool((self._robot.finger_touch_n >= self._config["touch_threshold_n"]).all())
+
     def angle_for(self, pad_radius_m: float) -> float:
         """Proximal angle that puts the pads at a distance from the hand axis. Raises ValueError."""
         if not self._radii_m[-1] <= pad_radius_m <= self._radii_m[0]:

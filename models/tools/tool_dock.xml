@@ -1,0 +1,60 @@
+<mujoco model="tool_dock">
+  <!--
+    Stand for both tools. Each tool hangs in a ring by its lip, handle up and working end down.
+    Frame: origin on the bench under the middle of the stand, +Z up.
+    A slot site marks the frame of a docked tool: its +Z points down, away from the hand.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="tool_dock">
+      <default class="tool_dock_solid">
+        <geom group="2" mass="0" friction="0.4 0.005 0.0001"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="tool_dock_white" rgba="0.957 0.953 0.969 1" specular="0.4" shininess="0.5"/>
+    <material name="tool_dock_purple" rgba="0.486 0.302 1 1" specular="0.4" shininess="0.5"/>
+    <material name="tool_dock_dark" rgba="0.165 0.165 0.196 1" specular="0.2" shininess="0.2"/>
+  </asset>
+  <worldbody>
+    <body name="tool_dock" childclass="tool_dock">
+      <!-- Plate with two square openings. -->
+      <geom class="tool_dock_solid" material="tool_dock_white" type="box" size="0.085 0.006 0.003" pos="0 -0.024 0.057"/>
+      <geom class="tool_dock_solid" material="tool_dock_white" type="box" size="0.085 0.006 0.003" pos="0 0.024 0.057"/>
+      <geom class="tool_dock_solid" material="tool_dock_white" type="box" size="0.022 0.018 0.003" pos="0 0 0.057"/>
+      <geom class="tool_dock_solid" material="tool_dock_white" type="box" size="0.0135 0.018 0.003" pos="-0.0715 0 0.057"/>
+      <geom class="tool_dock_solid" material="tool_dock_white" type="box" size="0.0135 0.018 0.003" pos="0.0715 0 0.057"/>
+      <!-- Legs. -->
+      <geom class="tool_dock_solid" material="tool_dock_dark" type="box" size="0.004 0.03 0.027" pos="-0.081 0 0.027"/>
+      <geom class="tool_dock_solid" material="tool_dock_dark" type="box" size="0.004 0.03 0.027" pos="0.081 0 0.027"/>
+      <!-- Rings that carry the lips. They stand 5 mm above the plate to leave room for the fingertips. -->
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.0235 0 0.0595" euler="0 0 0"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.025711 0.00825 0.0595" euler="0 0 30"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.03175 0.014289 0.0595" euler="0 0 60"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.04 0.0165 0.0595" euler="0 0 90"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.04825 0.014289 0.0595" euler="0 0 120"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.054289 0.00825 0.0595" euler="0 0 150"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.0565 2.0207e-18 0.0595" euler="0 0 180"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.054289 -0.00825 0.0595" euler="0 0 210"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.04825 -0.014289 0.0595" euler="0 0 240"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.04 -0.0165 0.0595" euler="0 0 270"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.03175 -0.014289 0.0595" euler="0 0 300"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="-0.025711 -0.00825 0.0595" euler="0 0 330"/>
+      <site name="tool_suction_slot" pos="-0.04 0 0.0865" euler="180 0 0" size="0.002" group="4"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.0565 0 0.0595" euler="0 0 0"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.054289 0.00825 0.0595" euler="0 0 30"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.04825 0.014289 0.0595" euler="0 0 60"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.04 0.0165 0.0595" euler="0 0 90"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.03175 0.014289 0.0595" euler="0 0 120"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.025711 0.00825 0.0595" euler="0 0 150"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.0235 2.0207e-18 0.0595" euler="0 0 180"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.025711 -0.00825 0.0595" euler="0 0 210"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.03175 -0.014289 0.0595" euler="0 0 240"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.04 -0.0165 0.0595" euler="0 0 270"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.04825 -0.014289 0.0595" euler="0 0 300"/>
+      <geom class="tool_dock_solid" material="tool_dock_purple" type="box" size="0.0015 0.0048231 0.0055" pos="0.054289 -0.00825 0.0595" euler="0 0 330"/>
+      <site name="tool_magnet_slot" pos="0.04 0 0.0865" euler="180 0 0" size="0.002" group="4"/>
+    </body>
+  </worldbody>
+</mujoco>
