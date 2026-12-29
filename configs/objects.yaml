@@ -4,35 +4,34 @@
 placement:                      # random start poses; the whole object also stays on the bench
   radius_range_m: [0.28, 0.58]  # object centre to base axis; docs/RIVET_concept.md, Section 4.2
   min_gap_m: 0.02               # free space between two objects, so the fingers fit in between; first estimate
-  dock_gap_m: 0.05              # free space to the tool dock, so the open hand fits beside it
 
 # set: `training`, or `held_back` for objects that are only used in final tests and never for tuning.
-# size_m: contact shape along x, y and z in its start pose. steel: the magnet tool can hold it.
+# size_m: contact shape along x, y and z in its start pose.
 # upright: it can tip over, and a placed object must still stand.
 objects:
   screwdriver:
-    {set: training, grasp: tripod, size_m: [0.19, 0.025, 0.025], mass_kg: 0.08, steel: false, upright: false}
+    {set: training, grasp: tripod, size_m: [0.19, 0.025, 0.025], mass_kg: 0.08, upright: false}
   pliers:
-    {set: training, grasp: wrap, size_m: [0.16, 0.045, 0.014], mass_kg: 0.18, steel: false, upright: false}
+    {set: training, grasp: wrap, size_m: [0.16, 0.045, 0.014], mass_kg: 0.18, upright: false}
   hex_key:
-    {set: training, grasp: magnet, size_m: [0.08, 0.028, 0.005], mass_kg: 0.02, steel: true, upright: false}
+    {set: training, grasp: tripod, size_m: [0.112, 0.04, 0.01], mass_kg: 0.1, upright: false}
   screw:
-    {set: training, grasp: magnet, size_m: [0.0247, 0.0115, 0.0103], mass_kg: 0.007, steel: true, upright: false}
+    {set: training, grasp: tripod, size_m: [0.0583, 0.0208, 0.0184], mass_kg: 0.06, upright: false}
   nut:
-    {set: training, grasp: magnet, size_m: [0.013, 0.013, 0.0065], mass_kg: 0.005, steel: true, upright: false}
+    {set: training, grasp: tripod, size_m: [0.024, 0.024, 0.013], mass_kg: 0.033, upright: false}
   pcb:
-    {set: training, grasp: suction, size_m: [0.08, 0.06, 0.0066], mass_kg: 0.03, steel: false, upright: false}
+    {set: training, grasp: tripod, size_m: [0.1, 0.05, 0.0166], mass_kg: 0.036, upright: false}
   enclosure:
-    {set: training, grasp: suction, size_m: [0.12, 0.08, 0.04], mass_kg: 0.15, steel: false, upright: false}
+    {set: training, grasp: wrap, size_m: [0.12, 0.05, 0.04], mass_kg: 0.11, upright: false}
   drinking_glass:
-    {set: training, grasp: wrap, size_m: [0.07, 0.07, 0.1], mass_kg: 0.2, steel: false, upright: true}
+    {set: training, grasp: wrap, size_m: [0.07, 0.07, 0.1], mass_kg: 0.2, upright: true}
   glass_vial:
-    {set: training, grasp: tripod, size_m: [0.03, 0.03, 0.06], mass_kg: 0.03, steel: false, upright: true}
+    {set: training, grasp: tripod, size_m: [0.03, 0.03, 0.06], mass_kg: 0.03, upright: true}
   cable:
-    {set: training, grasp: wrap, size_m: [0.08, 0.08, 0.015], mass_kg: 0.06, steel: false, upright: false}
+    {set: training, grasp: wrap, size_m: [0.08, 0.08, 0.015], mass_kg: 0.06, upright: false}
   marker_pen:
-    {set: held_back, grasp: tripod, size_m: [0.13, 0.018, 0.018], mass_kg: 0.02, steel: false, upright: false}
-  washer:
-    {set: held_back, grasp: magnet, size_m: [0.02, 0.02, 0.0015], mass_kg: 0.003, steel: true, upright: false}
+    {set: held_back, grasp: tripod, size_m: [0.13, 0.018, 0.018], mass_kg: 0.02, upright: false}
+  bearing:
+    {set: held_back, grasp: tripod, size_m: [0.035, 0.035, 0.011], mass_kg: 0.045, upright: false}
   sensor_board:
-    {set: held_back, grasp: suction, size_m: [0.05, 0.05, 0.0036], mass_kg: 0.015, steel: false, upright: false}
+    {set: held_back, grasp: tripod, size_m: [0.08, 0.04, 0.0136], mass_kg: 0.021, upright: false}

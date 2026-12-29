@@ -1,6 +1,6 @@
 <mujoco model="hex_key">
   <!--
-    L-shaped 5 mm hex key lying flat.
+    10 mm hex key lying flat: L shape, 112 x 40 mm.
     Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
     Mass and friction are estimates.
   -->
@@ -16,13 +16,13 @@
     </default>
   </default>
   <asset>
-    <material name="hex_key_steel" rgba="0.3 0.31 0.34 1" specular="0.7" shininess="0.7"/>
+    <material name="hex_key_steel" rgba="0.72 0.73 0.76 1" specular="0.8" shininess="0.8"/>
   </asset>
   <worldbody>
     <body name="hex_key" childclass="hex_key">
       <freejoint name="hex_key_free"/>
-      <geom class="hex_key_solid" name="hex_key_long" material="hex_key_steel" type="box" size="0.04 0.0025 0.0025" pos="0 -0.0115 0.0025" mass="0.0155"/>
-      <geom class="hex_key_solid" name="hex_key_short" material="hex_key_steel" type="box" size="0.0025 0.0115 0.0025" pos="-0.0375 0.0025 0.0025" mass="0.0045"/>
+      <geom class="hex_key_solid" name="hex_key_long" material="hex_key_steel" type="box" size="0.056 0.005 0.005" pos="0 -0.015 0.005" mass="0.079"/>
+      <geom class="hex_key_solid" name="hex_key_short" material="hex_key_steel" type="box" size="0.005 0.015 0.005" pos="-0.051 0.005 0.005" mass="0.021"/>
     </body>
   </worldbody>
 </mujoco>

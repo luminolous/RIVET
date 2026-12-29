@@ -62,8 +62,8 @@ def run(robot, hand, time_s):
     return states
 
 
-def test_finger_grasps_cover_exactly_the_finger_held_training_objects():
-    expected = {n for n, o in OBJECTS.items() if o.grasp in ("tripod", "wrap") and not o.held_back}
+def test_grasps_cover_exactly_the_training_objects():
+    expected = {n for n, o in OBJECTS.items() if not o.held_back}
     assert set(GRASPS) == expected
     assert all(CONFIG["grasps"][name]["preset"] == OBJECTS[name].grasp for name in GRASPS)
 
@@ -77,7 +77,7 @@ def test_open_hand_fits_the_finger_range(vial_robot, name):
 
 def test_pad_radius_matches_the_model(vial_robot):
     hand = HandController(vial_robot, CONFIG["hand"])
-    # The tool grip angle from assets/tools.yaml puts the pads 12 mm from the hand axis.
+    # From the finger geometry: 22.5 mm - 48 mm * sin(12.64 deg) = 12 mm.
     assert hand.angle_for(0.012) == pytest.approx(math.radians(12.64), abs=1e-3)
     assert hand.max_radius_m == pytest.approx(0.0465, abs=1e-4)
     with pytest.raises(ValueError, match="outside"):

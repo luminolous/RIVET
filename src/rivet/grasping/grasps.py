@@ -12,7 +12,7 @@ from numpy.typing import ArrayLike
 
 from rivet.control import downward_rotation
 
-PAD_ROUNDING_M = 0.006  # radius of the rounded pads in models/rivet.xml
+PAD_ROUNDING_M = 0.004  # radius of the rounded pads in models/rivet.xml
 
 
 @dataclass(frozen=True)

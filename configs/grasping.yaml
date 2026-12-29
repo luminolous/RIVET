@@ -1,10 +1,10 @@
-# Finger control, finger grasps and tools. All values are first estimates, tuned in simulation on training objects.
+# Finger control and grasps. All values are first estimates, tuned in simulation on training objects.
 
 hand:
   speed_rad_s: {opening: 1.5, closing: 0.6}  # of the proximal joints; slow closing keeps standing glass upright
   touch_threshold_n: 0.2    # a pad counts as touching above this force
   lost_after_s: 0.05        # no pad touching for this long means the object is gone
-  closed_radius_m: 0.003    # pads this close to the hand axis without touching: the grasp missed
+  closed_radius_m: 0.001    # pads this close to the hand axis without touching: the grasp missed
 
 arm:
   carry_share: 0.6              # part of the arm limits used while something is held
@@ -14,21 +14,6 @@ arm:
 pick_place:
   line_lengths_m: [0.10, 0.05]  # straight approach and retreat; the shorter one is only tried if the first does not fit
   release_height_m: 0.002       # gap under the object when the fingers open
-
-tools:
-  handle_width_m: 0.024         # where the pads touch; assets/tools.yaml
-  clearance_m: 0.012            # free space per pad while open
-  squeeze_rad: 0.12
-  line_length_m: 0.10           # straight approach to the dock and back
-  release_height_m: 0.0005      # gap under the tool when the lock opens above the dock
-  max_lock_offset_m: 0.002      # the lock only closes if the handle sits this well in the hand
-  max_lock_angle_rad: 0.0524    # 3 deg
-
-attach:                         # when a tool may hold an object; stands in for vacuum and magnetism
-  press_m: 0.0005               # how far the tool is pushed onto the object
-  max_rim_gap_m: 0.001          # suction: the whole cup rim must be this close to the surface
-  max_tilt_rad: 0.0873          # suction: 5 deg between cup and surface
-  release_height_m: 0.001       # gap under the object when it is let go
 
 # round: the three pads close around the object; otherwise finger_a presses against the other two.
 # clearance_m: free space per pad while open. squeeze_rad: how far the targets move on after contact.
@@ -43,12 +28,9 @@ grasps:
   pliers: {preset: wrap, round: false, point_m: [0.022, 0.0, 0.022], width_m: 0.026, clearance_m: 0.025}
   drinking_glass: {preset: wrap, point_m: [0.0, 0.0, 0.060], width_m: 0.070}
   glass_vial: {preset: tripod, point_m: [0.0, 0.0, 0.035], width_m: 0.030}
-  cable: {preset: wrap, point_m: [0.0, 0.0, 0.019], width_m: 0.080, clearance_m: 0.006}
-
-# point_m: where the tool touches, in the object frame, on the top surface.
-attachments:
-  hex_key: {tool: tool_magnet, point_m: [0.0, -0.0115, 0.005]}
-  screw: {tool: tool_magnet, point_m: [0.0, 0.0, 0.0103]}
-  nut: {tool: tool_magnet, point_m: [0.0, 0.0, 0.0065]}
-  pcb: {tool: tool_suction, point_m: [0.0, 0.0, 0.0016]}
-  enclosure: {tool: tool_suction, point_m: [0.0, 0.0, 0.040]}
+  cable: {preset: wrap, point_m: [0.0, 0.0, 0.021], width_m: 0.080, clearance_m: 0.006}
+  hex_key: {preset: tripod, round: false, point_m: [0.0, -0.015, 0.022], width_m: 0.010, clearance_m: 0.014}
+  screw: {preset: tripod, round: false, point_m: [0.006, 0.0, 0.022], width_m: 0.012, clearance_m: 0.014}
+  nut: {preset: tripod, point_m: [0.0, 0.0, 0.0225], width_m: 0.024}
+  pcb: {preset: tripod, round: false, point_m: [0.0, 0.0, 0.0225], width_m: 0.050, clearance_m: 0.0115}
+  enclosure: {preset: wrap, round: false, point_m: [0.0, 0.0, 0.030], width_m: 0.050, clearance_m: 0.0115}

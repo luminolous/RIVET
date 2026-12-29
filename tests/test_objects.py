@@ -101,16 +101,6 @@ def test_start_poses_lie_in_the_band_and_on_the_bench(robot, name):
         assert (position + lowest)[1] >= -0.07 and (position + highest)[1] <= 0.63
 
 
-def test_start_poses_avoid_the_tool_dock():
-    robot = Robot("scenes/bench.xml", ["screwdriver"])
-    item, rng = OBJECTS["screwdriver"], np.random.default_rng(0)
-    for _ in range(200):
-        position, _ = sample_start_pose(item, robot, CONFIG["placement"], rng)
-        # The dock is 170 x 60 mm, centred at (0.42, 0.12) m.
-        outside = np.maximum(0.0, np.abs(position[:2] - [0.42, 0.12]) - [0.085, 0.03])
-        assert np.hypot(*outside) >= item.footprint_radius_m + CONFIG["placement"]["dock_gap_m"]
-
-
 def test_same_seed_gives_the_same_start_pose(robot):
     first, second = (
         sample_start_pose(OBJECTS["pcb"], robot, CONFIG["placement"], np.random.default_rng(7)) for _ in range(2)

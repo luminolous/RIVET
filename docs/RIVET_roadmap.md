@@ -2,9 +2,9 @@
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Robot model: CAD, tools, MJCF and model checks | Done (2026-12-28) |
+| M0 | Robot model: CAD, MJCF and model checks | Done (2026-12-28) |
 | M1 | Motion: IK, planning and smooth trajectories | Done (2026-12-29) |
-| M2 | Grasping: fingers, suction and magnet | Next |
+| M2 | Grasping with the fingers | In progress |
 | M3 | Three tasks with the classical controller | |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
@@ -20,8 +20,8 @@ Each milestone ends in something that can be shown. M0–M3 already form a compl
 
 Done when the model matches the CAD design and holds still in simulation.
 
-- Fusion 360 design: `RIVET_robot` v13, `RIVET_tool_suction`, `RIVET_tool_magnet`.
-- `models/rivet.xml`, `models/tools/`, `models/scenes/bench.xml`.
+- Fusion 360 design: `RIVET_robot`.
+- `models/rivet.xml`, `models/scenes/bench.xml`.
 - `scripts/check_model.py`: 32 of 32 checks passed on MuJoCo 4.2.0, on Linux and on Windows.
 
 ### M1 — Motion
@@ -38,10 +38,12 @@ Result: `scripts/test_motion.py` reached 200 of 200 random targets from the `rea
 
 - Object set with training objects and held-back objects.
 - Grasp presets for the fingers.
-- Tool dock, tool pick-up and return.
-- Suction and magnet attachment.
+- Slim fingertips with rubber down to the tip, for low objects.
+- Pick and place with touch feedback.
 
 Done when every training object can be picked and placed with its usual grasp.
+
+Limit: thin objects lying flat on the bench cannot be picked up. RIVET has no suction or magnet tool.
 
 ### M3 — Three tasks
 

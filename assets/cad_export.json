@@ -1,5 +1,5 @@
 {
- "source": "Fusion 360: RIVET_robot v13, RIVET_tool_suction, RIVET_tool_magnet",
+ "source": "Fusion 360: RIVET_robot v14",
  "units": "metres, kilograms; mesh files are in millimetres, in the link frame",
  "links": {
   "base": {
@@ -190,68 +190,23 @@
    }
   },
   "finger_distal": {
-   "mass_kg": 0.007027956586490398,
+   "mass_kg": 0.005303395213428741,
    "com_m": [
-    -9.404666147800445e-05,
+    -3.2964634e-05,
     0,
-    0.020672676586457613
+    0.017539966125
    ],
    "inertia_com_kgm2": {
-    "ixx": 1.5819224484878852e-06,
-    "iyy": 1.6817878835074726e-06,
-    "izz": 2.0826654761359497e-07,
+    "ixx": 1.1957371923712254e-06,
+    "iyy": 1.3037950155085284e-06,
+    "izz": 1.5291618985747603e-07,
     "ixy": 0,
-    "ixz": 2.278209846165761e-07,
+    "ixz": 2.0788446406484686e-07,
     "iyz": 0
    },
    "meshes": {
     "grey": "meshes/robot/finger_distal_grey.stl",
     "rubber": "meshes/robot/finger_distal_rubber.stl"
-   }
-  }
- },
- "tools": {
-  "tool_suction": {
-   "mass_kg": 0.060155950008500866,
-   "com_m": [
-    0,
-    0,
-    0.007625086671999627
-   ],
-   "inertia_com_kgm2": {
-    "ixx": 2.493945869988402e-05,
-    "iyy": 2.4939450060615738e-05,
-    "izz": 5.953423014014514e-06,
-    "ixy": 0,
-    "ixz": 0,
-    "iyz": 5.506286954620779e-12
-   },
-   "meshes": {
-    "white": "meshes/tools/tool_suction_white.stl",
-    "purple": "meshes/tools/tool_suction_purple.stl",
-    "grey": "meshes/tools/tool_suction_grey.stl",
-    "rubber": "meshes/tools/tool_suction_rubber.stl"
-   }
-  },
-  "tool_magnet": {
-   "mass_kg": 0.1020928600640028,
-   "com_m": [
-    0,
-    0,
-    0.020107856117753568
-   ],
-   "inertia_com_kgm2": {
-    "ixx": 5.052958888843955e-05,
-    "iyy": 5.0529580255826844e-05,
-    "izz": 9.821085674501323e-06,
-    "ixy": 0,
-    "ixz": 0,
-    "iyz": 9.919692683931519e-12
-   },
-   "meshes": {
-    "white": "meshes/tools/tool_magnet_white.stl",
-    "purple": "meshes/tools/tool_magnet_purple.stl",
-    "grey": "meshes/tools/tool_magnet_grey.stl"
    }
   }
  },

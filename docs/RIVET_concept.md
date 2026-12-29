@@ -6,12 +6,12 @@ RIVET is a simulated workbench assistant that follows English instructions. A 7-
 
 | | |
 |---|---|
-| **Status** | Robot model complete; control code not started |
+| **Status** | Robot model and motion complete; grasping in progress |
 | **Purpose** | Portfolio project |
 | **Scope** | Simulation only |
 | **Stack** | Fusion 360, MuJoCo, Python, PyTorch |
 | **Actuators** | 13 (7 arm + 6 hand) |
-| **Rated payload** | 0.5 kg, including any held tool |
+| **Rated payload** | 0.5 kg |
 | **Compute limit** | The main policy trains and runs on one GPU with 6 GB of memory |
 
 Values marked **(est.)** are first-pass estimates.
@@ -25,7 +25,7 @@ Values marked **(est.)** are first-pass estimates.
 5. [Coordinate conventions](#5-coordinate-conventions)
 6. [Arm](#6-arm)
 7. [Hand](#7-hand)
-8. [Exchangeable tools](#8-exchangeable-tools)
+8. [Limits of the hand](#8-limits-of-the-hand)
 9. [Visual design](#9-visual-design)
 10. [MuJoCo model](#10-mujoco-model)
 11. [Tasks](#11-tasks)
@@ -63,7 +63,7 @@ A classical controller solves the tasks first. It then produces the demonstratio
 
 ### Goals
 
-- **G1.** Grasp a varied set of bench objects with the three-finger hand, the suction tool and the magnet tool.
+- **G1.** Grasp a varied set of bench objects with the three-finger hand.
 - **G2.** Complete three tasks with a classical controller: fetch, sort and tidy.
 - **G3.** Train an image-based policy on demonstrations from that controller.
 - **G4.** Condition the policy on English instructions.
@@ -96,7 +96,7 @@ These are outside the core and start only after M7:
 | D1 | Theme | Workbench assistant that follows English instructions |
 | D2 | Tasks | Fetch, sort and tidy |
 | D3 | Robot | Fixed base, 7-DOF arm, three-finger hand on a triangular palm |
-| D4 | Tools | Suction and magnet, held by the fingers |
+| D4 | Grasping | Fingers only; no suction or magnet tools |
 | D5 | Cameras | One wrist camera and one overhead camera |
 | D6 | Simulator | MuJoCo only; MJCF is the main robot model |
 | D7 | Platform | Windows, native |
@@ -122,7 +122,7 @@ These are outside the core and start only after M7:
 
 ### 4.2 Reach
 
-These figures assume a straight-down hand with the TCP 25 mm above the bench and the fingers as in the `ready` pose. In that finger pose the fingertips touch the bench when the TCP is below about 19.5 mm. Lower grasps need the fingers spread wider or a tool.
+These figures assume a straight-down hand with the TCP 25 mm above the bench and the fingers as in the `ready` pose. In that finger pose the fingertips touch the bench when the TCP is below about 19.5 mm. Lower grasps need the fingers spread wider or closed further.
 
 | Quantity | Value (est.) |
 |---|---|
@@ -139,7 +139,7 @@ All task objects and bins sit inside the recommended band.
                  BACK EDGE
 +------------------[BASE]------------------+
 |                                          |
-|     [TOOL DOCK]          [TOOL RACK]     |
+|                          [TOOL RACK]     |
 |                                          |
 |   [LEFT BIN]                [RIGHT BIN]  |
 |                                          |
@@ -157,16 +157,16 @@ All task objects and bins sit inside the recommended band.
 |---|---|---|---|
 | Screwdriver | Handle Ø25 × 90 mm, shaft Ø6 × 100 mm | Tripod | Tool rack |
 | Pliers | 160 × 45 × 14 mm | Wrap | Tool rack |
-| Hex key | 5 mm rod, 80 × 28 mm | Magnet | Tool rack |
-| Screw | M6 × 20 mm | Magnet | Left bin |
-| Nut | M8 | Magnet | Left bin |
-| PCB | 80 × 60 × 1.6 mm | Suction | Right bin |
-| Enclosure | 80 × 120 × 40 mm | Suction | Right bin |
+| Hex key | 10 mm rod, 112 × 40 mm | Tripod | Tool rack |
+| Screw | M12 × 50 mm, hexagonal head | Tripod | Left bin |
+| Nut | 24 mm wide, 13 mm high | Tripod | Left bin |
+| PCB | 100 × 50 × 1.6 mm, on 10 mm standoffs | Tripod | Right bin |
+| Enclosure | 120 × 50 × 40 mm | Wrap | Right bin |
 | Drinking glass | Ø70 × 100 mm, standing | Wrap | Set in M3 |
 | Glass vial | Ø30 × 60 mm, standing | Tripod | Set in M3 |
 | Cable, coiled and tied | Ring Ø80 mm, 15 mm high | Wrap | Set in M3 |
 
-Three more objects are held back from training and used only to test new shapes: a marker pen, a washer and a small sensor board.
+Three more objects are held back from training and used only to test new shapes: a marker pen, a ball bearing and a small sensor board on standoffs.
 
 Shapes are simplified. The cable is one rigid body, and the glass looks open but nothing fits inside, because its contact shape is a full cylinder. Models are in `models/objects/`, sizes and masses in `configs/objects.yaml`. Masses are estimates.
 
@@ -248,7 +248,7 @@ Shoulder yaw and wrist roll carry no gravity load when the base is level and the
 | `wrist_2` | 0.21 kg |
 | `hand`, without fingers | 0.31 kg |
 | Three fingers | 0.12 kg |
-| **Total moving mass** | **3.99 kg** |
+| **Total moving mass** | **3.98 kg** |
 
 The base adds 0.70 kg and does not move. Shells are aluminium with a 2 mm wall where hollow. Hidden actuator dummies use an assumed density of 3.5 g/cm³; no real actuator has been selected yet. If a mass changes, recalculate the torques.
 
@@ -258,13 +258,13 @@ The base adds 0.70 kg and does not move. Shells are aluminium with a 2 mm wall w
 
 ### 7.1 Layout
 
-The palm is a rounded triangle with one finger at each corner. The fingers are 120° apart and all close toward the centre. This suits round objects, screwdrivers and tool handles. Flat parts such as PCBs are handled mainly with `tool_suction`.
+The palm is a rounded triangle with one finger at each corner. The fingers are 120° apart and all close toward the centre. This suits round objects and screwdrivers. Objects with flat sides are held with one finger against the other two.
 
 ```text
               finger_a            +Y side
                  O
 
-                 +                tool axis
+                 +                hand axis
 
           O             O         -Y side
       finger_b       finger_c
@@ -276,19 +276,19 @@ The palm is a rounded triangle with one finger at each corner. The fingers are 1
 | Parameter | Value |
 |---|---|
 | Wrist centre to finger joints | 100 mm |
-| Finger-joint radius from the tool axis | 32 mm |
+| Finger-joint radius from the hand axis | 32 mm |
 | Proximal segment, joint to joint | 48 mm |
 | Distal segment, joint to tip | 50 mm |
-| Rubber pad | about 26 mm long, 11 mm wide, 3.5 mm proud of the finger |
+| Rubber pad | 30 mm long, down to the tip; 8 mm wide, 3.5 mm proud of the finger |
 | TCP | about 177 mm from the wrist centre |
 | Opening with parallel pads, round objects | about 93 mm across |
 | Opening with parallel pads, one finger against two | about 67 mm |
 
-The hand only opens to 67 mm for objects with flat sides, because two of the three fingers stand at an angle to them. That is why the 80 mm wide enclosure needs suction.
+The hand only opens to 67 mm for objects with flat sides, because two of the three fingers stand at an angle to them.
 
-Each finger is an angular claw: wide at the middle joint and tapered toward the tip. The rubber pad has a convex face and sits on the inner side of the distal segment.
+Each finger is an angular claw: wide at the middle joint and slim toward the tip. The rubber pad has a convex face and covers the inner side of the distal segment down to the tip, so it can reach low objects.
 
-Pads stay parallel when the distal angle is the negative of the proximal angle. In that pose they close to about 6 mm before the finger bodies touch. Thinner parts need a slightly angled pinch, for example 15° proximal and −5° distal, which closes to about 4 mm. Full closure on very thin parts still needs work.
+Pads stay parallel when the distal angle is the negative of the proximal angle. In that pose they close to a gap of about 1 mm before two pads touch each other (measured in the model).
 
 ### 7.3 Finger joints
 
@@ -311,16 +311,15 @@ All six joints are driven independently. A 0.8 Nm proximal joint gives roughly 1
 |---|---|
 | `open` | Approach and release |
 | `pinch` | Small objects |
-| `tripod` | Screwdrivers and other cylinders |
-| `wrap` | The drinking glass, pliers and coiled cable |
-| `tool_lock` | Holding an exchangeable tool |
+| `tripod` | Screwdriver, hex key, screw, nut, PCB and glass vial |
+| `wrap` | The drinking glass, pliers, enclosure and coiled cable |
 
 ### 7.5 Wrist camera
 
 | Parameter | Value |
 |---|---|
 | Lens position at the zero pose | (0, −45, 850) mm |
-| Tilt | 20° toward the tool axis |
+| Tilt | 20° toward the hand axis |
 | Field of view | About 60° horizontal |
 | Policy image | 128–224 px, set per experiment |
 
@@ -328,30 +327,14 @@ The camera sits on the palm side between `finger_b` and `finger_c`, so it looks 
 
 ---
 
-## 8. Exchangeable tools
+## 8. Limits of the hand
 
-| Tool | Use | Attachment to objects |
-|---|---|---|
-| `tool_suction` | PCBs and flat panels | Weld, enabled on valid contact |
-| `tool_magnet` | Screws, nuts and steel parts | Weld, enabled for ferromagnetic objects |
+RIVET uses its fingers only. It has no suction or magnet tool, so some objects are out of its reach:
 
-Both tools share one handle:
-
-- Cylindrical core, Ø28 × 36 mm.
-- Three flutes, 120° apart, that receive the finger pads and fix the tool's roll angle.
-- A purple lip, Ø36 × 3 mm, that rests in the dock.
-- Tool frame at the handle centre, +Z away from the hand. It coincides with the `tool_mount` site when held.
-
-| Tool | Mass | TCP from the tool frame |
-|---|---|---|
-| `tool_suction` | 0.060 kg | (0, 0, 75) mm |
-| `tool_magnet` | 0.102 kg | (0, 0, 50) mm |
-
-The dock is a small stand, 170 × 60 mm and 65 mm high, on the user's left. Each tool hangs in a ring by its lip, with the handle up and the working end down.
-
-A weld constraint locks the tool to the hand only after all three finger pads touch the handle and the handle sits within 2 mm and 3° of its place in the hand. Each tool should weigh 0.20 kg or less.
-
-The welds stand in for vacuum and magnetic force. They are not a physical model of either.
+- **Thin objects lying flat on the bench cannot be picked up.** The rubber reaches the tip, but the tips must stay about 2 mm above the bench and are rounded, so they get full contact only from about 6 mm above it. A bare circuit board, a washer or a sheet of paper is too low. The lowest objects in the training set are 10 mm high where the fingers hold them.
+- **Circuit boards stand on 10 mm standoffs**, so the fingers can hold them by their edges.
+- **Flat-sided objects must be narrower than 67 mm** in the direction of the grasp, minus some free space for the pads. The widest one in the training set is 50 mm.
+- **Flat panels cannot be lifted from above**, because nothing holds their top face.
 
 ---
 
@@ -414,7 +397,7 @@ Fusion 360
 | Joint realism | Damping, armature and friction loss on every joint |
 | Physics step | 2 ms to start |
 | Integrator | `implicitfast` to start |
-| Named frames | Sites for TCP, tool mount, camera and finger pads |
+| Named frames | Sites for TCP, camera and finger pads |
 | Finger-pad contact | High friction, including torsional friction |
 | Self-collision | Enabled, with documented exclusions only |
 | Gravity | Compensated on moving robot links; the compensation counts toward the joint torque limits |
@@ -426,8 +409,8 @@ STL files do not carry colour, so each coloured body is exported separately and 
 | File | Content |
 |---|---|
 | `models/rivet.xml` | Robot: 13 joints, 13 position actuators, sensors, wrist camera |
-| `models/tools/tool_suction.xml`, `tool_magnet.xml` | Tools as free bodies |
-| `models/scenes/bench.xml` | Robot, bench, both tools, overhead camera and tool-lock welds |
+| `models/objects/` | Bench objects, one free body per file |
+| `models/scenes/bench.xml` | Robot, bench and overhead camera |
 | `assets/cad_export.json` | Masses, inertias, joints and reference poses from Fusion |
 | `scripts/check_model.py` | Automated model checks |
 
@@ -444,7 +427,6 @@ First results, MuJoCo 4.2.0:
 | Contacts at the three keyframes | None |
 | Every joint to 50% of both limits | Error at most 0.002° |
 | 60 s hold, three poses | Drift at most 0.003° |
-| Held tool, contact only, 3 s | Slip below 1 mm for both tools |
 
 Gains, damping, armature, friction and torque limits are estimates. They must be revised when real actuators are selected. The model does not enforce joint speed limits; the controller must apply them.
 
@@ -475,7 +457,6 @@ Shared rules:
 | Short moves | Straight-line approach and retreat |
 | Trajectories | Smooth joint paths within speed and acceleration limits |
 | Grasping | Presets per object, confirmed by the finger touch sensors |
-| Tool choice | Fixed rule per object type: fingers, suction or magnet |
 
 The controller may read exact object poses from the simulator. It is an expert for making demonstrations and a baseline for comparison, not the final system.
 
@@ -488,11 +469,11 @@ The controller may read exact object poses from the simulator. It is an expert f
 | Item | Default |
 |---|---|
 | Images | Wrist and overhead cameras, 128–224 px |
-| Robot state | Joint positions and speeds, finger touch, wrist force and torque, held tool |
+| Robot state | Joint positions and speeds, finger touch, wrist force and torque |
 | Instruction | One sentence vector |
 | Output | A short sequence of future actions |
 | Arm action | Target TCP pose |
-| Hand action | Six finger-joint targets, plus tool on/off |
+| Hand action | Six finger-joint targets |
 | Policy rate | 10–20 Hz |
 
 ### 13.2 Model
@@ -562,11 +543,9 @@ RIVET-github/
 ├── pyproject.toml
 ├── assets/
 │   ├── cad_export.json
-│   ├── tools.yaml
 │   └── meshes/
 ├── models/
 │   ├── rivet.xml
-│   ├── tools/
 │   ├── objects/
 │   └── scenes/
 ├── configs/
@@ -574,7 +553,7 @@ RIVET-github/
 │   ├── sim/                model loading, state, commands
 │   ├── control/            IK, trajectories, limits
 │   ├── planning/           collision-free motion
-│   ├── grasping/           finger control, grasp poses, tool attach
+│   ├── grasping/           finger control, grasp poses, pick and place
 │   ├── tasks/              fetch, sort, tidy (M3)
 │   ├── envs/               gymnasium environments (M4)
 │   ├── data/               demonstration recording and loading (M4)
@@ -624,8 +603,7 @@ Method:
 
 | Risk | Effect | Response |
 |---|---|---|
-| Thin parts are hard to pinch | Failed grasps below about 4 mm | Use suction or the magnet |
-| Tool changes make demonstrations long | Hard to learn | Train the policy with the tool already held; keep tool changes scripted |
+| Thin parts flat on the bench are too low for the fingertips | They cannot be picked up | Leave them out of the object set; put circuit boards on standoffs (Section 8) |
 | Policy drifts away from the demonstrations | Failed tasks | Add recovery demonstrations with small disturbances |
 | Similar sentences are confused | Wrong object or bin | Contrast tests; one vector per word if needed |
 | Contact is unstable | Objects slip or jitter | Tune friction and solver settings; keep collision shapes simple |
@@ -647,4 +625,3 @@ Method:
 | **Policy** | Model that turns observations into actions |
 | **RRT-Connect** | Motion planner that grows two search trees toward each other |
 | **TCP** | Tool centre point |
-| **Weld** | MuJoCo constraint that fixes two bodies together |

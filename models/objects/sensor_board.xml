@@ -1,6 +1,6 @@
 <mujoco model="sensor_board">
   <!--
-    Small sensor board. The middle is free for the suction cup.
+    Small sensor board on four 10 mm standoffs.
     Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
     Mass and friction are estimates.
   -->
@@ -16,14 +16,19 @@
     </default>
   </default>
   <asset>
-    <material name="sensor_board_board" rgba="0.4 0.12 0.5 1" specular="0.4" shininess="0.4"/>
+    <material name="sensor_board_board" rgba="0.35 0.12 0.55 1" specular="0.4" shininess="0.4"/>
     <material name="sensor_board_chip" rgba="0.16 0.16 0.18 1" specular="0.3" shininess="0.3"/>
+    <material name="sensor_board_metal" rgba="0.72 0.73 0.76 1" specular="0.8" shininess="0.8"/>
   </asset>
   <worldbody>
     <body name="sensor_board" childclass="sensor_board">
       <freejoint name="sensor_board_free"/>
-      <geom class="sensor_board_solid" name="sensor_board_board" material="sensor_board_board" type="box" size="0.025 0.025 0.0008" pos="0 0 0.0008" mass="0.014"/>
-      <geom class="sensor_board_solid" name="sensor_board_sensor" material="sensor_board_chip" type="box" size="0.004 0.004 0.001" pos="0.018 0.018 0.0026" mass="0.001"/>
+      <geom class="sensor_board_solid" name="sensor_board_board" material="sensor_board_board" type="box" size="0.04 0.02 0.0008" pos="0 0 0.0108" mass="0.014"/>
+      <geom class="sensor_board_solid" name="sensor_board_leg_1" material="sensor_board_metal" type="cylinder" size="0.003 0.005" pos="0.0355 0.0155 0.005" mass="0.0015"/>
+      <geom class="sensor_board_solid" name="sensor_board_leg_2" material="sensor_board_metal" type="cylinder" size="0.003 0.005" pos="0.0355 -0.0155 0.005" mass="0.0015"/>
+      <geom class="sensor_board_solid" name="sensor_board_leg_3" material="sensor_board_metal" type="cylinder" size="0.003 0.005" pos="-0.0355 0.0155 0.005" mass="0.0015"/>
+      <geom class="sensor_board_solid" name="sensor_board_leg_4" material="sensor_board_metal" type="cylinder" size="0.003 0.005" pos="-0.0355 -0.0155 0.005" mass="0.0015"/>
+      <geom class="sensor_board_solid" name="sensor_board_sensor" material="sensor_board_chip" type="box" size="0.004 0.004 0.001" pos="0.010 0.010 0.0126" mass="0.001"/>
     </body>
   </worldbody>
 </mujoco>

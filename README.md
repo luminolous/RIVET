@@ -16,24 +16,23 @@ A classical controller solves the tasks first and produces demonstrations. An im
 |---|---|---|
 | M0 | Robot model | Done |
 | M1 | Motion: IK, planning and smooth trajectories | Done |
-| M2 | Grasping: fingers, suction and magnet | Next |
+| M2 | Grasping with the fingers | In progress |
 | M3 | Three tasks with the classical controller | |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 
-Today the arm can move its hand to targets on the bench. It cannot grasp yet; the tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can pick up ten kinds of bench objects and place them somewhere else. The tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
 | | |
 |---|---|
 | Arm | 7 revolute joints, upper arm 320 mm, forearm 300 mm |
-| Hand | Three fingers on a triangular palm, two joints each, rubber pads |
-| Tools | Suction cup and magnet, held by the fingers |
+| Hand | Three fingers on a triangular palm, two joints each, rubber pads down to the tip |
 | Sensors | Wrist and overhead cameras, joint position, speed and torque, finger touch, wrist force and torque |
-| Moving mass | 3.99 kg |
+| Moving mass | 3.98 kg |
 | Rated payload | 0.5 kg (design value) |
 
 Actuator values are estimates; no real motors have been selected.
@@ -53,7 +52,28 @@ These are simulation results with ideal joint sensors, not what real hardware wo
 
 ![Map of the bench: the hand reaches a ring-shaped area around the robot base](docs/images/reach_map.png)
 
-The hand reaches about 49% of the bench. Objects will be placed inside the orange band, where every tested hand angle works.
+The hand reaches about 49% of the bench. Objects are placed inside the orange band, where every tested hand angle works.
+
+## Grasping
+
+The robot holds everything with its three fingers and confirms each grasp with the touch sensors. `scripts/demo_grasp.py` picks one object from a random pose and places it at a random goal, 50 times per object:
+
+| Object | Placed | Largest distance from the goal |
+|---|---|---|
+| Screwdriver | 50 of 50 | 2.2 mm |
+| Pliers | 49 of 50 | 1.9 mm |
+| Hex key | 50 of 50 | 0.8 mm |
+| Screw | 50 of 50 | 1.0 mm |
+| Nut | 50 of 50 | 2.7 mm |
+| Circuit board on standoffs | 50 of 50 | 0.8 mm |
+| Enclosure | 50 of 50 | 1.1 mm |
+| Drinking glass | 50 of 50 | 5.1 mm |
+| Glass vial | 50 of 50 | 2.3 mm |
+| Coiled cable | 50 of 50 | 3.5 mm |
+
+A trial counts only if nothing collides, the object ends within 20 mm of the goal and glass still stands. In the one failed trial, the straight move down to the object was out of reach. The controller reads exact object poses from the simulator; objects are simplified, rigid shapes.
+
+**Limit:** thin objects lying flat on the bench cannot be picked up, because the fingertips cannot get low enough beside them. Circuit boards therefore stand on 10 mm standoffs.
 
 ## Quick start
 
@@ -69,20 +89,21 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 
 | Command | What it does |
 |---|---|
+| `python scripts/demo_grasp.py` | Picks and places each object once; add `--headless` for the 50-trial test |
 | `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
 | `python scripts/test_motion.py` | Runs the 200-target test above, without a window |
 | `python scripts/map_reach.py` | Draws the reach map again |
 | `python scripts/check_model.py` | Checks kinematics, mass, contacts and joint motion of the model |
-| `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene with both tools |
+| `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene |
 
 ## Repository
 
 | Path | Contents |
 |---|---|
-| `models/` | MuJoCo models: robot, tools and bench scene |
-| `assets/` | Meshes, CAD export and tool data |
-| `src/rivet/` | Python package: simulation, control and planning |
-| `configs/` | Motion, IK and planning settings |
+| `models/` | MuJoCo models: robot, objects and bench scenes |
+| `assets/` | Meshes and CAD export |
+| `src/rivet/` | Python package: simulation, control, planning and grasping |
+| `configs/` | Motion, IK, planning, object and grasp settings |
 | `scripts/` | Checks, tests and demos |
 | `tests/` | Unit tests |
 | `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |

@@ -1,7 +1,7 @@
 <mujoco model="rivet">
   <!--
     RIVET: fixed-base 7-DOF arm with a three-finger hand.
-    Source: Fusion 360 RIVET_robot v13. Units: metres, kilograms, degrees in this file.
+    Source: Fusion 360 RIVET_robot v14. Units: metres, kilograms, degrees in this file.
     Origin: base axis at bench-top level. +Y toward the user, +Z up. Zero pose: arm straight up.
     Masses and inertias come from the CAD model. Actuator gains, damping, armature,
     friction and torque limits are first-pass estimates, not measured values.
@@ -20,11 +20,11 @@
       <default class="collision">
         <geom group="3" mass="0" rgba="0.2 0.8 0.4 0.4" friction="0.6 0.005 0.0001"/>
         <default class="pad">
-          <geom type="capsule" size="0.006" condim="6" friction="1.2 0.02 0.0005" solref="0.01 1" solimp="0.9 0.95 0.002" priority="1"/>
+          <geom type="capsule" size="0.004" condim="6" friction="1.2 0.02 0.0005" solref="0.01 1" solimp="0.9 0.95 0.002" priority="1"/>
         </default>
       </default>
       <default class="touch">
-        <site type="capsule" size="0.0068" group="4" rgba="1 0.5 0 0.3"/>
+        <site type="capsule" size="0.0048" group="4" rgba="1 0.5 0 0.3"/>
       </default>
       <default class="shoulder_pitch">
         <joint armature="0.15" damping="2.0" frictionloss="0.3" actuatorfrcrange="-27 27"/>
@@ -156,9 +156,8 @@
                     <geom class="visual" mesh="hand_grey" material="dark_grey"/>
                     <geom class="collision" name="palm_col" type="mesh" mesh="palm_hull"/>
                     <geom class="collision" name="camera_col" type="sphere" size="0.0125" pos="0 -0.0477 0.0625"/>
-                    <!-- grasp_tcp: contact point of a thin parallel pinch. tool_mount: handle centre when a tool is held. -->
+                    <!-- grasp_tcp: contact point of a thin parallel pinch. -->
                     <site name="grasp_tcp" pos="0 0 0.177" size="0.002" group="4"/>
-                    <site name="tool_mount" pos="0 0 0.18" size="0.002" group="4"/>
                     <site name="wrist_ft" pos="0 0 0.038" size="0.002" group="4"/>
                     <camera name="wrist_cam" pos="0 -0.0450 0.0715" xyaxes="1 0 0 0 -0.9397 0.3420" fovy="46.8"/>
                     <!-- finger frame: +X points away from the palm centre -->
@@ -170,14 +169,14 @@
                       <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
                       <geom class="collision" name="finger_a_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
                       <body name="finger_a_distal" pos="0 0 0.048" gravcomp="1">
-                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <inertial pos="-3.296463e-05 0 0.01753997" mass="0.0053034" fullinertia="1.195737e-06 1.303795e-06 1.529162e-07 0 2.078845e-07 0"/>
                         <joint name="finger_a_distal_joint" class="finger_distal"/>
                         <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
                         <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
                         <geom class="collision" name="finger_a_distal_col" type="mesh" mesh="finger_distal_grey"/>
-                        <geom class="pad" name="finger_a_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site class="touch" name="finger_a_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site name="finger_a_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                        <geom class="pad" name="finger_a_pad" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site class="touch" name="finger_a_touch" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site name="finger_a_pad_center" pos="-0.0095 0 0.036" size="0.002" group="4"/>
                       </body>
                     </body>
                     <!-- finger frame: +X points away from the palm centre -->
@@ -189,14 +188,14 @@
                       <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
                       <geom class="collision" name="finger_b_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
                       <body name="finger_b_distal" pos="0 0 0.048" gravcomp="1">
-                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <inertial pos="-3.296463e-05 0 0.01753997" mass="0.0053034" fullinertia="1.195737e-06 1.303795e-06 1.529162e-07 0 2.078845e-07 0"/>
                         <joint name="finger_b_distal_joint" class="finger_distal"/>
                         <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
                         <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
                         <geom class="collision" name="finger_b_distal_col" type="mesh" mesh="finger_distal_grey"/>
-                        <geom class="pad" name="finger_b_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site class="touch" name="finger_b_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site name="finger_b_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                        <geom class="pad" name="finger_b_pad" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site class="touch" name="finger_b_touch" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site name="finger_b_pad_center" pos="-0.0095 0 0.036" size="0.002" group="4"/>
                       </body>
                     </body>
                     <!-- finger frame: +X points away from the palm centre -->
@@ -208,14 +207,14 @@
                       <geom class="visual" mesh="finger_proximal_grey" material="dark_grey"/>
                       <geom class="collision" name="finger_c_proximal_col" type="box" size="0.0068 0.0062 0.026" pos="0.0028 0 0.026"/>
                       <body name="finger_c_distal" pos="0 0 0.048" gravcomp="1">
-                        <inertial pos="-9.404666e-05 0 0.02067268" mass="0.00702796" fullinertia="1.581922e-06 1.681788e-06 2.082665e-07 0 2.27821e-07 0"/>
+                        <inertial pos="-3.296463e-05 0 0.01753997" mass="0.0053034" fullinertia="1.195737e-06 1.303795e-06 1.529162e-07 0 2.078845e-07 0"/>
                         <joint name="finger_c_distal_joint" class="finger_distal"/>
                         <geom class="visual" mesh="finger_distal_grey" material="dark_grey"/>
                         <geom class="visual" mesh="finger_distal_rubber" material="pad"/>
                         <geom class="collision" name="finger_c_distal_col" type="mesh" mesh="finger_distal_grey"/>
-                        <geom class="pad" name="finger_c_pad" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site class="touch" name="finger_c_touch" fromto="-0.0035 0 0.026 -0.0035 0 0.040"/>
-                        <site name="finger_c_pad_center" pos="-0.0095 0 0.033" size="0.002" group="4"/>
+                        <geom class="pad" name="finger_c_pad" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site class="touch" name="finger_c_touch" fromto="-0.0055 0 0.024 -0.0055 0 0.0460"/>
+                        <site name="finger_c_pad_center" pos="-0.0095 0 0.036" size="0.002" group="4"/>
                       </body>
                     </body>
                   </body>

@@ -87,8 +87,8 @@ def test_checker_keeps_the_clearance(robot, config, ready):
 
 
 def test_checker_ignores_contacts_between_objects(config):
-    # The tools stand on the bench and touch it, but the robot is free.
-    robot = Robot("scenes/bench.xml")
+    # The object lies on the bench and touches it, but the robot is free.
+    robot = Robot("scenes/bench.xml", ["screwdriver"])
     robot.step(100)
     assert robot.data.ncon > 0
     checker = CollisionChecker(
@@ -229,15 +229,4 @@ def test_held_object_is_checked_against_other_objects(carrying, ready):
     robot.set_object_pose("enclosure", hand + [0.3, 0.0, -0.02])
     checker.update_scene(robot)
     checker.hold("screwdriver")
-    assert checker.is_free(ready)
-
-
-def test_tool_and_object_may_touch_each_other_while_both_are_held(carrying, ready):
-    robot, checker = carrying
-    hand, _ = robot.site_pose("grasp_tcp")
-    robot.set_object_pose("enclosure", hand + [0.0, 0.0, -0.04])  # its top touches the screwdriver
-    checker.update_scene(robot)
-    checker.hold("screwdriver")
-    assert not checker.is_free(ready)
-    checker.hold("screwdriver", "enclosure")
     assert checker.is_free(ready)

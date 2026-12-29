@@ -1,5 +1,5 @@
 <mujoco model="rivet_bench_empty">
-  <!-- Bench without tools or objects, for motion tests. World origin is the bench top at the robot base axis; the floor is 0.9 m below. -->
+  <!-- Bench without cameras or objects, for motion tests. World origin is the bench top at the robot base axis; the floor is 0.9 m below. -->
   <compiler angle="degree" autolimits="true"/>
   <!-- With a low impratio, held objects creep out of the fingers although the grip is strong enough. -->
   <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="100"/>

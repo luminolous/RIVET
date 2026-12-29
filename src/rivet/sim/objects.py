@@ -7,7 +7,6 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-import mujoco
 import numpy as np
 
 from rivet.sim.robot import Robot
@@ -24,12 +23,10 @@ class BenchObject:
     held_back: bool
     """True for objects that are only used in final tests, never for tuning or training."""
     grasp: str
-    """Usual grasp: `tripod`, `wrap`, `magnet` or `suction`."""
+    """Usual grasp: `tripod` or `wrap`."""
     size_m: np.ndarray
     """Contact shape along x, y and z in its start pose."""
     mass_kg: float
-    steel: bool
-    """True if the magnet tool can hold it."""
     upright: bool
     """True if it can tip over and must still stand after being placed."""
 
@@ -51,7 +48,6 @@ def load_objects(config: Mapping[str, Any]) -> dict[str, BenchObject]:
             grasp=entry["grasp"],
             size_m=np.array(entry["size_m"], dtype=float),
             mass_kg=entry["mass_kg"],
-            steel=entry["steel"],
             upright=entry["upright"],
         )
     return objects
@@ -63,14 +59,13 @@ def sample_start_pose(
     """Random bench position (m) and turn about the vertical (rad) for one object.
 
     `placement` is the section of the same name in `configs/objects.yaml`. Positions are spread
-    evenly over the placement band. The whole object stays on the bench and at least `dock_gap_m`
-    away from the tool dock, if the scene has one. Other objects are not considered.
+    evenly over the placement band, and the whole object stays on the bench. Other objects are
+    not considered.
     """
     bench = robot.model.geom("bench_top")
     margin = item.footprint_radius_m
     lower = bench.pos[:2] - bench.size[:2] + margin
     upper = bench.pos[:2] + bench.size[:2] - margin
-    dock = _dock_outline(robot)
     near, far = placement["radius_range_m"]
     while True:
         # The square root spreads the points evenly over the area instead of over the radius.
@@ -78,22 +73,7 @@ def sample_start_pose(
         angle = rng.uniform(-math.pi, math.pi)
         x, y = radius * math.cos(angle), radius * math.sin(angle)
         if lower[0] <= x <= upper[0] and lower[1] <= y <= upper[1]:
-            if dock is not None:
-                outside = np.maximum(0.0, np.maximum(dock[0] - (x, y), (x, y) - dock[1]))
-                if np.hypot(*outside) < margin + placement["dock_gap_m"]:
-                    continue
             return np.array([x, y, 0.0]), float(rng.uniform(-math.pi, math.pi))
-
-
-def _dock_outline(robot: Robot) -> tuple[np.ndarray, np.ndarray] | None:
-    """Lowest and highest x and y of the tool dock, or None if the scene has no dock."""
-    model = robot.model
-    if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "tool_dock") < 0:
-        return None
-    body = model.body("tool_dock")
-    geoms = model.geom_bodyid == body.id
-    centres, halves = model.geom_pos[geoms, :2] + body.pos[:2], model.geom_size[geoms, :2]
-    return (centres - halves).min(axis=0), (centres + halves).max(axis=0)
 
 
 def sample_layout(

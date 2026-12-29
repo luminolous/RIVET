@@ -1,4 +1,4 @@
-"""Runs arm and finger motion in the simulation for picking, placing and changing tools."""
+"""Runs arm and finger motion in the simulation for picking and placing."""
 
 from __future__ import annotations
 

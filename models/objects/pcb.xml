@@ -1,6 +1,6 @@
 <mujoco model="pcb">
   <!--
-    Circuit board. The middle 40 mm are free for the suction cup.
+    Circuit board on four 10 mm standoffs.
     Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
     Mass and friction are estimates.
   -->
@@ -23,9 +23,13 @@
   <worldbody>
     <body name="pcb" childclass="pcb">
       <freejoint name="pcb_free"/>
-      <geom class="pcb_solid" name="pcb_board" material="pcb_board" type="box" size="0.04 0.03 0.0008" pos="0 0 0.0008" mass="0.026"/>
-      <geom class="pcb_solid" name="pcb_chip" material="pcb_chip" type="box" size="0.006 0.01 0.001" pos="0.029 0 0.0026" mass="0.002"/>
-      <geom class="pcb_solid" name="pcb_connector" material="pcb_metal" type="box" size="0.005 0.012 0.0025" pos="-0.032 0 0.0041" mass="0.002"/>
+      <geom class="pcb_solid" name="pcb_board" material="pcb_board" type="box" size="0.05 0.025 0.0008" pos="0 0 0.0108" mass="0.026"/>
+      <geom class="pcb_solid" name="pcb_leg_1" material="pcb_metal" type="cylinder" size="0.003 0.005" pos="0.0455 0.0205 0.005" mass="0.0015"/>
+      <geom class="pcb_solid" name="pcb_leg_2" material="pcb_metal" type="cylinder" size="0.003 0.005" pos="0.0455 -0.0205 0.005" mass="0.0015"/>
+      <geom class="pcb_solid" name="pcb_leg_3" material="pcb_metal" type="cylinder" size="0.003 0.005" pos="-0.0455 0.0205 0.005" mass="0.0015"/>
+      <geom class="pcb_solid" name="pcb_leg_4" material="pcb_metal" type="cylinder" size="0.003 0.005" pos="-0.0455 -0.0205 0.005" mass="0.0015"/>
+      <geom class="pcb_solid" name="pcb_chip" material="pcb_chip" type="box" size="0.006 0.010 0.001" pos="0.034 0 0.0126" mass="0.002"/>
+      <geom class="pcb_solid" name="pcb_connector" material="pcb_metal" type="box" size="0.005 0.012 0.0025" pos="-0.042 0 0.0141" mass="0.002"/>
     </body>
   </worldbody>
 </mujoco>
