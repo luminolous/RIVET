@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 import numpy as np
@@ -96,6 +96,14 @@ class ContactMonitor:
                     self._add(one, other)
                 elif self._bodies[one] == moving and not (self._is_bench[other] or self._is_finger[other]):
                     self._add(one, other)
+
+    def held_object(self, names: Collection[str]) -> str | None:
+        """The first of the named objects that a finger touches right now, or None."""
+        for pair in self._robot.data.contact.geom[: self._robot.data.ncon]:
+            for one, other in (pair, pair[::-1]):
+                if self._is_finger[one] and self._bodies[other] in names:
+                    return self._bodies[other]
+        return None
 
     def _add(self, one: int, other: int) -> None:
         names = (self._robot.model.geom(geom).name or self._bodies[geom] for geom in (one, other))

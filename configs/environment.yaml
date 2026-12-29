@@ -1,0 +1,10 @@
+# The gymnasium environment for the policy.
+
+policy_rate_hz: 10        # actions per second; the motors still get targets at every physics step
+ik_steps_per_action: 5    # inverse kinematics solutions on the way to each action, so no joint jumps
+limit_share: 0.95         # of the arm speed and acceleration limits; the servos overshoot a little
+settle_time_s: 0.5        # after a reset, so all objects are at rest in the first image
+rest_speed_m_s: 0.01      # the result is only judged while every object is slower than this
+
+# Position targets of the hand are kept inside this box around the bench, in metres.
+workspace_m: {x: [-0.65, 0.65], y: [-0.15, 0.70], z: [0.0, 0.70]}
