@@ -15,8 +15,8 @@ class CollisionChecker:
     """Checks arm poses on a private copy of the scene, so the simulation is not touched.
 
     The fingers and all objects stay where they were when `update_scene` was last called, except
-    for an object passed to `hold`, which moves with the hand. A pose is free if the robot does not
-    touch itself, and the robot and the held object keep `clearance_m` from everything else.
+    for those passed to `hold`, which move with the hand. A pose is free if the robot does not touch
+    itself, and the robot and everything it holds keep `clearance_m` from everything else.
     """
 
     def __init__(
@@ -35,7 +35,7 @@ class CollisionChecker:
         self._is_robot = root == self._model.body("base").id
         self._is_hand = np.array([self._belongs_to_hand(body) for body in self._model.geom_bodyid])
         self._clearance_m = clearance_m
-        self.hold(None)
+        self.hold()
         self.update_scene(robot)
 
     def _belongs_to_hand(self, body: int) -> bool:
@@ -48,26 +48,28 @@ class CollisionChecker:
         """Copy the finger and object positions from the simulation."""
         self._data.qpos[:] = robot.data.qpos
 
-    def hold(self, name: str | None) -> None:
-        """Let an object move with the hand from now on, or none.
+    def hold(self, *names: str) -> None:
+        """Let objects or tools move with the hand from now on. Without names, the hand is empty.
 
-        The object keeps the position in the hand that it had in the last `update_scene`. It may
-        touch the hand and the fingers, but nothing else.
+        They keep the position in the hand that they had in the last `update_scene`. They may
+        touch the hand, the fingers and each other, but nothing else.
         """
-        self._held_qpos = None
+        self._held: list[tuple[slice, np.ndarray, np.ndarray]] = []
         self._is_held = np.zeros(self._model.ngeom, dtype=bool)
         self._extra_reach_m = 0.0
-        if name is not None:
-            address = self._model.joint(f"{name}_free").qposadr[0]
-            self._held_qpos = slice(address, address + 7)
-            self._is_held = self._model.geom_bodyid == self._model.body(name).id
+        if names:
             mujoco.mj_kinematics(self._model, self._data)
             position, rotation = self._hand_pose()
-            self._held_position = rotation.T @ (self._data.qpos[address : address + 3] - position)
-            inverse, self._held_quat = np.empty(4), np.empty(4)
+            inverse = np.empty(4)
             mujoco.mju_negQuat(inverse, self._hand_quat(rotation))
-            mujoco.mju_mulQuat(self._held_quat, inverse, self._data.qpos[address + 3 : address + 7])
-            # The object can stick out further than the fingertips, so it moves further per radian.
+            for name in names:
+                address = self._model.joint(f"{name}_free").qposadr[0]
+                pose = self._data.qpos[address : address + 7]
+                quat = np.empty(4)
+                mujoco.mju_mulQuat(quat, inverse, pose[3:])
+                self._held.append((slice(address, address + 7), rotation.T @ (pose[:3] - position), quat))
+                self._is_held |= self._model.geom_bodyid == self._model.body(name).id
+            # They can stick out further than the fingertips, so they move further per radian.
             offsets = np.linalg.norm(self._data.geom_xpos[self._is_held] - position, axis=1)
             self._extra_reach_m = float((offsets + self._model.geom_rbound[self._is_held]).max())
         # MuJoCo reports a contact once the gap is smaller than the summed margins of both geoms.
@@ -107,14 +109,15 @@ class CollisionChecker:
         return all(self.is_free(start_rad + (goal_rad - start_rad) * f) for f in fractions)
 
     def _robot_contacts(self, arm_positions_rad: np.ndarray) -> np.ndarray:
-        """Distances of all contacts that involve the robot or the held object."""
+        """Distances of all contacts that involve the robot or anything held."""
         self._data.qpos[self._arm] = arm_positions_rad
         mujoco.mj_kinematics(self._model, self._data)
-        if self._held_qpos is not None:
+        if self._held:
             position, rotation = self._hand_pose()
-            quat = np.empty(4)
-            mujoco.mju_mulQuat(quat, self._hand_quat(rotation), self._held_quat)
-            self._data.qpos[self._held_qpos] = [*(position + rotation @ self._held_position), *quat]
+            hand_quat, quat = self._hand_quat(rotation), np.empty(4)
+            for address, offset, turn in self._held:
+                mujoco.mju_mulQuat(quat, hand_quat, turn)
+                self._data.qpos[address] = [*(position + rotation @ offset), *quat]
             mujoco.mj_kinematics(self._model, self._data)
         mujoco.mj_comPos(self._model, self._data)
         mujoco.mj_collision(self._model, self._data)
@@ -122,6 +125,6 @@ class CollisionChecker:
             return np.empty(0)
         geoms = self._data.contact.geom
         involved = (self._is_robot | self._is_held)[geoms].any(axis=1)
-        in_hand = self._is_held[geoms].any(axis=1) & self._is_hand[geoms].any(axis=1)
+        in_hand = self._is_held[geoms].any(axis=1) & (self._is_hand | self._is_held)[geoms].all(axis=1)
         involved &= ~in_hand
         return self._data.contact.dist[involved]

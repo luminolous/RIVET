@@ -1,6 +1,7 @@
-"""Pick finger-held objects from random poses, place them at random goals and report the result.
+"""Pick objects from random poses, place them at random goals and report the result.
 
-Every trial starts with the arm in `ready`. Failed trials are not repeated.
+Five objects are held with the fingers. For the others, a trial also takes the suction or magnet
+tool from the dock and returns it. Every trial starts with the arm in `ready`. Failed trials are not repeated.
 Run from any folder:
 python scripts/demo_grasp.py [--headless] [--objects NAME ...] [--count 50] [--seed 0] [--jobs 8]
 """
@@ -19,12 +20,21 @@ import yaml
 
 from demo_trajectory import RealTimeView
 from rivet.control import ArmLimits, IkSolver
-from rivet.grasping import ArmMover, PickPlace, Stopped, load_grasps
+from rivet.grasping import (
+    ArmMover,
+    PickPlace,
+    PickPlaceResult,
+    Stopped,
+    ToolChanger,
+    ToolPlace,
+    load_attachments,
+    load_grasps,
+)
 from rivet.planning import PathPlanner
-from rivet.sim import Robot, load_objects, sample_start_pose
+from rivet.sim import TOOLS, Robot, load_objects, sample_start_pose
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
-SCENE = "scenes/bench_empty.xml"
+SCENE = "scenes/bench.xml"
 REST_TIME_S = 1.0            # pause before and after each trial
 MAX_GOAL_ERROR_M = 0.02
 MAX_TILT_RAD = math.radians(5.0)  # an upright object that leans further has tipped over
@@ -41,12 +51,13 @@ class Trials:
     def __init__(self, name):
         configs = {n: load_config(n) for n in ("grasping", "ik", "motion", "objects", "planning")}
         self.item = load_objects(configs["objects"])[name]
-        self.grasp = load_grasps(configs["grasping"])[name]
+        self.grasp = load_grasps(configs["grasping"]).get(name)
+        self.attachment = load_attachments(configs["grasping"]).get(name)
         self.placement = configs["objects"]["placement"]
         self.robot = Robot(SCENE, [name])
         self.view = RealTimeView(self.robot, None)
         self.limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
-        mover = ArmMover(
+        self.mover = ArmMover(
             self.robot,
             IkSolver(configs["ik"]),
             PathPlanner(self.robot, configs["planning"]),
@@ -54,22 +65,31 @@ class Trials:
             configs,
             self.watch,
         )
-        self.pick_place = PickPlace(mover, configs["grasping"]["pick_place"])
+        self.pick_place = PickPlace(self.mover, configs["grasping"]["pick_place"])
+        self.changer = ToolChanger(self.mover, configs["grasping"]["tools"])
+        self.tool_place = ToolPlace(self.mover, configs["grasping"])
         model = self.robot.model
         names = [model.geom(g).name for g in range(model.ngeom)]
-        self.is_finger = np.array([n.startswith("finger_") for n in names])
-        self.is_object = model.geom_bodyid == model.body(name).id
-        self.is_bench = np.array([n == "bench_top" for n in names])
+        bodies = [model.body(b).name for b in model.geom_bodyid]
+        is_finger = np.array([b.startswith("finger_") for b in bodies])
+        is_object = np.array([b == name for b in bodies])
+        is_bench = np.array([n == "bench_top" for n in names])
+        is_tool = np.array([b in TOOLS for b in bodies])
+        is_dock = np.array([b == "tool_dock" for b in bodies])
+        used = self.attachment.tool if self.attachment else None
+        is_used_tool = np.array([b == used for b in bodies])
+        self.may_touch = np.outer(is_object, is_bench) | np.outer(is_tool, is_dock)
+        self.may_touch |= np.outer(is_finger, is_used_tool if used else is_object)
+        self.may_touch |= np.outer(is_used_tool, is_object)
+        self.may_touch |= self.may_touch.T
 
     def watch(self):
         """Called after every physics step."""
         geoms = self.robot.data.contact.geom[: self.robot.data.ncon]
-        if len(geoms):
-            touches_object = self.is_object[geoms].any(axis=1)
-            allowed = (self.is_finger | self.is_bench)[geoms].any(axis=1)
-            for a, b in geoms[~(touches_object & allowed)]:
-                model = self.robot.model
-                self.collisions.add(f"{model.geom(a).name or a} and {model.geom(b).name or b}")
+        for a, b in geoms[~self.may_touch[geoms[:, 0], geoms[:, 1]]]:
+            model = self.robot.model
+            bodies = [model.body(model.geom_bodyid[g]).name for g in (a, b)]
+            self.collisions.add(" and ".join(model.geom(g).name or n for g, n in zip((a, b), bodies)))
         self.speed_ratio = max(
             self.speed_ratio, (np.abs(self.robot.arm_speeds_rad_s) / self.limits.speed_rad_s).max()
         )
@@ -82,6 +102,21 @@ class Trials:
             if not self.watch():
                 raise Stopped
 
+    def move_object(self, goal, goal_yaw, rng):
+        """One complete move. With a tool, it includes both tool changes."""
+        if self.attachment is None:
+            return self.pick_place.run(self.item.name, self.grasp, goal, goal_yaw, rng)
+        self.mover.sync()
+        picked_up = self.changer.pick_up(self.attachment.tool, rng)
+        if not picked_up.success:
+            return PickPlaceResult(False, f"tool pick-up: {picked_up.reason}")
+        result = self.tool_place.run(self.item, self.attachment, goal, goal_yaw, rng)
+        if result.success:
+            returned = self.changer.return_tool(rng)
+            if not returned.success:
+                return PickPlaceResult(False, f"tool return: {returned.reason}", result.slip_m)
+        return result
+
     def run(self, seed):
         robot, name = self.robot, self.item.name
         rng = np.random.default_rng(seed)
@@ -90,7 +125,7 @@ class Trials:
         goal, goal_yaw = sample_start_pose(self.item, robot, self.placement, rng)
         self.collisions, self.speed_ratio, self.steps = set(), 0.0, 0
         self.rest()
-        result = self.pick_place.run(name, self.grasp, goal, goal_yaw, rng)
+        result = self.move_object(goal, goal_yaw, rng)
         time_s = self.steps * robot.model.opt.timestep - REST_TIME_S
         self.rest()
 
@@ -107,7 +142,7 @@ class Trials:
             outcome = "tipped over"
         elif error > MAX_GOAL_ERROR_M:
             outcome = "far from the goal"
-        elif robot.finger_touch_n.any():
+        elif robot.finger_touch_n.any() or self.changer.held_tool is not None:
             outcome = "not released"
         else:
             outcome = "placed"
@@ -149,15 +184,16 @@ def report(name, results):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Pick and place demo with the fingers")
+    parser = argparse.ArgumentParser(description="Pick and place demo")
     parser.add_argument("--headless", action="store_true", help="run without a window, as fast as possible")
-    parser.add_argument("--objects", nargs="+", help="default: all objects with a finger grasp")
+    parser.add_argument("--objects", nargs="+", help="default: all training objects")
     parser.add_argument("--count", type=int, help="trials per object; default 50, or 1 with a window")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--jobs", type=int, default=max(1, os.cpu_count() // 2), help="processes")
     args = parser.parse_args()
     count = args.count or (50 if args.headless else 1)
-    names = args.objects or list(load_grasps(load_config("grasping")))
+    items = load_objects(load_config("objects"))
+    names = args.objects or [name for name, item in items.items() if not item.held_back]
     seeds = [(args.seed, i) for i in range(count)]
 
     print(

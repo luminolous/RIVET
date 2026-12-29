@@ -10,6 +10,7 @@ import numpy as np
 
 from rivet.control import ArmLimits
 from rivet.grasping.arm_mover import ArmMover, MotionFailed
+from rivet.sim import TOOLS
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ class ToolChanger:
     @property
     def held_tool(self) -> str | None:
         """The tool that is locked to the hand."""
-        for tool in ("tool_suction", "tool_magnet"):
+        for tool in TOOLS:
             if self._robot.tool_is_locked(tool):
                 return tool
         return None
@@ -54,7 +55,7 @@ class ToolChanger:
         offset = angle = 0.0
         try:
             mover.open_hand(self._open_radius_m)
-            self._checker.hold(None)
+            self._checker.hold()
             self._checker.update_scene(self._robot)
             hand, rotation = self._hand_at(*self._robot.object_pose(tool))
             hover = hand + [0.0, 0.0, config["line_length_m"]]
@@ -89,7 +90,7 @@ class ToolChanger:
             mover.move_line(hover, hand, rotation, mover.carry_limits)
             self._robot.set_tool_lock(tool, False)
             mover.open_hand(self._open_radius_m)
-            self._checker.hold(None)
+            self._checker.hold()
             self._checker.update_scene(self._robot)
             mover.move_line(hand, hover, rotation, mover.free_limits)
         except MotionFailed as failure:

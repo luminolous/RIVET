@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import numpy as np
@@ -26,6 +27,22 @@ class Trajectory(Protocol):
     duration_s: float
 
     def sample(self, time_s: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]: ...
+
+
+HandPose = tuple[np.ndarray, np.ndarray]
+"""Position and rotation of `grasp_tcp`."""
+
+
+@dataclass(frozen=True)
+class Approach:
+    """A hover pose and the straight line down from there to the end pose."""
+
+    length_m: float
+    hover_arm_rad: np.ndarray
+    hover_m: np.ndarray
+    end_m: np.ndarray
+    rotation: np.ndarray
+    line: LineTrajectory
 
 
 class ArmMover:
@@ -93,6 +110,44 @@ class ArmMover:
         if line is None:
             raise MotionFailed("line out of reach")
         self.follow(line)
+
+    def choose(
+        self, options: Iterable[tuple[HandPose, HandPose]], lengths_m: Sequence[float]
+    ) -> tuple[Approach, Approach]:
+        """Choose the pair of pick and place poses that is in reach and moves the joints least.
+
+        Each approach uses the first of `lengths_m` that works. Call `planner.checker.update_scene`
+        before. Raises `MotionFailed` if no pair is in reach.
+        """
+        pick_found = False
+        pairs = []
+        for (pick_end, pick_rotation), (place_end, place_rotation) in options:
+            pick = self._approach(pick_end, pick_rotation, lengths_m, self.arm_rad)
+            if pick is None:
+                continue
+            pick_found = True
+            place = self._approach(place_end, place_rotation, lengths_m, pick.hover_arm_rad)
+            if place is not None:
+                moved = np.abs(pick.hover_arm_rad - self.arm_rad).max()
+                carried = np.abs(place.hover_arm_rad - pick.hover_arm_rad).max()
+                pairs.append((moved + carried, pick, place))
+        if not pairs:
+            raise MotionFailed("goal out of reach" if pick_found else "start out of reach")
+        return min(pairs, key=lambda pair: pair[0])[1:]
+
+    def _approach(
+        self, end: np.ndarray, rotation: np.ndarray, lengths_m: Sequence[float], from_arm: np.ndarray
+    ) -> Approach | None:
+        for length in lengths_m:
+            hover = end + [0.0, 0.0, length]
+            solution = self.solver.solve_goal(hover, rotation, from_arm)
+            if solution is None or not self.planner.checker.is_free(solution.arm_positions_rad):
+                continue
+            arm = solution.arm_positions_rad
+            line = self.line(arm, hover, end, rotation, self.free_limits)
+            if line is not None:
+                return Approach(length, arm, hover, end, rotation, line)
+        return None
 
     def follow(self, trajectory: Trajectory) -> None:
         dt = self.robot.model.opt.timestep

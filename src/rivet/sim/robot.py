@@ -35,6 +35,7 @@ HAND_JOINTS = (
     "finger_c_distal_joint",
 )
 
+TOOLS = ("tool_suction", "tool_magnet")
 _TOUCH_SENSORS = ("finger_a_touch", "finger_b_touch", "finger_c_touch")
 
 # Accepts targets that miss a limit only through floating-point rounding.
@@ -109,12 +110,29 @@ class Robot:
         for name, (x, y) in zip(objects, _OBJECT_SLOTS_M):
             item = mujoco.MjSpec.from_file(str(MODELS_DIR / "objects" / f"{name}.xml"))
             spec.attach(item, prefix="", frame=spec.worldbody.add_frame(pos=[x, y, 0.0]))
+        for tool in TOOLS:
+            if spec.body(tool) is not None:
+                for name in objects:
+                    self._add_attachment(spec, tool, name)
         self.model = spec.compile()
         self.objects = tuple(objects)
         self.data = mujoco.MjData(self.model)
         self._arm = _JointGroup(self.model, ARM_JOINTS)
         self._hand = _JointGroup(self.model, HAND_JOINTS)
         self.reset()
+
+    @staticmethod
+    def _add_attachment(spec: mujoco.MjSpec, tool: str, name: str) -> None:
+        """Add an open weld that can later hold an object at the end of a tool."""
+        weld = spec.add_equality()
+        weld.name = f"attach_{tool}_{name}"
+        weld.type = mujoco.mjtEq.mjEQ_WELD
+        weld.objtype = mujoco.mjtObj.mjOBJ_BODY
+        weld.name1, weld.name2 = tool, name
+        weld.active = False
+        # As stiff as the tool locks in models/scenes/bench.xml, because small objects are light.
+        weld.solref = [0.004, 1.0]
+        weld.solimp = [0.95, 0.99, 0.001, 0.5, 2.0]
 
     @property
     def arm_limits_rad(self) -> np.ndarray:
@@ -224,6 +242,29 @@ class Robot:
 
     def tool_is_locked(self, tool: str) -> bool:
         return bool(self.data.eq_active[self.model.equality(f"hold_{tool}").id])
+
+    def attach_object(self, tool: str, name: str) -> None:
+        """Fix an object to a tool where it is now. Stands in for vacuum or magnetic force.
+
+        The robot does not check whether the tool can hold the object; `can_attach` does.
+        """
+        weld = self.model.equality(f"attach_{tool}_{name}").id
+        position, rotation = self.object_pose(tool)
+        object_position, _ = self.object_pose(name)
+        inverse, turn = np.empty(4), np.empty(4)
+        mujoco.mju_negQuat(inverse, self.data.joint(f"{tool}_free").qpos[3:])
+        mujoco.mju_mulQuat(turn, inverse, self.data.joint(f"{name}_free").qpos[3:])
+        # A weld between bodies stores an anchor on the second body and the pose of that body in the first.
+        self.model.eq_data[weld, :3] = 0.0
+        self.model.eq_data[weld, 3:6] = rotation.T @ (object_position - position)
+        self.model.eq_data[weld, 6:10] = turn
+        self.data.eq_active[weld] = True
+
+    def detach_object(self, tool: str, name: str) -> None:
+        self.data.eq_active[self.model.equality(f"attach_{tool}_{name}").id] = False
+
+    def object_is_attached(self, tool: str, name: str) -> bool:
+        return bool(self.data.eq_active[self.model.equality(f"attach_{tool}_{name}").id])
 
     def step(self, count: int = 1) -> None:
         """Advance the simulation by a number of physics steps."""
