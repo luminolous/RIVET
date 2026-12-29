@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import mujoco
@@ -230,3 +231,55 @@ def test_held_object_is_checked_against_other_objects(carrying, ready):
     checker.update_scene(robot)
     checker.hold("screwdriver")
     assert checker.is_free(ready)
+
+
+def test_free_poses_really_keep_the_clearance(robot, config, ready):
+    """Compare with exact distances between all pairs of geoms, near the obstacle and the bench."""
+    checker = CollisionChecker(
+        robot, config["clearance_m"], config["joint_reach_m"], config["max_motion_per_check_m"]
+    )
+    model, data = checker._model, checker._data
+    solid = [g for g in range(model.ngeom) if model.geom_contype[g]]
+    arm = [g for g in solid if checker._is_robot[g] and model.geom_bodyid[g] != model.body("base").id]
+    others = [model.geom("obstacle").id, model.geom("bench_top").id]
+    rng = np.random.default_rng(0)
+    free = 0
+    for _ in range(3000):
+        pose = np.clip(turned(ready, 0.5) + rng.normal(0.0, 0.35, 7), *robot.arm_limits_rad.T)
+        if checker.is_free(pose):
+            free += 1
+            for a in arm:
+                for b in others:
+                    distance = mujoco.mj_geomDistance(model, data, a, b, 0.05, None)
+                    assert distance >= config["clearance_m"] - 1e-6
+    assert free > 500
+
+
+def test_straight_line_needs_a_gap_to_neighbours(config, ready):
+    robot = Robot("scenes/bench_empty.xml", ["glass_vial", "enclosure"])
+    checker = CollisionChecker(
+        robot, config["clearance_m"], config["joint_reach_m"], config["max_motion_per_check_m"]
+    )
+    hand, _ = robot.site_pose("grasp_tcp")
+    robot.set_object_pose("enclosure", [0.6, 0.5, 0.0])
+    robot.set_object_pose("glass_vial", hand - [0.0, 0.0, 0.03])
+    checker.update_scene(robot)
+    assert checker.hand_line_is_free([ready], "glass_vial", 0.003)  # its own object may be close
+    robot.set_object_pose("enclosure", hand - [0.0, 0.0, 0.03])
+    checker.update_scene(robot)
+    assert not checker.hand_line_is_free([ready], "glass_vial", 0.003)
+    with pytest.raises(ValueError, match="clearance"):
+        checker.hand_line_is_free([ready], "glass_vial", 0.02)
+
+
+def test_hand_must_stay_upright_while_carrying(carrying, ready):
+    _, checker = carrying
+    checker.hold("screwdriver", math.radians(20))
+    assert checker.hand_tilt_rad(ready) < math.radians(0.1)
+    assert checker.is_free(ready)
+    leaning = ready.copy()
+    leaning[ARM_JOINTS.index("wrist_pitch")] -= math.radians(30)
+    assert checker.hand_tilt_rad(leaning) == pytest.approx(math.radians(30), abs=0.01)
+    assert not checker.is_free(leaning)
+    checker.hold("screwdriver")
+    assert checker.is_free(leaning)

@@ -1,0 +1,56 @@
+# Task scenes for fetch, sort and tidy. Approved by the owner on 2026-12-29; positions may still be tuned.
+# World frame: +x is the user's left, +y is toward the user. Tests check that places match
+# models/scenes/bench_tasks.xml.
+
+# centre_m: on the bench. size_m: usable area along x and y; for bins, between the walls.
+places:
+  left_bin: {centre_m: [0.42, 0.04], size_m: [0.24, 0.20]}
+  right_bin: {centre_m: [-0.42, 0.04], size_m: [0.24, 0.20]}
+  tool_rack: {centre_m: [-0.39, 0.27], size_m: [0.24, 0.20]}
+  shelf: {centre_m: [0.39, 0.27], size_m: [0.24, 0.20]}
+  hand_over_zone: {centre_m: [0.0, 0.52], size_m: [0.20, 0.12]}
+
+bins: [left_bin, right_bin]
+
+# home: where tidy puts the object. slots: possible [x, y, yaw] in metres and radians, relative to
+# the centre of the place. Objects with bin slots can be sorted into either bin.
+objects:
+  screwdriver: {home: tool_rack, slots: [[0.0, 0.0, 1.5708]]}
+  pliers: {home: tool_rack, slots: [[0.085, 0.0, 1.5708]]}
+  hex_key: {home: tool_rack, slots: [[-0.085, 0.0, 1.5708]]}
+  drinking_glass: {home: shelf, slots: [[0.065, -0.045, 0.0]]}
+  glass_vial: {home: shelf, slots: [[0.0, 0.06, 0.0]]}
+  cable: {home: shelf, slots: [[-0.07, -0.045, 0.0]]}
+  screw:
+    home: left_bin
+    slots: &small
+      [[-0.07, -0.04, 0.0], [0.0, -0.04, 0.0], [0.07, -0.04, 0.0],
+       [-0.07, 0.04, 0.0], [0.0, 0.04, 0.0], [0.07, 0.04, 0.0]]
+  nut: {home: left_bin, slots: *small}
+  pcb: {home: right_bin, slots: [[0.0, 0.044, 0.0]]}
+  enclosure: {home: right_bin, slots: [[0.0, -0.044, 0.0]]}
+
+# Mode `some` draws object_count objects. Mode `all` puts one of each kind on the bench.
+scenes:
+  object_count: [3, 5]
+  max_copies: {screw: 3, nut: 3}  # all other objects appear at most once
+  # Starts: the whole object lies inside this area, and its centre and the point where it is held are
+  # in the band around the base axis.
+  area_m: {x: [-0.26, 0.26], y: [0.17, 0.63]}
+  radius_range_m: [0.28, 0.57]
+  # Between circles around the objects. Ten objects only fit if the gap is kept between their outlines,
+  # so mode `all` does that. In fetch scenes, the same gap is kept to the hand-over zone.
+  min_gap_m: 0.02
+
+run:
+  max_attempts: 2                 # per object; the second one comes after all other objects
+  time_limit_s: 30.0              # simulated time per named object
+  slot_radius_m: 0.035            # a slot is taken if another object's centre is this close
+
+rest:
+  max_tilt_rad: 0.0873            # 5 deg; an object that leans further has tipped over
+  may_roll: [screwdriver]         # round objects that lie down; turning about their long axis is harmless
+
+judge:
+  max_shift_m: 0.005              # objects that are not named must stay this close to their start
+  max_height_m: 0.005             # above the bench; higher means it lies on something

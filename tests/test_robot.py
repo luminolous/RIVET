@@ -1,9 +1,11 @@
+import mujoco
 import numpy as np
 import pytest
 
 from rivet.sim import ARM_JOINTS, HAND_JOINTS, Robot
+from rivet.sim.robot import _without_prefix_warning
 
-SCENES = ("rivet.xml", "scenes/bench.xml", "scenes/bench_empty.xml")
+SCENES = ("rivet.xml", "scenes/bench.xml", "scenes/bench_empty.xml", "scenes/bench_tasks.xml")
 
 
 @pytest.fixture(scope="module", params=SCENES)
@@ -130,3 +132,27 @@ def test_invalid_arm_speeds_are_rejected(robot, bad_speeds):
     with pytest.raises(ValueError):
         robot.set_arm_targets(np.zeros(len(ARM_JOINTS)), bad_speeds)
     np.testing.assert_array_equal(robot.arm_targets_rad, before)
+
+
+def test_copies_of_one_object_are_independent():
+    robot = Robot("scenes/bench_empty.xml", {"screw_1": "screw", "screw_2": "screw", "nut": "nut"})
+    assert robot.objects == ("screw_1", "screw_2", "nut")
+    robot.set_object_pose("screw_1", [0.1, 0.4, 0.0])
+    robot.set_object_pose("screw_2", [-0.1, 0.4, 0.0], 1.0)
+    robot.step(100)
+    np.testing.assert_allclose(robot.object_pose("screw_1")[0], [0.1, 0.4, 0.0], atol=1e-3)
+    np.testing.assert_allclose(robot.object_pose("screw_2")[0], [-0.1, 0.4, 0.0], atol=1e-3)
+    assert robot.model.body("screw_1").mass[0] == robot.model.body("screw_2").mass[0] > 0
+
+
+def test_loading_prints_no_warnings(capfd, recwarn):
+    Robot("scenes/bench.xml", ["nut"])
+    assert "WARNING" not in capfd.readouterr().err
+    assert not recwarn.list
+
+
+def test_other_mujoco_warnings_still_show(capfd):
+    with _without_prefix_warning():
+        mujoco.get_mju_user_warning()("something else")
+    assert "something else" in capfd.readouterr().err
+    assert mujoco.get_mju_user_warning() is None

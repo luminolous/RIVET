@@ -6,7 +6,10 @@ Arm vectors follow the order of `ARM_JOINTS`, hand vectors the order of `HAND_JO
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+import sys
+import warnings
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -40,8 +43,31 @@ _TOUCH_SENSORS = ("finger_a_touch", "finger_b_touch", "finger_c_touch")
 # Accepts targets that miss a limit only through floating-point rounding.
 _LIMIT_TOLERANCE_RAD = 1e-6
 
+_PREFIX_WARNING = "Attaching a spec with an empty prefix"
+
 # Where objects stand after a reset, until they are moved: two rows with room for the longest object.
 _OBJECT_SLOTS_M = [(x / 10, 0.5) for x in range(-7, 8, 2)] + [(x / 10, 0.3) for x in (-7, -5, -3, 3, 5, 7)]
+
+
+@contextmanager
+def _without_prefix_warning() -> Iterator[None]:
+    """Hide the warning about empty attach prefixes, which only matters when a model is saved again.
+
+    MuJoCo reports it twice: through its own handler and as a Python warning. All others still show.
+    """
+    before = mujoco.get_mju_user_warning()
+
+    def handle(message: str) -> None:
+        if _PREFIX_WARNING not in message:
+            print(f"WARNING: {message}", file=sys.stderr)
+
+    mujoco.set_mju_user_warning(handle)
+    try:
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message=f".*{_PREFIX_WARNING}")
+            yield
+    finally:
+        mujoco.set_mju_user_warning(before)
 
 
 class _JointGroup:
@@ -97,19 +123,29 @@ def _keyframes() -> dict[str, tuple[np.ndarray, np.ndarray]]:
 class Robot:
     """RIVET in a MuJoCo scene."""
 
-    def __init__(self, scene: str | Path = "scenes/bench.xml", objects: Sequence[str] = ()) -> None:
+    def __init__(
+        self, scene: str | Path = "scenes/bench.xml", objects: Sequence[str] | Mapping[str, str] = ()
+    ) -> None:
         """Load a scene and add objects from `models/objects/` to it, by name.
+
+        For several copies of one object, pass a mapping from a free name to the file name, such as
+        `{"screw_1": "screw", "screw_2": "screw"}`. All methods then use the free names.
 
         Relative scene paths start at the `models/` folder of the repository. After every reset
         the objects are spread over the bench; use `set_object_pose` to move them.
         """
         if len(objects) > len(_OBJECT_SLOTS_M):
             raise ValueError(f"at most {len(_OBJECT_SLOTS_M)} objects fit, got {len(objects)}")
-        spec = mujoco.MjSpec.from_file(str(MODELS_DIR / scene))
-        for name, (x, y) in zip(objects, _OBJECT_SLOTS_M):
-            item = mujoco.MjSpec.from_file(str(MODELS_DIR / "objects" / f"{name}.xml"))
-            spec.attach(item, prefix="", frame=spec.worldbody.add_frame(pos=[x, y, 0.0]))
-        self.model = spec.compile()
+        kinds = objects if isinstance(objects, Mapping) else {name: name for name in objects}
+        with _without_prefix_warning():
+            spec = mujoco.MjSpec.from_file(str(MODELS_DIR / scene))
+            for (name, kind), (x, y) in zip(kinds.items(), _OBJECT_SLOTS_M):
+                item = mujoco.MjSpec.from_file(str(MODELS_DIR / "objects" / f"{kind}.xml"))
+                prefix = "" if name == kind else f"{name}/"
+                spec.attach(item, prefix=prefix, frame=spec.worldbody.add_frame(pos=[x, y, 0.0]))
+                spec.body(f"{prefix}{kind}").name = name
+                spec.joint(f"{prefix}{kind}_free").name = f"{name}_free"
+            self.model = spec.compile()
         self.objects = tuple(objects)
         self.data = mujoco.MjData(self.model)
         self._arm = _JointGroup(self.model, ARM_JOINTS)

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+import math
+from collections.abc import Iterable, Mapping
 
 import mujoco
 import numpy as np
@@ -48,12 +49,14 @@ class CollisionChecker:
         """Copy the finger and object positions from the simulation."""
         self._data.qpos[:] = robot.data.qpos
 
-    def hold(self, name: str | None = None) -> None:
+    def hold(self, name: str | None = None, max_tilt_rad: float = math.inf) -> None:
         """Let an object move with the hand from now on, or none.
 
         The object keeps the position in the hand that it had in the last `update_scene`. It may
-        touch the hand and the fingers, but nothing else.
+        touch the hand and the fingers, but nothing else. With `max_tilt_rad`, poses where the hand
+        leans further from pointing straight down are not free either.
         """
+        self._max_tilt_rad = max_tilt_rad
         self._held_qpos = None
         self._is_held = np.zeros(self._model.ngeom, dtype=bool)
         self._extra_reach_m = 0.0
@@ -72,6 +75,8 @@ class CollisionChecker:
             self._extra_reach_m = float((offsets + self._model.geom_rbound[self._is_held]).max())
         # MuJoCo reports a contact once the gap is smaller than the summed margins of both geoms.
         self._model.geom_margin[:] = np.where(self._is_robot | self._is_held, 0.0, self._clearance_m)
+        # Whole bodies are compared first, with margins of their own. Without them, near pairs are skipped.
+        self._model.body_margin[:] = self._clearance_m
 
     def _hand_pose(self) -> tuple[np.ndarray, np.ndarray]:
         site = self._data.site("grasp_tcp")
@@ -84,7 +89,34 @@ class CollisionChecker:
         return quat
 
     def is_free(self, arm_positions_rad: np.ndarray) -> bool:
+        if self.hand_tilt_rad(arm_positions_rad) > self._max_tilt_rad:
+            return False
         return self._robot_contacts(arm_positions_rad).size == 0
+
+    def hand_tilt_rad(self, arm_positions_rad: np.ndarray) -> float:
+        """Angle between the hand and straight down."""
+        self._data.qpos[self._arm] = arm_positions_rad
+        mujoco.mj_kinematics(self._model, self._data)
+        return math.acos(np.clip(-self._hand_pose()[1][2, 2], -1.0, 1.0))
+
+    def hand_line_is_free(self, poses_rad: Iterable[np.ndarray], target: str, gap_m: float) -> bool:
+        """Check poses on a straight line down to an object or a free spot.
+
+        The robot must keep `gap_m` from everything except the bench top, which it comes closer to on
+        purpose, and the object `target`. `gap_m` can be at most the clearance of this checker.
+        """
+        if gap_m > self._clearance_m:
+            raise ValueError("the gap must not be larger than the clearance")
+        near_on_purpose = self._model.geom_bodyid == self._model.body(target).id
+        near_on_purpose[self._model.geom("bench_top").id] = True
+        for pose in poses_rad:
+            self._robot_contacts(pose)
+            contact = self._data.contact
+            geoms, distances = contact.geom[: self._data.ncon], contact.dist[: self._data.ncon]
+            relevant = self._is_robot[geoms].any(axis=1) & ~near_on_purpose[geoms].any(axis=1)
+            if (distances[relevant] < gap_m).any():
+                return False
+        return True
 
     def nearest_distance_m(self, arm_positions_rad: np.ndarray) -> float:
         """Gap between the robot and its nearest contact partner; infinite beyond the clearance.

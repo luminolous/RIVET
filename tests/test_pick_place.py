@@ -54,7 +54,7 @@ def test_goal_out_of_reach_fails_before_the_arm_moves(configs, grasps):
     robot, pick_place = setup(configs, "glass_vial")
     ready = robot.arm_positions_rad
     result = pick_place.run("glass_vial", grasps["glass_vial"], [0.75, 0.6, 0.0], 0.0, np.random.default_rng(0))
-    assert not result.success and result.reason == "goal out of reach"
+    assert not result.success and result.reason == "goal out of reach or blocked"
     np.testing.assert_allclose(robot.arm_positions_rad, ready, atol=1e-3)
 
 

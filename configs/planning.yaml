@@ -11,6 +11,8 @@ joint_reach_m:
   forearm_roll: 0.25
   wrist_pitch: 0.25
   wrist_roll: 0.10
+line_gap_m: 0.003             # smallest gap of the open hand to neighbours on the straight line to an object
+max_carry_tilt_rad: 0.35      # 20 deg; how far the hand may lean while it carries something
 max_motion_per_check_m: 0.01  # no point moves further than this between two checks; keep below 2 * clearance_m
 
 step_m: 0.15                  # largest extension of a search tree, measured with joint_reach_m

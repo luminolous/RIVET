@@ -12,7 +12,7 @@ import numpy as np
 from rivet.control import ArmLimits, IkSolver, LineTrajectory, PathTrajectory, plan_line
 from rivet.grasping.hand import HandController, HandState
 from rivet.planning import PathPlanner
-from rivet.sim import Robot
+from rivet.sim import ARM_JOINTS, Robot
 
 
 class Stopped(Exception):
@@ -28,6 +28,10 @@ class Trajectory(Protocol):
 
     def sample(self, time_s: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]: ...
 
+
+_LINE_CHECKS = 9  # poses per straight line that are checked for neighbours
+_LEAN_CHECKS = 21  # poses per direct move that are checked for a leaning hand
+_WRIST_ROLLS_RAD = (0.0, 2.0944, -2.0944)  # further starts of the search for a place pose
 
 HandPose = tuple[np.ndarray, np.ndarray]
 """Position and rotation of `grasp_tcp`."""
@@ -68,6 +72,8 @@ class ArmMover:
         self._config = configs["grasping"]["arm"]
         self._line_config = configs["motion"]["line"]
         self._smoothing_time_s = configs["planning"]["smoothing_time_s"]
+        self._line_gap_m = configs["planning"]["line_gap_m"]
+        self.max_carry_tilt_rad = configs["planning"]["max_carry_tilt_rad"]
         self.free_limits = limits.scaled(configs["planning"]["limit_share"])
         self.carry_limits = limits.scaled(self._config["carry_share"])
         self.on_step = on_step
@@ -112,31 +118,63 @@ class ArmMover:
         self.follow(line)
 
     def choose(
-        self, options: Iterable[tuple[HandPose, HandPose]], lengths_m: Sequence[float]
+        self, name: str, options: Iterable[tuple[HandPose, HandPose]], lengths_m: Sequence[float]
     ) -> tuple[Approach, Approach]:
-        """Choose the pair of pick and place poses that is in reach and moves the joints least.
+        """Choose the pair of pick and place poses for an object that moves the joints least.
 
-        Each approach uses the first of `lengths_m` that works. Call `planner.checker.update_scene`
-        before. Raises `MotionFailed` if no pair is in reach.
+        Both must be in reach, and the hand must fit between the neighbours of the object with the
+        present finger opening. Each approach uses the first of `lengths_m` that works. Call
+        `planner.checker.update_scene` before. Raises `MotionFailed` if there is no such pair.
+
+        Pairs that keep the hand upright on the direct way from pick to place are preferred, because
+        an object can slide out of a leaning hand.
         """
         pick_found = False
         pairs = []
         for (pick_end, pick_rotation), (place_end, place_rotation) in options:
-            pick = self._approach(pick_end, pick_rotation, lengths_m, self.arm_rad)
+            pick = self._approach(name, pick_end, pick_rotation, lengths_m, self.arm_rad)
             if pick is None:
                 continue
             pick_found = True
-            place = self._approach(place_end, place_rotation, lengths_m, pick.hover_arm_rad)
-            if place is not None:
+            for from_arm in self._starts_for_place(pick.hover_arm_rad):
+                place = self._approach(name, place_end, place_rotation, lengths_m, from_arm)
+                if place is None:
+                    break  # solve_goal tries all wrist angles itself, so other starts do not help
+                leans = self._leans(pick.hover_arm_rad, place.hover_arm_rad)
                 moved = np.abs(pick.hover_arm_rad - self.arm_rad).max()
                 carried = np.abs(place.hover_arm_rad - pick.hover_arm_rad).max()
-                pairs.append((moved + carried, pick, place))
+                pairs.append((leans, moved + carried, pick, place))
+                if not leans:
+                    break
         if not pairs:
-            raise MotionFailed("goal out of reach" if pick_found else "start out of reach")
-        return min(pairs, key=lambda pair: pair[0])[1:]
+            raise MotionFailed("goal out of reach or blocked" if pick_found else "start out of reach or blocked")
+        return min(pairs, key=lambda pair: pair[:2])[2:]
+
+    @staticmethod
+    def _starts_for_place(pick_arm_rad: np.ndarray) -> list[np.ndarray]:
+        """Arm poses to search the place pose from. The wrist can flip over from the first one."""
+        starts = [pick_arm_rad]
+        for roll in _WRIST_ROLLS_RAD:
+            start = pick_arm_rad.copy()
+            start[ARM_JOINTS.index("wrist_roll")] = roll
+            starts.append(start)
+        return starts
+
+    def _leans(self, start_rad: np.ndarray, goal_rad: np.ndarray) -> bool:
+        """True if the hand leans too far to carry something on the direct way between two poses."""
+        return any(
+            self.planner.checker.hand_tilt_rad(start_rad + share * (goal_rad - start_rad))
+            > self.max_carry_tilt_rad
+            for share in np.linspace(0.0, 1.0, _LEAN_CHECKS)
+        )
 
     def _approach(
-        self, end: np.ndarray, rotation: np.ndarray, lengths_m: Sequence[float], from_arm: np.ndarray
+        self,
+        name: str,
+        end: np.ndarray,
+        rotation: np.ndarray,
+        lengths_m: Sequence[float],
+        from_arm: np.ndarray,
     ) -> Approach | None:
         for length in lengths_m:
             hover = end + [0.0, 0.0, length]
@@ -145,9 +183,29 @@ class ArmMover:
                 continue
             arm = solution.arm_positions_rad
             line = self.line(arm, hover, end, rotation, self.free_limits)
-            if line is not None:
+            if line is None:
+                continue
+            poses = [line.sample(t)[0] for t in np.linspace(line.duration_s, 0.0, _LINE_CHECKS)]
+            if self.planner.checker.hand_line_is_free(poses, name, self._line_gap_m):
                 return Approach(length, arm, hover, end, rotation, line)
         return None
+
+    def halt(self) -> None:
+        """Stop the arm where its targets are now, for example after a trajectory was interrupted."""
+        self.arm_rad = self.robot.arm_targets_rad
+        self.robot.set_arm_targets(self.arm_rad)
+        for _ in range(round(self._config["settle_time_s"] / self.robot.model.opt.timestep)):
+            self.step()
+
+    def lift(self, lengths_m: Sequence[float]) -> bool:
+        """Raise the hand straight up by the first length that is in reach. The arm must be at rest."""
+        begin, rotation = self.robot.site_pose("grasp_tcp")
+        for length in lengths_m:
+            line = self.line(self.arm_rad, begin, begin + [0.0, 0.0, length], rotation, self.free_limits)
+            if line is not None:
+                self.follow(line)
+                return True
+        return False
 
     def follow(self, trajectory: Trajectory) -> None:
         dt = self.robot.model.opt.timestep
