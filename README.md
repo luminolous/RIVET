@@ -10,6 +10,10 @@ RIVET is a 7-DOF arm with a three-finger hand, designed in Fusion 360 and simula
 
 A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them, guided by the instruction. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
 
+![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
+
+*Tidying ten objects, shown at 8x speed. The classical controller does this with exact object poses from the simulator. The learned policy does not exist yet.*
+
 ## Status
 
 | # | Milestone | Status |
@@ -17,13 +21,13 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M0 | Robot model | Done |
 | M1 | Motion: IK, planning and smooth trajectories | Done |
 | M2 | Grasping with the fingers | Done |
-| M3 | Three tasks with the classical controller | Next |
+| M3 | Three tasks with the classical controller | In progress |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can pick up ten kinds of bench objects and place them somewhere else. The tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects with the classical controller. The final test of these tasks is still to come, and the policy is planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -85,6 +89,16 @@ These are simulation results with one object on the bench. The controller reads 
 
 **Limit:** thin objects lying flat on the bench cannot be picked up, because the fingertips cannot get low enough beside them. Circuit boards therefore stand on 10 mm standoffs.
 
+## Tasks
+
+The controller takes a structured command, not yet an English sentence. It chooses the order of the objects and a free spot for each, and tries an object once more if a grasp fails.
+
+| Fetch the screwdriver | Sort the screws into the left bin |
+|---|---|
+| ![The robot brings the screwdriver to the hand-over zone](docs/images/fetch.gif) | ![The robot puts two screws into the left bin and leaves the other objects alone](docs/images/sort.gif) |
+
+Both clips run at real speed. Each clip on this page shows one random scene, picked for the objects in it.
+
 ## Quick start
 
 Requires Python 3.11 or newer.
@@ -99,6 +113,8 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 
 | Command | What it does |
 |---|---|
+| `python scripts/demo_tasks.py` | Fetches, sorts and tidies in one random scene each, in a window |
+| `python scripts/demo_tasks.py --task tidy --objects all` | Tidies all ten objects, in a window |
 | `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
 | `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
 | `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
@@ -113,8 +129,8 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 |---|---|
 | `models/` | MuJoCo models: robot, objects and bench scenes |
 | `assets/` | Meshes and CAD export |
-| `src/rivet/` | Python package: simulation, control, planning and grasping |
-| `configs/` | Motion, IK, planning, object and grasp settings |
+| `src/rivet/` | Python package: simulation, control, planning, grasping and tasks |
+| `configs/` | Motion, IK, planning, object, grasp and task settings |
 | `scripts/` | Checks, tests and demos |
 | `tests/` | Unit tests |
 | `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
