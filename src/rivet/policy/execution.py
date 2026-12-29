@@ -10,8 +10,11 @@ import numpy as np
 import torch
 
 from rivet.control import HandKinematics
+from rivet.policy.finder_training import build_finder
+from rivet.policy.images import ObjectFinder
 from rivet.policy.model import ActionTransformer
 from rivet.policy.samples import CommandEncoder, join_state
+from rivet.policy.tracker import ObjectTracker, look
 
 
 def load_model(path: Path, device: str = "cpu") -> tuple[ActionTransformer, dict[str, Any], int]:
@@ -22,12 +25,54 @@ def load_model(path: Path, device: str = "cpu") -> tuple[ActionTransformer, dict
     return model, state["config"], state["step"]
 
 
+def load_eyes(path: Path, config: Mapping[str, Any], observation: Mapping[str, Any]) -> Eyes | None:
+    """The object finders that belong to a checkpoint, or None if it uses exact poses.
+
+    `config` is the content of `configs/finder.yaml`, `observation` of `configs/observation.yaml`.
+    """
+    states = torch.load(path, map_location="cpu", weights_only=True).get("finders")
+    if states is None:
+        return None
+    return Eyes({camera: build_finder(state) for camera, state in states.items()}, config, observation)
+
+
+class Eyes:
+    """Follows the named object in the camera images."""
+
+    def __init__(
+        self, finders: Mapping[str, ObjectFinder], config: Mapping[str, Any], observation: Mapping[str, Any]
+    ) -> None:
+        self._finders = finders
+        self._symmetry = config["symmetry"]
+        self._tracker = ObjectTracker(config, observation)
+
+    def start(self, kind: str) -> None:
+        """Forget everything and look for an object of this kind."""
+        self._order = self._symmetry[kind]
+        self._tracker.start(kind)
+
+    def look(self, observation: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
+        """What the model reads about the object. It depends on images, joints and touch only."""
+        images = {camera: observation[camera][None] for camera in self._finders}
+        estimate = self._tracker.update(observation, look(self._finders, images))
+        return {"estimate": estimate.row(), "symmetry": np.float32(self._order)}
+
+
 class Policy:
     """Chooses one action per step. Call `start` at the beginning of every move."""
 
     def __init__(
-        self, model: ActionTransformer, config: Mapping[str, Any], encoder: CommandEncoder, device: str = "cpu"
+        self,
+        model: ActionTransformer,
+        config: Mapping[str, Any],
+        encoder: CommandEncoder,
+        device: str = "cpu",
+        eyes: Eyes | None = None,
     ) -> None:
+        """An image policy needs `eyes`, from `load_eyes`."""
+        if model.uses_exact_poses == (eyes is not None):
+            raise ValueError("a policy works either with exact poses or with eyes")
+        self._eyes = eyes
         self._model = model
         self._encoder = encoder
         self._device = device
@@ -49,6 +94,10 @@ class Policy:
     def start(self, task: str, kind: str | None, place: str | None) -> None:
         """Set the command and forget all earlier predictions."""
         self._command = self._encoder.encode(task, kind, place)
+        if self._eyes is not None:
+            if kind is None:
+                raise NotImplementedError("a command without a kind of object is not supported so far")
+            self._eyes.start(kind)
         self._steps = 0
         self._chunks = []
 
@@ -62,8 +111,9 @@ class Policy:
             raise RuntimeError("call start before act")
         if (object_pose is not None) != self.uses_exact_poses:
             raise ValueError("this model " + ("needs" if self.uses_exact_poses else "must not get") + " object poses")
+        known = self._eyes.look(observation) if self._eyes is not None else {"object_pose": object_pose}
         if self._steps % self._predict_every == 0:
-            self._chunks.append((self._steps, self._predict(observation, object_pose)))
+            self._chunks.append((self._steps, self._predict(observation, known)))
         self._chunks = [entry for entry in self._chunks if self._steps - entry[0] < len(entry[1])]
         newest_first = self._chunks[::-1]
         present = np.stack([chunk[self._steps - begin] for begin, chunk in newest_first])
@@ -73,19 +123,17 @@ class Policy:
         action[2] = max(action[2], self._min_height_m)
         return action
 
-    def _predict(self, observation: Mapping[str, np.ndarray], object_pose: np.ndarray | None) -> np.ndarray:
+    def _predict(self, observation: Mapping[str, np.ndarray], known: Mapping[str, np.ndarray]) -> np.ndarray:
         position, rotation = self._kinematics.pose(observation["arm_positions_rad"])
         values = {
             "state": join_state(observation),
             "hand_position": position,
             "hand_rotation": rotation,
             "command": self._command,
+            **known,
         }
-        if object_pose is not None:
-            values["object_pose"] = object_pose
-        images = {name: torch.as_tensor(observation[name], device=self._device)[None] for name in self._model.cameras}
         batch = {
             name: torch.as_tensor(np.asarray(value, np.float32), device=self._device)[None]
             for name, value in values.items()
-        } | images
+        }
         return self._model.predict(batch)[0].cpu().numpy()

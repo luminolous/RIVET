@@ -44,16 +44,28 @@ def join_state(observation: Mapping[str, np.ndarray]) -> np.ndarray:
 class PolicySamples:
     """The moves of some tasks in one dataset file, ready for `torch.utils.data.DataLoader`."""
 
-    def __init__(self, path: Path, config: Mapping[str, Any], encoder: CommandEncoder) -> None:
-        """`config` is the content of a `configs/policy_*.yaml` file."""
+    def __init__(
+        self,
+        path: Path,
+        config: Mapping[str, Any],
+        encoder: CommandEncoder,
+        estimates: Mapping[str, np.ndarray] | None = None,
+        symmetry: Mapping[str, int] | None = None,
+    ) -> None:
+        """`config` is the content of a `configs/policy_*.yaml` file.
+
+        An image policy needs `estimates`: what `track_moves` found in the images, by episode name.
+        `symmetry` is that part of `configs/finder.yaml`.
+        """
         self._exact_poses = config["exact_poses"]
-        self._cameras = tuple(config.get("cameras", ()))
+        if self._exact_poses == (estimates is not None):
+            raise ValueError("a policy learns either from exact poses or from estimates out of images")
         self._data = DemonstrationDataset(
             path,
             config["action_count"],
             exact_poses=self._exact_poses,
             tasks=config["tasks"],
-            images=bool(self._cameras),
+            cameras=(),
         )
         self.infos = self._data.infos
         kinematics = HandKinematics()
@@ -65,20 +77,21 @@ class PolicySamples:
         self._commands = [
             encoder.encode(info["task"], info["command_kind"], info["command_place"]) for info in self.infos
         ]
+        weighting = config["training"].get("first_steps", {"count": 0, "weight": 1.0})
+        self._first_steps, self._first_weight = weighting["count"], weighting["weight"]
+        if estimates is not None:
+            self._estimates = np.concatenate([estimates[name] for name in self._data.names])
+            self._symmetry = [symmetry[info["kind"]] for info in self.infos]
+            if len(self._estimates) != len(self._data):
+                raise ValueError(f"the estimates do not fit {path}; run scripts/find_objects.py again")
         self._rows = [list(info["objects"]).index(info["object"]) for info in self.infos]
 
     def __len__(self) -> int:
         return len(self._data)
 
     def __getitem__(self, index: int) -> dict[str, np.ndarray]:
-        return self._prepare(index, self._data[index])
-
-    def numbers(self, index: int) -> dict[str, np.ndarray]:
-        """A sample without its images. This is much faster."""
-        return self._prepare(index, self._data.numbers(index))
-
-    def _prepare(self, index: int, sample: dict[str, Any]) -> dict[str, np.ndarray]:
-        episode = sample["episode"]
+        sample = self._data[index]
+        episode, step = self._data.locate(index)
         result = {
             "state": join_state(sample),
             "hand_position": self._positions[index],
@@ -87,9 +100,11 @@ class PolicySamples:
             "command": self._commands[episode],
             "actions": sample["actions"],
             "is_real": sample["is_real"],
-            # A copy, because torch wants arrays it may write to.
-            **{camera: sample[camera].copy() for camera in self._cameras if camera in sample},
+            "weight": np.float32(self._first_weight if step < self._first_steps else 1.0),
         }
         if self._exact_poses:
             result["object_pose"] = sample["object_poses"][self._rows[episode]]
+        else:
+            result["estimate"] = self._estimates[index]
+            result["symmetry"] = np.float32(self._symmetry[episode])
         return result

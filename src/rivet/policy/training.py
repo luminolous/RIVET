@@ -18,8 +18,7 @@ from typing import Any
 import torch
 from torch.utils.data import DataLoader
 
-from rivet.policy.images import vary_images
-from rivet.policy.model import ActionTransformer, disturb
+from rivet.policy.model import ActionTransformer, blur, disturb
 from rivet.policy.samples import PolicySamples
 
 SCALE_SAMPLES = 20000  # used for mean and spread of all values
@@ -66,14 +65,18 @@ class Trainer:
         command_size: int,
         device: str,
         workers: int = 0,
+        finders: Mapping[str, Any] | None = None,
     ) -> None:
-        """A run that already has a checkpoint in `folder` is continued. Its config must be the same."""
+        """A run that already has a checkpoint in `folder` is continued. Its config must be the same.
+
+        `finders` holds the content of the `finder.pt` files by camera. An image policy needs them to
+        run, so they are kept in every checkpoint.
+        """
+        self._finders = finders
         self._folder = folder
         self._config = config
         self._settings = settings = config["training"]
         self._device = torch.device(device)
-        if settings["joint_noise_rad"] and config.get("cameras"):
-            raise ValueError("joint noise does not fit images, which would still show the old pose")
         torch.manual_seed(settings["seed"])
         self._loader = DataLoader(
             training,
@@ -100,7 +103,7 @@ class Trainer:
         if latest.exists():
             self._load(latest)
         else:
-            self.model.set_scale(self._numbers(training, SCALE_SAMPLES))
+            self.model.set_scale(self._some(training, SCALE_SAMPLES))
             self.average.load_state_dict(self.model.state_dict())
             self._describe(training, validation)
         self._training_table = _Table(folder / "training.csv", TRAINING_COLUMNS, self.step)
@@ -116,8 +119,8 @@ class Trainer:
             batch = next(batches)
             if settings["joint_noise_rad"]:
                 batch = disturb(batch, settings["joint_noise_rad"])
-            if settings.get("image_changes"):
-                batch = vary_images(batch, settings["image_changes"])
+            if "estimate_noise" in settings:
+                batch = blur(batch, **settings["estimate_noise"])
             self.model.train()
             with self._mixed_precision():
                 loss = self.model.loss(batch)
@@ -183,10 +186,9 @@ class Trainer:
     def _moved(self, batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
         return {name: values.to(self._device, non_blocking=True) for name, values in batch.items()}
 
-    def _numbers(self, samples: PolicySamples, count: int) -> dict[str, torch.Tensor]:
-        """Random samples without images."""
+    def _some(self, samples: PolicySamples, count: int) -> dict[str, torch.Tensor]:
         chosen = torch.randperm(len(samples))[:count].tolist()
-        return self._moved(torch.utils.data.default_collate([samples.numbers(i) for i in chosen]))
+        return self._moved(torch.utils.data.default_collate([samples[i] for i in chosen]))
 
     @staticmethod
     def _evenly(samples: PolicySamples) -> dict[str, torch.Tensor]:
@@ -224,6 +226,7 @@ class Trainer:
             "step": self.step,
             "config": dict(self._config),
             "command_size": self._command_size,
+            "finders": self._finders,
             "average": self.average.state_dict(),
             "model": self.model.state_dict(),
             "optimizer": self._optimizer.state_dict(),
@@ -233,7 +236,7 @@ class Trainer:
         # Written under another name first, so an interruption never leaves a broken file.
         torch.save(state, checkpoints / "new.pt")
         (checkpoints / "new.pt").replace(checkpoints / "latest.pt")
-        small = {key: state[key] for key in ("step", "config", "command_size", "average")}
+        small = {key: state[key] for key in ("step", "config", "command_size", "finders", "average")}
         torch.save(small, checkpoints / f"step_{self.step:06d}.pt")
 
     def _load(self, path: Path) -> None:

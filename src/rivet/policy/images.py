@@ -1,93 +1,178 @@
-"""Reads camera images: a small network, and random changes that make training harder to memorise."""
+"""Finds objects in camera images: where each kind is, which way it points, and how sure that is.
+
+It learns from recorded images with the recorded object poses as answers. When it runs, it gets
+nothing but an image.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
+import mujoco
+import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional
 
-SHRINK = 16  # image pixels per token, along each side
-_CHANNELS = (32, 64, 128, 256)
+from rivet.sim import ARM_JOINTS, MODELS_DIR
+
+CELL = 4  # image pixels per cell of the answer, along each side
 _GROUPS = 8
 
 
-class _Block(nn.Module):
-    """Two convolutions with a shortcut. Halves the size of the image."""
+@dataclass(frozen=True)
+class CameraView:
+    """One camera at one moment."""
 
-    def __init__(self, before: int, after: int) -> None:
+    position_m: np.ndarray
+    rotation: np.ndarray
+    """Columns are the right, up and backward direction of the image in the world."""
+    focal_px: float
+    size: tuple[int, int]
+    """Width and height of the image in pixels."""
+
+    def project(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Pixels (n x 2, right and down) of points in the world, and whether they are in the image."""
+        right, up, back = ((points_m - self.position_m) @ self.rotation).T
+        depth = np.where(back < -1e-6, -back, np.nan)
+        width, height = self.size
+        pixels = np.stack([width / 2 + self.focal_px * right / depth, height / 2 - self.focal_px * up / depth], -1)
+        inside = (pixels >= 0).all(-1) & (pixels < [width, height]).all(-1)
+        return pixels, inside
+
+    def on_plane(self, pixels: np.ndarray, height_m: float) -> np.ndarray:
+        """Points in the world where the lines of sight through pixels meet a level plane."""
+        width, height = self.size
+        right = (pixels[:, 0] - width / 2) / self.focal_px
+        up = (height / 2 - pixels[:, 1]) / self.focal_px
+        lines = np.stack([right, up, -np.ones(len(pixels))], -1) @ self.rotation.T
+        return self.position_m + lines * ((height_m - self.position_m[2]) / lines[:, 2])[:, None]
+
+
+class Cameras:
+    """Computes the views of the wrist and overhead camera on its own copy of the scene."""
+
+    def __init__(self, config: Mapping[str, Any]) -> None:
+        """`config` is the content of `configs/observation.yaml`."""
+        self._model = mujoco.MjModel.from_xml_path(str(MODELS_DIR / "scenes" / "bench_tasks.xml"))
+        self._data = mujoco.MjData(self._model)
+        self._joints = [self._model.joint(name).qposadr[0] for name in ARM_JOINTS]
+        self._config = config["cameras"]
+
+    def view(self, camera: str, arm_positions_rad: np.ndarray) -> CameraView:
+        """The view of a camera for given arm joint positions."""
+        self._data.qpos[self._joints] = arm_positions_rad
+        mujoco.mj_kinematics(self._model, self._data)
+        mujoco.mj_camlight(self._model, self._data)
+        number = self._model.camera(camera).id
+        entry = self._config[camera]
+        focal = entry["render_size"][1] / 2 / np.tan(np.radians(self._model.cam_fovy[number]) / 2)
+        return CameraView(
+            self._data.cam_xpos[number].copy(),
+            self._data.cam_xmat[number].reshape(3, 3).copy(),
+            focal,
+            tuple(entry["image_size"]),
+        )
+
+
+@dataclass
+class Findings:
+    """Answers for a batch of images. All arrays are batch x kinds (x 2)."""
+
+    pixels: torch.Tensor
+    direction: torch.Tensor
+    """Unit vector at `order` times the angle of the object."""
+    confidence: torch.Tensor
+    """Share of the belief that is close to the answer, 0 to 1. Low if the object is not in the image."""
+
+
+def _layer(before: int, after: int, stride: int = 1) -> nn.Sequential:
+    convolution = nn.Conv2d(before, after, 3, stride=stride, padding=1, bias=False)
+    return nn.Sequential(convolution, nn.GroupNorm(_GROUPS, after), nn.GELU())
+
+
+class ObjectFinder(nn.Module):
+    """A small network for one camera. For every kind and cell it gives a score, an offset and a direction."""
+
+    def __init__(self, kinds: Sequence[str], channels: Sequence[int]) -> None:
+        """`channels` holds the layer widths at 1/2, 1/4, 1/8 and 1/16 of the image size."""
         super().__init__()
-        self.path = nn.Sequential(
-            nn.Conv2d(before, after, 3, stride=2, padding=1, bias=False),
-            nn.GroupNorm(_GROUPS, after),
-            nn.GELU(),
-            nn.Conv2d(after, after, 3, padding=1, bias=False),
-            nn.GroupNorm(_GROUPS, after),
+        self.kinds = tuple(kinds)
+        a, b, c, d = channels
+        self.fine = nn.Sequential(_layer(3, a, 2), _layer(a, b, 2), _layer(b, b))
+        self.middle = nn.Sequential(_layer(b, c, 2), _layer(c, c))
+        self.coarse = nn.Sequential(_layer(c, d, 2), _layer(d, d), _layer(d, d))
+        self.join_middle = _layer(c + d, c)
+        self.join_fine = nn.Sequential(_layer(b + c, c), nn.Conv2d(c, 5 * len(self.kinds), 1))
+        self.absent = nn.Linear(d, len(self.kinds))
+
+    def forward(self, images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Log-belief (batch x kinds x cells + 1; the last entry means not in the image), offsets in cells
+        and directions (both batch x kinds x 2 x rows x columns). Images are batch x height x width x 3."""
+        fine = self.fine(images.permute(0, 3, 1, 2).float() / 127.5 - 1)
+        middle = self.middle(fine)
+        coarse = self.coarse(middle)
+        middle = self.join_middle(torch.cat([middle, functional.interpolate(coarse, scale_factor=2)], 1))
+        answer = self.join_fine(torch.cat([fine, functional.interpolate(middle, scale_factor=2)], 1))
+        answer = answer.unflatten(1, (len(self.kinds), 5)).float()
+        scores = torch.cat([answer[:, :, 0].flatten(2), self.absent(coarse.mean((2, 3))).float()[..., None]], -1)
+        return scores.log_softmax(-1), answer[:, :, 1:3], answer[:, :, 3:5]
+
+    @torch.no_grad()
+    def find(self, images: torch.Tensor) -> Findings:
+        """The most likely place of every kind. Of several copies, it is the one that is clearest."""
+        belief, offset, direction = self(images)
+        rows, columns = offset.shape[-2:]
+        share = belief[..., :-1].exp().unflatten(-1, (rows, columns))
+        best = share.flatten(2).argmax(-1)
+        down = torch.arange(rows, device=images.device)[None, None, :, None]
+        right = torch.arange(columns, device=images.device)[None, None, None, :]
+        near_row = (down - (best // columns)[..., None, None]).abs() <= 1
+        near_column = (right - (best % columns)[..., None, None]).abs() <= 1
+        share = share * (near_row & near_column)
+        confidence = share.sum((2, 3))
+        weight = (share / confidence[..., None, None].clamp_min(1e-9))[:, :, None]
+        centre = torch.stack(torch.broadcast_tensors(right, down), 2).float() + 0.5
+        pixels = ((centre + offset) * weight).sum((3, 4)) * CELL
+        return Findings(pixels, functional.normalize((direction * weight).sum((3, 4)), dim=-1), confidence)
+
+    def loss(self, images: torch.Tensor, answers: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        """Three errors: place (cross entropy), offset (cells) and direction (difference of unit vectors).
+
+        `answers` holds, for up to n objects per image, `kind` (-1 for unused rows), `pixel` and
+        `direction` (zero for kinds without a visible direction). Only objects inside the image are listed.
+        """
+        belief, offset, direction = self(images)
+        rows, columns = offset.shape[-2:]
+        batch, kinds = belief.shape[:2]
+        used = answers["kind"] >= 0
+        which, _ = used.nonzero(as_tuple=True)
+        kind, spot = answers["kind"][used], answers["pixel"][used] / CELL
+        toward = answers["direction"][used]
+        down = torch.arange(rows, device=images.device) + 0.5
+        right = torch.arange(columns, device=images.device) + 0.5
+        away_x = spot[:, 0, None] - right  # objects x columns
+        away_y = spot[:, 1, None] - down
+        bump = torch.exp(-(away_y**2)[:, :, None]) * torch.exp(-(away_x**2)[:, None, :])
+        bump = bump / bump.sum((1, 2), keepdim=True).clamp_min(1e-9)
+        target = belief.new_zeros(batch * kinds, rows * columns + 1)
+        target.index_add_(0, which * kinds + kind, functional.pad(bump.flatten(1), (0, 1)))
+        total = target.sum(-1, keepdim=True)
+        target[:, -1:] = (total == 0).float()
+        target = target / target.sum(-1, keepdim=True)
+        place = -(target * belief.flatten(0, 1)).sum(-1).mean()
+
+        distance = torch.stack(
+            [away_x[:, None, :].expand(-1, rows, -1), away_y[:, :, None].expand(-1, -1, columns)], 1
         )
-        self.shortcut = nn.Conv2d(before, after, 1, stride=2, bias=False)
-
-    def forward(self, image: torch.Tensor) -> torch.Tensor:
-        return functional.gelu(self.path(image) + self.shortcut(image))
-
-
-class ImageEncoder(nn.Module):
-    """Turns the images of all cameras into tokens. The cameras share one network.
-
-    Each token stands for a square of the image. A learned vector tells which camera and square it is.
-    """
-
-    def __init__(self, cameras: Mapping[str, tuple[int, int]], width: int) -> None:
-        """`cameras` gives the image size of every camera as [width, height] in pixels."""
-        super().__init__()
-        self.cameras = {name: tuple(size) for name, size in cameras.items()}
-        for name, size in self.cameras.items():
-            if any(side % SHRINK for side in size):
-                raise ValueError(f"the image size of {name} must be a multiple of {SHRINK}")
-        first = nn.Sequential(
-            nn.Conv2d(3, _CHANNELS[0], 5, stride=2, padding=2, bias=False),
-            nn.GroupNorm(_GROUPS, _CHANNELS[0]),
-            nn.GELU(),
-        )
-        blocks = [_Block(before, after) for before, after in zip(_CHANNELS, _CHANNELS[1:])]
-        self.network = nn.Sequential(first, *blocks, nn.Conv2d(_CHANNELS[-1], width, 1))
-        self.squares = nn.ParameterDict(
-            {
-                name: nn.Parameter(0.02 * torch.randn(w // SHRINK * (h // SHRINK), width))
-                for name, (w, h) in self.cameras.items()
-            }
-        )
-
-    def forward(self, batch: Mapping[str, torch.Tensor]) -> torch.Tensor:
-        """Tokens of all cameras as batch x tokens x width. Images are batch x height x width x 3, 0 to 255."""
-        tokens = []
-        for name, (width, height) in self.cameras.items():
-            if batch[name].shape[1:] != (height, width, 3):
-                raise ValueError(f"{name} must be {height} x {width} x 3, not {tuple(batch[name].shape[1:])}")
-            image = batch[name].permute(0, 3, 1, 2).float() / 127.5 - 1
-            tokens.append(self.network(image).flatten(2).transpose(1, 2) + self.squares[name])
-        return torch.cat(tokens, dim=1)
-
-
-def vary_images(batch: Mapping[str, torch.Tensor], config: Mapping[str, Any]) -> dict[str, torch.Tensor]:
-    """Shift every image a little and change its brightness and contrast.
-
-    `config` holds `shift_pixels` for every camera, `brightness` and `contrast` as largest shares.
-    """
-    result = dict(batch)
-    for name, largest in config["shift_pixels"].items():
-        images = batch[name]
-        count, height, width = images.shape[:3]
-        device = images.device
-        down, right = torch.randint(-largest, largest + 1, (2, count, 1), device=device)
-        rows = (torch.arange(height, device=device) + down).clamp(0, height - 1)
-        columns = (torch.arange(width, device=device) + right).clamp(0, width - 1)
-        which = torch.arange(count, device=device)[:, None, None]
-        images = images[which, rows[:, :, None], columns[:, None, :]].float()
-        spread = torch.rand(2, count, 1, 1, 1, device=device) * 2 - 1
-        middle = images.mean(dim=(1, 2, 3), keepdim=True)
-        contrast, brightness = 1 + config["contrast"] * spread[0], 1 + config["brightness"] * spread[1]
-        images = (images - middle) * contrast + middle * brightness
-        result[name] = images.clamp(0, 255)
-    return result
+        off = (offset[which, kind] - distance).abs().sum(1)
+        turned = (direction[which, kind] - toward[..., None, None]).abs().sum(1)
+        count = max(1, len(kind))
+        visible = (toward.abs().sum(-1) > 0).float()
+        return {
+            "place": place,
+            "offset": (off * bump).sum() / count,
+            "direction": ((turned * bump).sum((1, 2)) * visible).sum() / visible.sum().clamp_min(1),
+        }

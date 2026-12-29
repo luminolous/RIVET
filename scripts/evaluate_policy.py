@@ -27,7 +27,7 @@ import torch
 from check_tasks import load_config
 from rivet.envs import CONFIG_NAMES, BenchEnv
 from rivet.policy.evaluation import evaluation_seeds, run_scene
-from rivet.policy.execution import Policy, load_model
+from rivet.policy.execution import Policy, load_eyes, load_model
 from rivet.policy.samples import CommandEncoder
 from rivet.tasks import load_layout
 from train_policy import RUNS
@@ -47,7 +47,9 @@ def run(job):
         configs = {name: load_config(name) for name in CONFIG_NAMES}
         if config["exact_poses"]:
             configs["observation"] = {"cameras": {}}
-        _ready = BenchEnv(configs), Policy(model, config, CommandEncoder(load_layout(configs["tasks"])))
+        encoder = CommandEncoder(load_layout(configs["tasks"]))
+        eyes = load_eyes(path, load_config("finder"), configs["observation"])
+        _ready = BenchEnv(configs), Policy(model, config, encoder, eyes=eyes)
     return run_scene(*_ready, seed, task)
 
 

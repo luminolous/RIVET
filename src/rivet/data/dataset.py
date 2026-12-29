@@ -24,12 +24,13 @@ class DemonstrationDataset:
         action_count: int,
         exact_poses: bool = False,
         tasks: Collection[str] | None = None,
-        images: bool = True,
+        cameras: Collection[str] | None = None,
     ) -> None:
-        """Every sample holds `action_count` actions. `tasks` keeps only the moves of these tasks.
+        """Every sample holds `action_count` actions. `tasks` keeps only the moves of these tasks, and
+        `cameras` only the images of these cameras; without them, everything is kept.
 
-        `exact_poses` adds the exact object poses, for checks and for policies without images. An
-        image policy must never be trained or run with them.
+        `exact_poses` adds the exact object poses, for checks, as answers to learn from, and for
+        policies without images. An image policy must never get them as input.
         """
         if action_count < 1:
             raise ValueError("action_count must be at least 1")
@@ -48,7 +49,8 @@ class DemonstrationDataset:
             # These parts are small, so they stay in memory. Only the images are read from the disk.
             self._actions = [g["actions"][()] for g in groups]
             self._states = [{key: values[()] for key, values in g["state"].items()} for g in groups]
-            cameras = list(groups[0]["images"]) if images and groups else []
+            if cameras is None:
+                cameras = list(groups[0]["images"]) if groups else []
             self._starts = [{c: g[f"images/{c}/starts"][()] for c in cameras} for g in groups]
             self._poses = [g["exact/objects"][()] for g in groups] if exact_poses else None
         self._ends = np.cumsum([len(actions) for actions in self._actions])
@@ -62,6 +64,10 @@ class DemonstrationDataset:
     def all_states(self, name: str) -> np.ndarray:
         """One part of the robot state for all samples, in their order."""
         return np.concatenate([states[name] for states in self._states])
+
+    def length(self, episode: int) -> int:
+        """Number of steps in an episode."""
+        return len(self._actions[episode])
 
     def locate(self, index: int) -> tuple[int, int]:
         """Number of the episode and the step in it that belong to a sample."""

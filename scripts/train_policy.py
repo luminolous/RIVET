@@ -12,12 +12,11 @@ import time
 import torch
 
 from check_tasks import load_config
-from record_dataset import REPOSITORY
+from record_dataset import REPOSITORY, RUNS
+from find_objects import load_estimates
 from rivet.policy.samples import CommandEncoder, PolicySamples
 from rivet.policy.training import Trainer
 from rivet.tasks import load_layout
-
-RUNS = REPOSITORY / "outputs" / "runs"
 
 
 def main():
@@ -33,9 +32,14 @@ def main():
     encoder = CommandEncoder(load_layout(load_config("tasks")))
 
     started = time.monotonic()
-    training = PolicySamples(data / "train.h5", config, encoder)
-    validation = PolicySamples(data / "validation.h5", config, encoder)
-    trainer = Trainer(folder, config, training, validation, encoder.size, args.device, args.workers)
+    finders, extra = None, {"train": {}, "validation": {}}
+    if not config["exact_poses"]:
+        finders = {c: torch.load(RUNS / run / "finder.pt", weights_only=True) for c, run in config["finders"].items()}
+        symmetry = load_config("finder")["symmetry"]
+        extra = {split: {"estimates": load_estimates(split, finders), "symmetry": symmetry} for split in extra}
+    training = PolicySamples(data / "train.h5", config, encoder, **extra["train"])
+    validation = PolicySamples(data / "validation.h5", config, encoder, **extra["validation"])
+    trainer = Trainer(folder, config, training, validation, encoder.size, args.device, args.workers, finders)
     count = sum(p.numel() for p in trainer.model.parameters())
     print(f"{len(training)} training and {len(validation)} validation samples, {count / 1e6:.1f} M parameters")
     print(f"{folder} on {args.device}, from step {trainer.step}", flush=True)

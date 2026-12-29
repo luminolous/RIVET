@@ -19,6 +19,7 @@ from check_tasks import load_config
 from rivet.data import DATA_CONFIG_NAMES, Collector, EpisodeWriter, read_commands, split_seeds
 
 REPOSITORY = Path(__file__).resolve().parents[1]
+RUNS = REPOSITORY / "outputs" / "runs"  # training runs
 CONFIGS = {name: load_config(name) for name in (*DATA_CONFIG_NAMES, "dataset")}
 
 _collector = None

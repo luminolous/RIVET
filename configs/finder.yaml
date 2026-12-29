@@ -1,0 +1,45 @@
+# Networks that find objects in the camera images, one per camera. They learn with recorded object
+# poses as answers and run on images alone. All values are first estimates.
+
+# How often an object looks the same in one full turn. 1: every direction looks different. 2: half a
+# turn changes nothing. 0: no direction is learned, because the object is round or, like the nut and
+# the cable, is grasped the same way from every side.
+symmetry:
+  screwdriver: 1
+  pliers: 1
+  hex_key: 1
+  screw: 1
+  pcb: 1
+  enclosure: 2
+  drinking_glass: 0
+  glass_vial: 0
+  cable: 0
+  nut: 0
+
+channels: [24, 48, 96, 128]   # layer widths at 1/2, 1/4, 1/8 and 1/16 of the image size
+
+training:
+  seed: 0
+  steps: 6000
+  batch_size: 32
+  learning_rate: 2.0e-3       # after the warm-up; falls to zero along a cosine
+  warmup_steps: 100
+  weight_decay: 1.0e-4
+  average_decay: 0.998
+  offset_weight: 0.5
+  direction_weight: 0.5
+  early_share: 0.25           # part of a batch from the first early_steps of a move, when little is hidden
+  early_steps: 10
+  # Largest random shift. The answers shift with the image.
+  shift_pixels: {wrist_cam: 8, overhead_cam: 4}
+  brightness: 0.2
+  contrast: 0.2
+  log_every: 50
+  validate_every: 500
+
+# How the answers of both cameras are combined over time.
+tracker:
+  holding_n: 0.2              # all three fingers press harder than this; as in configs/grasping.yaml
+  # memory: weight that older images keep per step. min_weight: below it, the camera does not count.
+  wrist_cam: {min_confidence: 0.5, memory: 0.5, min_weight: 0.01}
+  overhead_cam: {min_confidence: 0.2, memory: 0.95, min_weight: 0.01}
