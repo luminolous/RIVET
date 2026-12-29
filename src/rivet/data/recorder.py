@@ -27,6 +27,7 @@ _AHEAD_PERIODS = 1.5
 class Demonstration:
     """One attempt to move one object, at the policy rate."""
 
+    name: str
     kind: str
     place: str
     placed: bool
@@ -118,6 +119,7 @@ class Recorder:
             rows = np.flatnonzero(numbers == number)
             demonstrations.append(
                 Demonstration(
+                    name=move.name,
                     kind=scene.kinds[move.name],
                     place=move.place,
                     placed=move.reason == "placed",

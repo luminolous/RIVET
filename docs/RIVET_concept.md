@@ -478,13 +478,13 @@ The controller may read exact object poses from the simulator. It is an expert f
 
 | Item | Default |
 |---|---|
-| Images | Wrist and overhead cameras, 128–224 px |
+| Images | Wrist camera 128 × 128 px, overhead camera 192 × 128 px |
 | Robot state | Joint positions and speeds, finger touch, wrist force and torque |
 | Instruction | One sentence vector |
 | Output | A short sequence of future actions |
 | Arm action | Target TCP pose |
 | Hand action | Six finger-joint targets |
-| Policy rate | 10–20 Hz |
+| Policy rate | 10 Hz |
 
 ### 13.2 Model
 
@@ -502,7 +502,7 @@ The controller may read exact object poses from the simulator. It is an expert f
 
 ### 13.4 Smooth motion
 
-The policy runs at 10–20 Hz, but the motors are commanded at 500 Hz. Raw policy output would look jerky, so four measures apply:
+The policy runs at 10 Hz, but the motors are commanded at 500 Hz. Raw policy output would look jerky, so four measures apply:
 
 - **Action chunks:** the policy predicts several steps ahead, so motion does not stop while it thinks.
 - **Blending:** overlapping chunks are averaged.
@@ -565,8 +565,8 @@ RIVET-github/
 │   ├── planning/           collision-free motion
 │   ├── grasping/           finger control, grasp poses, pick and place
 │   ├── tasks/              fetch, sort, tidy
-│   ├── envs/               gymnasium environments (M4)
-│   ├── data/               demonstration recording and loading (M4)
+│   ├── envs/               gymnasium environment, observations, actions
+│   ├── data/               demonstration recording and loading
 │   ├── policy/             model, training, inference (M5)
 │   ├── language/           instruction templates and encoder (M6)
 │   └── evaluation/         (M7)

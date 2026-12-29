@@ -1,0 +1,21 @@
+# Demonstrations for training. Recorded by scripts/record_dataset.py.
+
+folder: outputs/dataset       # relative to the repository; not in git
+jpeg_quality: 95              # colours are kept at full resolution, because small objects are few pixels wide
+
+# Every command has its own seed: first_seed, first_seed + 1, ... The ranges must never overlap.
+# Scenes with test seeds are only for the final tests of a policy.
+splits:
+  train: {first_seed: 1000000, max_commands: 100000}
+  validation: {first_seed: 2000000, max_commands: 100000}
+  test: {first_seed: 3000000, max_commands: 100000}
+
+# Commands take turns in this order. Tidy moves four objects on average, the others one or two, so
+# this gives about the same number of moves for each task.
+cycle:
+  - {task: fetch, mode: some}
+  - {task: sort, mode: some}
+  - {task: tidy, mode: some}
+  - {task: fetch, mode: some}
+  - {task: sort, mode: some}
+  - {task: fetch, mode: all}

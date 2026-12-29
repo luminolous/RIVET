@@ -6,8 +6,8 @@
 | M1 | Motion: IK, planning and smooth trajectories | Done (2026-12-29) |
 | M2 | Grasping with the fingers | Done (2026-12-29) |
 | M3 | Three tasks with the classical controller | Done (2026-12-29) |
-| M4 | Environment and demonstration data | Next |
-| M5 | Learned policy from images | |
+| M4 | Environment and demonstration data | Done (2026-12-29) |
+| M5 | Learned policy from images | Next |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 | M8 | Extensions (optional) | |
@@ -64,6 +64,8 @@ Result: `scripts/test_tasks.py` solved 50 of 50 random scenes each for fetch, so
 - Compressed dataset with separate training, validation and test seeds.
 
 Done when a recorded demonstration replays correctly and the dataset loads fast enough for training.
+
+Result: `scripts/test_replay.py` replayed 50 of 50 recorded commands from their actions alone. The dataset holds 1011 training, 95 validation and 92 test moves from separate seeds; 1 of 720 commands was discarded. Eight reader processes deliver about 4700 samples per second, so one pass over the training data takes about 20 seconds of reading.
 
 ### M5 — Learned policy
 

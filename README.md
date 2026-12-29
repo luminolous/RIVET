@@ -22,8 +22,8 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M1 | Motion: IK, planning and smooth trajectories | Done |
 | M2 | Grasping with the fingers | Done |
 | M3 | Three tasks with the classical controller | Done |
-| M4 | Environment and demonstration data | Next |
-| M5 | Learned policy from images | |
+| M4 | Environment and demonstration data | Done |
+| M5 | Learned policy from images | Next |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 
@@ -112,6 +112,20 @@ A scene counts only if every named object ends in its place, no other object mov
 
 This run had no failures, but the controller is not perfect: earlier runs with ten objects solved 99 of 100 scenes twice. In both failed scenes, it found no collision-free way to carry the pliers.
 
+## Demonstration data
+
+The policy will see the bench through `BenchEnv`, a `gymnasium` environment. It gets a wrist image (128 × 128 px), an overhead image (192 × 128 px) and robot state, and returns a hand pose and finger targets ten times per second. Exact object poses are not part of what it sees.
+
+`scripts/record_dataset.py` lets the classical controller solve a scene, replays its actions through the environment without feedback, and keeps what the cameras and sensors showed during the replay. Only commands whose replay succeeds are stored.
+
+| Part | Commands kept | Single-object moves | Size |
+|---|---|---|---|
+| Training | 599 of 600 | 1011 | 1.7 GB |
+| Validation | 60 of 60 | 95 | 0.2 GB |
+| Test | 60 of 60 | 92 | 0.2 GB |
+
+The discarded command was one the controller could not solve. The three parts use separate seeds. The dataset is not in the repository; recording it again takes about 35 minutes on 10 processes.
+
 ## Quick start
 
 Requires Python 3.11 or newer.
@@ -129,6 +143,9 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 | `python scripts/demo_tasks.py` | Fetches, sorts and tidies in one random scene each, in a window |
 | `python scripts/demo_tasks.py --task tidy --objects all` | Tidies all ten objects, in a window |
 | `python scripts/test_tasks.py` | Runs the task test above, without a window (about 6 minutes on 13 processes) |
+| `python scripts/test_replay.py` | Records 50 commands and replays their actions |
+| `python scripts/record_dataset.py --split train --count 600` | Records the training data; can be stopped and continued |
+| `python scripts/check_dataset.py` | Checks the dataset and measures how fast it can be read |
 | `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
 | `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
 | `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
@@ -143,8 +160,8 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 |---|---|
 | `models/` | MuJoCo models: robot, objects and bench scenes |
 | `assets/` | Meshes and CAD export |
-| `src/rivet/` | Python package: simulation, control, planning, grasping and tasks |
-| `configs/` | Motion, IK, planning, object, grasp and task settings |
+| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment and data |
+| `configs/` | Motion, IK, planning, object, grasp, task, environment and dataset settings |
 | `scripts/` | Checks, tests and demos |
 | `tests/` | Unit tests |
 | `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
