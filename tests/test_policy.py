@@ -13,10 +13,12 @@ import yaml
 
 from rivet.control import HandKinematics
 from rivet.data import Episode, EpisodeWriter
+from rivet.data.episodes import encode_image
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, encode_action
 from rivet.policy.evaluation import evaluation_seeds, find_cause, run_scene
 from rivet.policy.execution import Policy, load_model
 from rivet.policy.geometry import quaternion_to_matrix, rotation_from_vector, to_hand_frame, to_world_frame
+from rivet.policy.images import ImageEncoder, vary_images
 from rivet.policy.model import ActionTransformer, disturb
 from rivet.policy.samples import CommandEncoder, PolicySamples
 from rivet.policy.training import Trainer
@@ -37,10 +39,14 @@ CONFIG["model"].update(width=32, heads=2, encoder_layers=1, decoder_layers=1, dr
 CONFIG["training"].update(
     steps=20, batch_size=16, warmup_steps=2, log_every=5, validate_every=10, save_every=10, learning_rate=3e-3
 )
+IMAGE_CONFIG = load("policy_fetch")
+IMAGE_CONFIG["model"].update(width=32, heads=2, encoder_layers=1, decoder_layers=1)
+IMAGE_CONFIG["training"].update(CONFIG["training"] | {"steps": 4, "joint_noise_rad": 0.0, "save_every": 4})
+IMAGE_CONFIG["training"].update(log_every=2, validate_every=4, batch_size=8)
 READY = np.array([0.0, 0.6, 0.0, 1.5, 0.0, 1.04, 0.0])
 
 
-def made_up_episode(seed, task="fetch", length=24):
+def made_up_episode(seed, task="fetch", length=24, images={}):
     """The hand moves straight to an object. Only the shapes and the relation to it are realistic."""
     rng = np.random.default_rng(seed)
     arms = READY + np.linspace(0, 1, length)[:, None] * rng.uniform(-0.2, 0.2, 7)
@@ -56,7 +62,7 @@ def made_up_episode(seed, task="fetch", length=24):
         },  # fmt: skip
         actions=np.stack([encode_action(*KINEMATICS.pose(arm), np.zeros(6)) for arm in [*arms[1:], arms[-1]]]),
         state=state,
-        images={},
+        images=images,
         object_poses=poses,
     )
 
@@ -126,7 +132,8 @@ def test_disturbance_moves_hand_and_held_object_together_but_not_the_target(batc
         position, rotation = KINEMATICS.pose(moved["state"][i, :7])
         np.testing.assert_allclose(moved["hand_position"][i], position, atol=1e-3)
         np.testing.assert_allclose(moved["hand_rotation"][i], rotation, atol=2e-3)
-    seen, before = ActionTransformer.values(moved)["object"][:, 3:], ActionTransformer.values(batch)["object"][:, 3:]
+    model = ActionTransformer(CONFIG, ENCODER.size)
+    seen, before = model.values(moved)["object"][:, 3:], model.values(batch)["object"][:, 3:]
     torch.testing.assert_close(seen[::2], before[::2], atol=1e-3, rtol=0)
     assert torch.equal(moved["object_pose"][1::2], batch["object_pose"][1::2])
 
@@ -171,7 +178,7 @@ def test_training_logs_saves_and_continues(samples, tmp_path):
 class FixedModel:
     """Answers with chunks whose values tell when they were made."""
 
-    action_count, uses_exact_poses = 3, False
+    action_count, uses_exact_poses, cameras = 3, False, ()
 
     def __init__(self):
         self.calls = 0
@@ -251,3 +258,90 @@ def test_evaluation_scenes_are_not_in_the_dataset():
     seeds = evaluation_seeds(dataset, CONFIG, "validation", 50)
     first = dataset["splits"]["validation"]["first_seed"]
     assert seeds[0] >= first + 10000 and seeds[-1] < first + dataset["splits"]["validation"]["max_commands"]
+
+
+@pytest.fixture(scope="module")
+def image_samples(tmp_path_factory):
+    path = tmp_path_factory.mktemp("images") / "train.h5"
+    rng = np.random.default_rng(0)
+    sizes = IMAGE_CONFIG["cameras"].items()
+    images = {
+        name: [encode_image(rng.integers(0, 255, (h, w, 3), np.uint8), quality=90) for _ in range(24)]
+        for name, (w, h) in sizes
+    }
+    with EpisodeWriter(path, {}) as writer:
+        writer.add(1, {"problem": ""}, [made_up_episode(1, images=images)])
+    return PolicySamples(path, IMAGE_CONFIG, ENCODER)
+
+
+def test_the_cameras_of_the_config_match_the_environment():
+    cameras = load("observation")["cameras"]
+    assert load("policy_fetch")["cameras"] == {name: view["image_size"] for name, view in cameras.items()}
+
+
+def test_an_image_policy_never_gets_exact_poses(image_samples):
+    sample = image_samples[0]
+    assert set(sample) - set(image_samples.numbers(0)) == set(IMAGE_CONFIG["cameras"])
+    assert not any("pose" in name for name in sample)
+    model = ActionTransformer(IMAGE_CONFIG, ENCODER.size)
+    assert not any("object" in name for name in model.state_dict())
+    # Even a pose that slips into the batch changes nothing.
+    batch = torch.utils.data.default_collate([sample])
+    model.eval()
+    torch.testing.assert_close(model(batch), model({**batch, "object_pose": torch.ones(1, 7)}), rtol=0, atol=0)
+    with pytest.raises(ValueError, match="must not get exact"):
+        ActionTransformer({**IMAGE_CONFIG, "exact_poses": True}, ENCODER.size)
+    policy = Policy(model, IMAGE_CONFIG, ENCODER)
+    policy.start("fetch", "nut", "hand_over_zone")
+    with pytest.raises(ValueError, match="must not get"):
+        policy.act({}, np.zeros(7))
+
+
+def test_the_policy_answers_to_both_images_and_to_the_command(image_samples):
+    torch.manual_seed(0)
+    model = ActionTransformer(IMAGE_CONFIG, ENCODER.size).eval()
+    batch = torch.utils.data.default_collate([image_samples[0]])
+    answer = model(batch)
+    for name in IMAGE_CONFIG["cameras"]:
+        assert not torch.allclose(answer, model({**batch, name: 255 - batch[name]}))
+    assert not torch.allclose(answer, model({**batch, "command": 1 - batch["command"]}))
+
+
+def test_image_encoder_checks_sizes():
+    encoder = ImageEncoder({"wrist_cam": (32, 16)}, 8)
+    assert encoder({"wrist_cam": torch.zeros(2, 16, 32, 3, dtype=torch.uint8)}).shape == (2, 2, 8)
+    with pytest.raises(ValueError, match="16 x 32"):
+        encoder({"wrist_cam": torch.zeros(2, 32, 16, 3)})
+    with pytest.raises(ValueError, match="multiple"):
+        ImageEncoder({"wrist_cam": (30, 16)}, 8)
+
+
+def test_image_changes_shift_whole_images_and_stay_in_range():
+    torch.manual_seed(0)
+    ramp = (torch.arange(16)[:, None] * 10 + torch.arange(16)).expand(6, 16, 16)
+    image = ramp[..., None].expand(6, 16, 16, 3).to(torch.uint8)
+    config = {"shift_pixels": {"cam": 2}, "brightness": 0.0, "contrast": 0.0}
+    moved = vary_images({"cam": image, "other": image}, config)
+    assert moved["other"] is image
+    # Inside the borders, a shift changes the ramp by the same amount everywhere.
+    change = (moved["cam"] - image.float())[:, 2:-2, 2:-2]
+    torch.testing.assert_close(change, change[:, :1, :1, :1].expand_as(change), atol=1e-3, rtol=0)
+    assert len(change[:, 0, 0, 0].round().unique()) > 1 and change.abs().max() <= 22.01
+    bright = vary_images({"cam": image}, {**config, "brightness": 0.9, "contrast": 0.9})["cam"]
+    assert bright.min() >= 0 and bright.max() <= 255
+
+
+def test_training_with_images_runs_and_the_result_solves_steps(image_samples, tmp_path):
+    trainer = Trainer(tmp_path, IMAGE_CONFIG, image_samples, image_samples, ENCODER.size, "cpu")
+    trainer.run()
+    model, config, _ = load_model(tmp_path / "checkpoints" / "step_000004.pt")
+    configs = {name: load(name) for name in CONFIG_NAMES}
+    configs["tasks"]["run"]["time_limit_s"] = 1.0
+    env = BenchEnv(configs)
+    try:
+        assert run_scene(env, Policy(model, config, ENCODER), 1, "fetch")["row"]["steps"] >= 1
+    finally:
+        env.close()
+    noisy = {**IMAGE_CONFIG, "training": {**IMAGE_CONFIG["training"], "joint_noise_rad": 0.01}}
+    with pytest.raises(ValueError, match="joint noise"):
+        Trainer(tmp_path / "other", noisy, image_samples, image_samples, ENCODER.size, "cpu")

@@ -77,7 +77,8 @@ def main():
     started = time.monotonic()
     changes = {"predict_every": args.predict_every, "older_weight": args.older_weight}
     execution = config["execution"] | {key: value for key, value in changes.items() if value is not None}
-    jobs = [(path, seed, task, execution) for task in config["tasks"] for seed in seeds]
+    tasks = config["evaluation"].get("tasks", config["tasks"])
+    jobs = [(path, seed, task, execution) for task in tasks for seed in seeds]
     with ProcessPoolExecutor(args.jobs) as pool:
         results = list(pool.map(run, jobs))
     rows = [result["row"] for result in results]

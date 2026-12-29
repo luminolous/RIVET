@@ -47,12 +47,13 @@ class PolicySamples:
     def __init__(self, path: Path, config: Mapping[str, Any], encoder: CommandEncoder) -> None:
         """`config` is the content of a `configs/policy_*.yaml` file."""
         self._exact_poses = config["exact_poses"]
+        self._cameras = tuple(config.get("cameras", ()))
         self._data = DemonstrationDataset(
             path,
             config["action_count"],
             exact_poses=self._exact_poses,
             tasks=config["tasks"],
-            images=not self._exact_poses,
+            images=bool(self._cameras),
         )
         self.infos = self._data.infos
         kinematics = HandKinematics()
@@ -70,7 +71,13 @@ class PolicySamples:
         return len(self._data)
 
     def __getitem__(self, index: int) -> dict[str, np.ndarray]:
-        sample = self._data[index]
+        return self._prepare(index, self._data[index])
+
+    def numbers(self, index: int) -> dict[str, np.ndarray]:
+        """A sample without its images. This is much faster."""
+        return self._prepare(index, self._data.numbers(index))
+
+    def _prepare(self, index: int, sample: dict[str, Any]) -> dict[str, np.ndarray]:
         episode = sample["episode"]
         result = {
             "state": join_state(sample),
@@ -80,6 +87,8 @@ class PolicySamples:
             "command": self._commands[episode],
             "actions": sample["actions"],
             "is_real": sample["is_real"],
+            # A copy, because torch wants arrays it may write to.
+            **{camera: sample[camera].copy() for camera in self._cameras if camera in sample},
         }
         if self._exact_poses:
             result["object_pose"] = sample["object_poses"][self._rows[episode]]

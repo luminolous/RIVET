@@ -75,15 +75,21 @@ class DemonstrationDataset:
 
         Near the end of an episode the last action is repeated; `is_real` is False for the copies.
         """
+        sample = self.numbers(index)
         episode, step = self.locate(index)
-        actions = self._actions[episode]
-        rows = step + np.arange(self._action_count)
-        sample: dict[str, Any] = {name: values[step] for name, values in self._states[episode].items()}
         if self._file is None:
             self._file = h5py.File(self._path, "r")
         for camera, starts in self._starts[episode].items():
             data = self._file[f"episodes/{self.names[episode]}/images/{camera}/data"]
             sample[camera] = decode_image(data[starts[step] : starts[step + 1]])
+        return sample
+
+    def numbers(self, index: int) -> dict[str, Any]:
+        """A sample without its images. This is much faster."""
+        episode, step = self.locate(index)
+        actions = self._actions[episode]
+        rows = step + np.arange(self._action_count)
+        sample: dict[str, Any] = {name: values[step] for name, values in self._states[episode].items()}
         sample["actions"] = actions[np.minimum(rows, len(actions) - 1)]
         sample["is_real"] = rows < len(actions)
         sample["episode"] = episode

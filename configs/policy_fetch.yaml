@@ -1,0 +1,48 @@
+# Fetch from camera images. All values are first estimates.
+
+# The moves of all tasks look alike, and more scenes help the policy to find the named object.
+tasks: [fetch, sort, tidy]
+exact_poses: false
+
+# Image sizes as [width, height] in pixels. They must match configs/observation.yaml.
+cameras:
+  wrist_cam: [128, 128]
+  overhead_cam: [192, 128]
+
+action_count: 16          # actions predicted at once, 1.6 s
+
+model:
+  width: 256
+  heads: 4
+  encoder_layers: 3
+  decoder_layers: 3
+  dropout: 0.0
+
+training:
+  seed: 0
+  steps: 40000
+  batch_size: 64
+  learning_rate: 2.0e-4   # after the warm-up; falls to zero along a cosine
+  warmup_steps: 1000
+  weight_decay: 1.0e-4
+  gradient_limit: 1.0
+  average_decay: 0.999    # the policy uses a running average of the weights
+  joint_noise_rad: 0.0    # not possible with images, which would still show the old pose
+  image_changes:
+    # Largest shift. One pixel of the overhead camera is about 6 mm of bench, so it moves less.
+    shift_pixels: {wrist_cam: 3, overhead_cam: 1}
+    brightness: 0.2       # largest change, as a share
+    contrast: 0.2
+  log_every: 50           # steps between rows in the training log
+  validate_every: 1000
+  save_every: 5000
+
+execution:                # as in policy_fetch_exact.yaml
+  older_weight: 0.7
+  min_hand_height_m: 0.0215
+
+evaluation:
+  tasks: [fetch]
+  # Scenes start at this offset in the seed range of the split, far behind the recorded ones.
+  seed_offset: 50000
+  scenes: 50

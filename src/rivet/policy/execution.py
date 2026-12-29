@@ -83,8 +83,9 @@ class Policy:
         }
         if object_pose is not None:
             values["object_pose"] = object_pose
+        images = {name: torch.as_tensor(observation[name], device=self._device)[None] for name in self._model.cameras}
         batch = {
             name: torch.as_tensor(np.asarray(value, np.float32), device=self._device)[None]
             for name, value in values.items()
-        }
+        } | images
         return self._model.predict(batch)[0].cpu().numpy()

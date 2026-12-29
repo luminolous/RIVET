@@ -18,10 +18,12 @@ from typing import Any
 import torch
 from torch.utils.data import DataLoader
 
+from rivet.policy.images import vary_images
 from rivet.policy.model import ActionTransformer, disturb
 from rivet.policy.samples import PolicySamples
 
 SCALE_SAMPLES = 20000  # used for mean and spread of all values
+VALIDATION_SAMPLES = 1500  # spread evenly over the file; they stay in memory
 TRAINING_COLUMNS = ("step", "loss", "learning_rate", "gpu_memory_mb", "samples_per_s", "seconds")
 VALIDATION_COLUMNS = ("step", "loss", "training_loss")
 
@@ -70,6 +72,8 @@ class Trainer:
         self._config = config
         self._settings = settings = config["training"]
         self._device = torch.device(device)
+        if settings["joint_noise_rad"] and config.get("cameras"):
+            raise ValueError("joint noise does not fit images, which would still show the old pose")
         torch.manual_seed(settings["seed"])
         self._loader = DataLoader(
             training,
@@ -80,8 +84,8 @@ class Trainer:
             persistent_workers=workers > 0,
             pin_memory=self._device.type == "cuda",
         )
-        self._validation_loader = DataLoader(validation, settings["batch_size"], num_workers=0)
-        self._training_sample = self._some(training, len(validation))
+        self._validation_sample = self._evenly(validation)
+        self._training_sample = self._evenly(training)
         self.model = ActionTransformer(config, command_size).to(self._device)
         self.average = ActionTransformer(config, command_size).to(self._device).eval()
         self._optimizer = torch.optim.AdamW(
@@ -96,7 +100,7 @@ class Trainer:
         if latest.exists():
             self._load(latest)
         else:
-            self.model.set_scale(self._some(training, SCALE_SAMPLES))
+            self.model.set_scale(self._numbers(training, SCALE_SAMPLES))
             self.average.load_state_dict(self.model.state_dict())
             self._describe(training, validation)
         self._training_table = _Table(folder / "training.csv", TRAINING_COLUMNS, self.step)
@@ -112,6 +116,8 @@ class Trainer:
             batch = next(batches)
             if settings["joint_noise_rad"]:
                 batch = disturb(batch, settings["joint_noise_rad"])
+            if settings.get("image_changes"):
+                batch = vary_images(batch, settings["image_changes"])
             self.model.train()
             with self._mixed_precision():
                 loss = self.model.loss(batch)
@@ -145,22 +151,16 @@ class Trainer:
 
     @torch.no_grad()
     def validate(self) -> tuple[float, float]:
-        """Loss of the averaged model on all validation samples, and on as many training samples."""
-        total, count = 0.0, 0
-        for batch in self._validation_loader:
-            size = len(batch["state"])
-            total += size * self._loss_of_average(self._moved(batch))
-            count += size
-        sample, size = self._training_sample, self._settings["batch_size"]
-        parts = [
-            self._loss_of_average({key: values[i : i + size] for key, values in sample.items()})
-            for i in range(0, len(sample["state"]), size)
-        ]
-        return total / count, sum(parts) / len(parts)
+        """Loss of the averaged model on fixed validation samples and on fixed training samples."""
+        return self._loss_of_average(self._validation_sample), self._loss_of_average(self._training_sample)
 
-    def _loss_of_average(self, batch: dict[str, torch.Tensor]) -> float:
-        with self._mixed_precision():
-            return self.average.loss(batch).item()
+    def _loss_of_average(self, sample: Mapping[str, torch.Tensor]) -> float:
+        count, size, total = len(sample["state"]), self._settings["batch_size"], 0.0
+        for begin in range(0, count, size):
+            batch = self._moved({key: values[begin : begin + size] for key, values in sample.items()})
+            with self._mixed_precision():
+                total += self.average.loss(batch).item() * len(batch["state"])
+        return total / count
 
     def _rate(self, step: int) -> float:
         warmup, steps = self._settings["warmup_steps"], self._settings["steps"]
@@ -183,9 +183,16 @@ class Trainer:
     def _moved(self, batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
         return {name: values.to(self._device, non_blocking=True) for name, values in batch.items()}
 
-    def _some(self, samples: PolicySamples, count: int) -> dict[str, torch.Tensor]:
+    def _numbers(self, samples: PolicySamples, count: int) -> dict[str, torch.Tensor]:
+        """Random samples without images."""
         chosen = torch.randperm(len(samples))[:count].tolist()
-        return self._moved(torch.utils.data.default_collate([samples[i] for i in chosen]))
+        return self._moved(torch.utils.data.default_collate([samples.numbers(i) for i in chosen]))
+
+    @staticmethod
+    def _evenly(samples: PolicySamples) -> dict[str, torch.Tensor]:
+        count = min(VALIDATION_SAMPLES, len(samples))
+        chosen = [i * len(samples) // count for i in range(count)]
+        return torch.utils.data.default_collate([samples[i] for i in chosen])
 
     def _mixed_precision(self) -> torch.autocast:
         return torch.autocast(self._device.type, torch.bfloat16, enabled=self._device.type == "cuda")

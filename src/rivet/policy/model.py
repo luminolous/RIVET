@@ -10,6 +10,7 @@ from torch import nn
 
 from rivet.envs import ACTION_SIZE, STATE_SIZES
 from rivet.policy.geometry import axes, quaternion_to_matrix, rotation_from_vector, to_hand_frame, to_world_frame
+from rivet.policy.images import ImageEncoder
 
 STATE_SIZE = sum(STATE_SIZES.values())
 _HAND_POSE_SIZE = 9
@@ -22,7 +23,7 @@ _MIN_SPREAD = 1e-2  # values that hardly change are not blown up
 
 
 class ActionTransformer(nn.Module):
-    """Reads one token per source of information and answers with one token per future action.
+    """Reads tokens for robot state, command and images, and answers with one token per future action.
 
     Actions are predicted relative to the present hand pose, so the same motion looks the same
     everywhere on the bench. Mean and spread of all values are part of the model.
@@ -35,6 +36,9 @@ class ActionTransformer(nn.Module):
         width, count = settings["width"], config["action_count"]
         self.action_count = count
         self.uses_exact_poses = config["exact_poses"]
+        self.cameras = tuple(config.get("cameras", ()))
+        if self.uses_exact_poses and self.cameras:
+            raise ValueError("a policy with images must not get exact object poses")
         sizes = {"state": STATE_SIZE + _HAND_POSE_SIZE}
         if self.uses_exact_poses:
             sizes["object"] = _OBJECT_SIZE
@@ -51,6 +55,8 @@ class ActionTransformer(nn.Module):
             }
         )
         self.source = nn.Parameter(0.02 * torch.randn(len(self.readers), width))
+        if self.cameras:
+            self.images = ImageEncoder(config["cameras"], width)
         self.queries = nn.Parameter(0.02 * torch.randn(count, width))
         layer = dict(
             d_model=width,
@@ -67,12 +73,11 @@ class ActionTransformer(nn.Module):
         self.decoder = nn.TransformerDecoder(nn.TransformerDecoderLayer(**layer), settings["decoder_layers"])
         self.answer = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, ACTION_SIZE))
 
-    @staticmethod
-    def values(batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    def values(self, batch: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
         """The numbers the model reads, before they are scaled."""
         position, rotation = batch["hand_position"], batch["hand_rotation"]
         values = {"state": torch.cat([batch["state"], position, axes(rotation)], dim=-1)}
-        if "object_pose" in batch:
+        if self.uses_exact_poses:
             place, turn = batch["object_pose"][:, :3], quaternion_to_matrix(batch["object_pose"][:, 3:])
             back = rotation.transpose(-1, -2)
             seen = (back @ (place - position)[..., None]).squeeze(-1)
@@ -96,7 +101,10 @@ class ActionTransformer(nn.Module):
         }
         inputs["command"] = batch["command"]
         tokens = torch.stack([self.readers[name](inputs[name]) for name in self.readers], dim=1)
-        memory = self.encoder(tokens + self.source)
+        tokens = tokens + self.source
+        if self.cameras:
+            tokens = torch.cat([tokens, self.images(batch)], dim=1)
+        memory = self.encoder(tokens)
         queries = self.queries.expand(len(tokens), -1, -1)
         return self.answer(self.decoder(queries, memory))
 
