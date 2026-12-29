@@ -1,0 +1,75 @@
+"""Lets a policy solve scenes and says for each one how it ended and why."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+import numpy as np
+
+from rivet.envs import BenchEnv
+from rivet.policy.execution import Policy
+
+LIFTED_M = 0.02
+
+
+def evaluation_seeds(dataset_config: Mapping[str, Any], config: Mapping[str, Any], split: str, count: int) -> range:
+    """Seeds of a split that the dataset does not use. `config` is a `configs/policy_*.yaml` file."""
+    entry, offset = dataset_config["splits"][split], config["evaluation"]["seed_offset"]
+    if offset + count > entry["max_commands"]:
+        raise ValueError(f"{split} has no room for {count} scenes after the first {offset}")
+    return range(entry["first_seed"] + offset, entry["first_seed"] + offset + count)
+
+
+def find_cause(info: Mapping[str, Any], lifted: bool) -> str:
+    """Why a scene failed, from the last `info` of the environment. Empty for a success."""
+    if info["success"]:
+        return ""
+    if info["collisions"]:
+        return "collision"
+    if "not named" in info["failure"]:
+        return "wrong object"
+    if "tipped" in info["failure"] or "fell" in info["failure"]:
+        return "tipped over or fell"
+    if not info["failure"]:
+        return "too fast"
+    return "not placed" if lifted else "not picked up"
+
+
+def run_scene(env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "some") -> dict[str, Any]:
+    """Run one scene to its end. Returns one row for the result table and the course of the scene."""
+    observation, info = env.reset(seed=seed, options={"task": task, "mode": mode})
+    command, robot = env.scene.command, env.robot
+    if command.task != "fetch":
+        raise NotImplementedError("only fetch is supported so far")
+    name = next(name for name, kind in env.scene.kinds.items() if kind == command.kind)
+    joint = robot.data.joint(f"{name}_free")
+    policy.start(command.task, command.kind, command.place)
+    course: dict[str, list[np.ndarray]] = {"actions": [], "arm_positions_rad": [], "finger_touch_n": [], "object": []}
+    highest = 0.0
+    terminated = truncated = False
+    while not (terminated or truncated):
+        pose = joint.qpos.copy()
+        action = policy.act(observation, pose if policy.uses_exact_poses else None)
+        course["actions"].append(action)
+        course["arm_positions_rad"].append(observation["arm_positions_rad"])
+        course["finger_touch_n"].append(observation["finger_touch_n"])
+        course["object"].append(pose)
+        observation, _, terminated, truncated, info = env.step(action)
+        highest = max(highest, float(joint.qpos[2]))
+    row = {
+        "seed": seed,
+        "task": command.task,
+        "kind": command.kind,
+        "place": command.place,
+        "mode": mode,
+        "objects": len(robot.objects),
+        "success": info["success"],
+        "cause": find_cause(info, highest > LIFTED_M),
+        "details": "; ".join([*([info["failure"]] if info["failure"] else []), *info["collisions"]]),
+        "steps": len(course["actions"]),
+        "lifted": highest > LIFTED_M,
+        "unreachable": info["unreachable"],
+        "speed_ratio": info["speed_ratio"],
+    }
+    return {"row": row, "course": {key: np.stack(values) for key, values in course.items()}}

@@ -1,0 +1,90 @@
+"""Runs a trained model step by step in the environment."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from rivet.control import HandKinematics
+from rivet.policy.model import ActionTransformer
+from rivet.policy.samples import CommandEncoder, join_state
+
+
+def load_model(path: Path, device: str = "cpu") -> tuple[ActionTransformer, dict[str, Any], int]:
+    """The averaged model of a checkpoint, its config and its training step."""
+    state = torch.load(path, map_location=device, weights_only=True)
+    model = ActionTransformer(state["config"], state["command_size"]).to(device).eval()
+    model.load_state_dict(state["average"])
+    return model, state["config"], state["step"]
+
+
+class Policy:
+    """Chooses one action per step. Call `start` at the beginning of every move."""
+
+    def __init__(
+        self, model: ActionTransformer, config: Mapping[str, Any], encoder: CommandEncoder, device: str = "cpu"
+    ) -> None:
+        self._model = model
+        self._encoder = encoder
+        self._device = device
+        self._older_weight = config["execution"]["older_weight"]
+        self._predict_every = config["execution"].get("predict_every", 1)
+        self._min_height_m = config["execution"].get("min_hand_height_m", 0.0)
+        if not 1 <= self._predict_every <= model.action_count:
+            raise ValueError(f"predict_every must be 1 to {model.action_count}")
+        self._kinematics = HandKinematics()
+        self._command: np.ndarray | None = None
+        self._steps = 0
+        self._chunks: list[tuple[int, np.ndarray]] = []
+        """Predictions that still speak about the present step, and the steps they began at."""
+
+    @property
+    def uses_exact_poses(self) -> bool:
+        return self._model.uses_exact_poses
+
+    def start(self, task: str, kind: str | None, place: str | None) -> None:
+        """Set the command and forget all earlier predictions."""
+        self._command = self._encoder.encode(task, kind, place)
+        self._steps = 0
+        self._chunks = []
+
+    def act(self, observation: Mapping[str, np.ndarray], object_pose: np.ndarray | None = None) -> np.ndarray:
+        """The next action for `BenchEnv.step`.
+
+        `object_pose` is position and quaternion of the object to move. It must be given to models
+        that were trained with exact poses, and to no others.
+        """
+        if self._command is None:
+            raise RuntimeError("call start before act")
+        if (object_pose is not None) != self.uses_exact_poses:
+            raise ValueError("this model " + ("needs" if self.uses_exact_poses else "must not get") + " object poses")
+        if self._steps % self._predict_every == 0:
+            self._chunks.append((self._steps, self._predict(observation, object_pose)))
+        self._chunks = [entry for entry in self._chunks if self._steps - entry[0] < len(entry[1])]
+        newest_first = self._chunks[::-1]
+        present = np.stack([chunk[self._steps - begin] for begin, chunk in newest_first])
+        weights = self._older_weight ** np.arange(len(present))
+        self._steps += 1
+        action = (weights[:, None] * present).sum(0) / weights.sum()
+        action[2] = max(action[2], self._min_height_m)
+        return action
+
+    def _predict(self, observation: Mapping[str, np.ndarray], object_pose: np.ndarray | None) -> np.ndarray:
+        position, rotation = self._kinematics.pose(observation["arm_positions_rad"])
+        values = {
+            "state": join_state(observation),
+            "hand_position": position,
+            "hand_rotation": rotation,
+            "command": self._command,
+        }
+        if object_pose is not None:
+            values["object_pose"] = object_pose
+        batch = {
+            name: torch.as_tensor(np.asarray(value, np.float32), device=self._device)[None]
+            for name, value in values.items()
+        }
+        return self._model.predict(batch)[0].cpu().numpy()

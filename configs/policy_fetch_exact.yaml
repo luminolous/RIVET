@@ -1,0 +1,42 @@
+# First policy: fetch, with the exact pose of the named object instead of images. It only tests
+# training and evaluation. All values are first estimates.
+
+tasks: [fetch]
+exact_poses: true         # never allowed together with images
+
+action_count: 16          # actions predicted at once, 1.6 s
+
+model:
+  width: 256
+  heads: 4
+  encoder_layers: 3
+  decoder_layers: 3
+  dropout: 0.0            # a small first model with 0.1 learned the training data too loosely
+
+training:
+  seed: 0
+  steps: 20000
+  batch_size: 256
+  learning_rate: 3.0e-4   # after the warm-up; falls to zero along a cosine
+  warmup_steps: 500
+  weight_decay: 1.0e-4
+  gradient_limit: 1.0
+  average_decay: 0.999    # the policy uses a running average of the weights
+  # The arm is moved by a random amount, but the target stays. This teaches the way back.
+  joint_noise_rad: 0.02
+  log_every: 50           # steps between rows in the training log
+  validate_every: 500
+  save_every: 2500
+
+execution:
+  # Every step predicts a new chunk. The predictions for the present step are averaged; each older
+  # one counts this much less than the one after it.
+  older_weight: 0.7
+  # The hand never goes lower. The fingertips touch the bench at about 0.021 m, and all grasps are at
+  # 0.021 m or higher. This is a fixed limit of the workspace; it does not depend on any object.
+  min_hand_height_m: 0.0215
+
+evaluation:
+  # Scenes start at this offset in the seed range of the split, far behind the recorded ones.
+  seed_offset: 50000
+  scenes: 50

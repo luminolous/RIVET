@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +18,15 @@ class DemonstrationDataset:
     The file is opened on first use in every process, so loader processes can share the object.
     """
 
-    def __init__(self, path: Path, action_count: int, exact_poses: bool = False) -> None:
-        """Every sample holds `action_count` actions.
+    def __init__(
+        self,
+        path: Path,
+        action_count: int,
+        exact_poses: bool = False,
+        tasks: Collection[str] | None = None,
+        images: bool = True,
+    ) -> None:
+        """Every sample holds `action_count` actions. `tasks` keeps only the moves of these tasks.
 
         `exact_poses` adds the exact object poses, for checks and for policies without images. An
         image policy must never be trained or run with them.
@@ -30,7 +38,7 @@ class DemonstrationDataset:
         self._exact_poses = exact_poses
         self._file: h5py.File | None = None
         with h5py.File(path, "r") as file:
-            self.names = sorted(file["episodes"])
+            self.names = [n for n, g in sorted(file["episodes"].items()) if not tasks or g.attrs["task"] in tasks]
             """Names of the episodes, in the order of the samples."""
             groups = [file["episodes"][name] for name in self.names]
             self.infos: list[dict[str, Any]] = [
@@ -40,7 +48,8 @@ class DemonstrationDataset:
             # These parts are small, so they stay in memory. Only the images are read from the disk.
             self._actions = [g["actions"][()] for g in groups]
             self._states = [{key: values[()] for key, values in g["state"].items()} for g in groups]
-            self._starts = [{c: images["starts"][()] for c, images in g["images"].items()} for g in groups]
+            cameras = list(groups[0]["images"]) if images and groups else []
+            self._starts = [{c: g[f"images/{c}/starts"][()] for c in cameras} for g in groups]
             self._poses = [g["exact/objects"][()] for g in groups] if exact_poses else None
         self._ends = np.cumsum([len(actions) for actions in self._actions])
 
@@ -49,6 +58,10 @@ class DemonstrationDataset:
 
     def __getstate__(self) -> dict[str, Any]:
         return {**self.__dict__, "_file": None}  # an open file cannot move to another process
+
+    def all_states(self, name: str) -> np.ndarray:
+        """One part of the robot state for all samples, in their order."""
+        return np.concatenate([states[name] for states in self._states])
 
     def locate(self, index: int) -> tuple[int, int]:
         """Number of the episode and the step in it that belong to a sample."""
@@ -68,9 +81,9 @@ class DemonstrationDataset:
         sample: dict[str, Any] = {name: values[step] for name, values in self._states[episode].items()}
         if self._file is None:
             self._file = h5py.File(self._path, "r")
-        images = self._file[f"episodes/{self.names[episode]}/images"]
         for camera, starts in self._starts[episode].items():
-            sample[camera] = decode_image(images[f"{camera}/data"][starts[step] : starts[step + 1]])
+            data = self._file[f"episodes/{self.names[episode]}/images/{camera}/data"]
+            sample[camera] = decode_image(data[starts[step] : starts[step + 1]])
         sample["actions"] = actions[np.minimum(rows, len(actions) - 1)]
         sample["is_real"] = rows < len(actions)
         sample["episode"] = episode
