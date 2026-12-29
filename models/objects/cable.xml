@@ -1,0 +1,44 @@
+<mujoco model="cable">
+  <!--
+    Coiled and tied cable as one rigid ring. It does not bend.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="cable">
+      <default class="cable_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="cable_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="cable_cable" rgba="0.13 0.13 0.15 1" specular="0.2" shininess="0.2"/>
+    <material name="cable_tie" rgba="0.95 0.75 0.1 1" specular="0.2" shininess="0.2"/>
+  </asset>
+  <worldbody>
+    <body name="cable" childclass="cable">
+      <freejoint name="cable_free"/>
+      <geom class="cable_solid" name="cable_coil_1" material="cable_cable" type="capsule" size="0.0075" fromto="0.03250 0.00000 0.0075 0.03003 0.01244 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_2" material="cable_cable" type="capsule" size="0.0075" fromto="0.03003 0.01244 0.0075 0.02298 0.02298 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_3" material="cable_cable" type="capsule" size="0.0075" fromto="0.02298 0.02298 0.0075 0.01244 0.03003 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_4" material="cable_cable" type="capsule" size="0.0075" fromto="0.01244 0.03003 0.0075 0.00000 0.03250 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_5" material="cable_cable" type="capsule" size="0.0075" fromto="0.00000 0.03250 0.0075 -0.01244 0.03003 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_6" material="cable_cable" type="capsule" size="0.0075" fromto="-0.01244 0.03003 0.0075 -0.02298 0.02298 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_7" material="cable_cable" type="capsule" size="0.0075" fromto="-0.02298 0.02298 0.0075 -0.03003 0.01244 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_8" material="cable_cable" type="capsule" size="0.0075" fromto="-0.03003 0.01244 0.0075 -0.03250 0.00000 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_9" material="cable_cable" type="capsule" size="0.0075" fromto="-0.03250 0.00000 0.0075 -0.03003 -0.01244 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_10" material="cable_cable" type="capsule" size="0.0075" fromto="-0.03003 -0.01244 0.0075 -0.02298 -0.02298 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_11" material="cable_cable" type="capsule" size="0.0075" fromto="-0.02298 -0.02298 0.0075 -0.01244 -0.03003 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_12" material="cable_cable" type="capsule" size="0.0075" fromto="-0.01244 -0.03003 0.0075 -0.00000 -0.03250 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_13" material="cable_cable" type="capsule" size="0.0075" fromto="-0.00000 -0.03250 0.0075 0.01244 -0.03003 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_14" material="cable_cable" type="capsule" size="0.0075" fromto="0.01244 -0.03003 0.0075 0.02298 -0.02298 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_15" material="cable_cable" type="capsule" size="0.0075" fromto="0.02298 -0.02298 0.0075 0.03003 -0.01244 0.0075" mass="0.00375"/>
+      <geom class="cable_solid" name="cable_coil_16" material="cable_cable" type="capsule" size="0.0075" fromto="0.03003 -0.01244 0.0075 0.03250 -0.00000 0.0075" mass="0.00375"/>
+      <geom class="cable_visual" material="cable_tie" type="cylinder" size="0.0079" fromto="0.0325 -0.004 0.0075 0.0325 0.004 0.0075"/>
+    </body>
+  </worldbody>
+</mujoco>

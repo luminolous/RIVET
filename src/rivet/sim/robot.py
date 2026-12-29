@@ -5,6 +5,7 @@ Arm vectors follow the order of `ARM_JOINTS`, hand vectors the order of `HAND_JO
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
@@ -36,6 +37,9 @@ HAND_JOINTS = (
 
 # Accepts targets that miss a limit only through floating-point rounding.
 _LIMIT_TOLERANCE_RAD = 1e-6
+
+# Where objects stand after a reset, until they are moved: two rows with room for the longest object.
+_OBJECT_SLOTS_M = [(x / 10, 0.5) for x in range(-7, 8, 2)] + [(x / 10, 0.3) for x in (-7, -5, -3, 3, 5, 7)]
 
 
 class _JointGroup:
@@ -91,9 +95,20 @@ def _keyframes() -> dict[str, tuple[np.ndarray, np.ndarray]]:
 class Robot:
     """RIVET in a MuJoCo scene."""
 
-    def __init__(self, scene: str | Path = "scenes/bench.xml") -> None:
-        """Load a scene. Relative paths start at the `models/` folder of the repository."""
-        self.model = mujoco.MjModel.from_xml_path(str(MODELS_DIR / scene))
+    def __init__(self, scene: str | Path = "scenes/bench.xml", objects: Sequence[str] = ()) -> None:
+        """Load a scene and add objects from `models/objects/` to it, by name.
+
+        Relative scene paths start at the `models/` folder of the repository. After every reset
+        the objects are spread over the bench; use `set_object_pose` to move them.
+        """
+        if len(objects) > len(_OBJECT_SLOTS_M):
+            raise ValueError(f"at most {len(_OBJECT_SLOTS_M)} objects fit, got {len(objects)}")
+        spec = mujoco.MjSpec.from_file(str(MODELS_DIR / scene))
+        for name, (x, y) in zip(objects, _OBJECT_SLOTS_M):
+            item = mujoco.MjSpec.from_file(str(MODELS_DIR / "objects" / f"{name}.xml"))
+            spec.attach(item, prefix="", frame=spec.worldbody.add_frame(pos=[x, y, 0.0]))
+        self.model = spec.compile()
+        self.objects = tuple(objects)
         self.data = mujoco.MjData(self.model)
         self._arm = _JointGroup(self.model, ARM_JOINTS)
         self._hand = _JointGroup(self.model, HAND_JOINTS)
@@ -174,6 +189,24 @@ class Robot:
         """
         site = self.data.site(name)
         return site.xpos.copy(), site.xmat.reshape(3, 3).copy()
+
+    def object_pose(self, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """World position (m) and 3x3 rotation matrix of an object.
+
+        The origin is on the bench under the middle of the object while it is in its start pose.
+        """
+        pose = self.data.joint(f"{name}_free").qpos
+        rotation = np.empty(9)
+        mujoco.mju_quat2Mat(rotation, pose[3:])
+        return pose[:3].copy(), rotation.reshape(3, 3)
+
+    def set_object_pose(self, name: str, position_m: ArrayLike, yaw_rad: float = 0.0) -> None:
+        """Place an object at rest in its start pose, turned about the vertical. Contacts are not checked."""
+        joint = self.data.joint(f"{name}_free")
+        joint.qpos[:3] = position_m
+        joint.qpos[3:] = [math.cos(yaw_rad / 2), 0.0, 0.0, math.sin(yaw_rad / 2)]
+        joint.qvel[:] = 0.0
+        mujoco.mj_forward(self.model, self.data)
 
     def step(self, count: int = 1) -> None:
         """Advance the simulation by a number of physics steps."""

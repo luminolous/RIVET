@@ -1,0 +1,28 @@
+<mujoco model="hex_key">
+  <!--
+    L-shaped 5 mm hex key lying flat.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="hex_key">
+      <default class="hex_key_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="hex_key_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="hex_key_steel" rgba="0.3 0.31 0.34 1" specular="0.7" shininess="0.7"/>
+  </asset>
+  <worldbody>
+    <body name="hex_key" childclass="hex_key">
+      <freejoint name="hex_key_free"/>
+      <geom class="hex_key_solid" name="hex_key_long" material="hex_key_steel" type="box" size="0.04 0.0025 0.0025" pos="0 -0.0115 0.0025" mass="0.0155"/>
+      <geom class="hex_key_solid" name="hex_key_short" material="hex_key_steel" type="box" size="0.0025 0.0115 0.0025" pos="-0.0375 0.0025 0.0025" mass="0.0045"/>
+    </body>
+  </worldbody>
+</mujoco>

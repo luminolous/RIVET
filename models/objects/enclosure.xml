@@ -1,0 +1,29 @@
+<mujoco model="enclosure">
+  <!--
+    Closed electronics enclosure.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="enclosure">
+      <default class="enclosure_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="enclosure_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="enclosure_case" rgba="0.62 0.64 0.68 1" specular="0.3" shininess="0.3"/>
+    <material name="enclosure_seam" rgba="0.16 0.16 0.18 1" specular="0.3" shininess="0.3"/>
+  </asset>
+  <worldbody>
+    <body name="enclosure" childclass="enclosure">
+      <freejoint name="enclosure_free"/>
+      <geom class="enclosure_solid" name="enclosure_case" material="enclosure_case" type="box" size="0.06 0.04 0.02" pos="0 0 0.02" mass="0.15"/>
+      <geom class="enclosure_visual" material="enclosure_seam" type="box" size="0.0602 0.0402 0.0006" pos="0 0 0.03"/>
+    </body>
+  </worldbody>
+</mujoco>

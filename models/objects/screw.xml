@@ -1,0 +1,32 @@
+<mujoco model="screw">
+  <!--
+    M6 x 20 mm hex-head screw lying on its head and tip, which tilts it by 5.7 deg. The threads are
+    left out. Three boxes form the hexagon of the head, whose flats keep the screw from turning.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="screw">
+      <default class="screw_solid">
+        <geom group="2" condim="6" friction="0.5 0.005 0.0005"/>
+      </default>
+      <default class="screw_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="screw_steel" rgba="0.72 0.73 0.76 1" specular="0.8" shininess="0.8"/>
+    <material name="screw_thread" rgba="0.55 0.56 0.6 1" specular="0.6" shininess="0.6"/>
+  </asset>
+  <worldbody>
+    <body name="screw" childclass="screw">
+      <freejoint name="screw_free"/>
+      <geom class="screw_solid" name="screw_head_1" material="screw_steel" type="box" size="0.002 0.002887 0.005" pos="-0.00985 0 0.005175" quat="0.998759 0.000000 0.049814 -0.000000" mass="0.0008"/>
+      <geom class="screw_solid" name="screw_head_2" material="screw_steel" type="box" size="0.002 0.002887 0.005" pos="-0.00985 0 0.005175" quat="0.864950 0.499379 0.043140 -0.024907" mass="0.0008"/>
+      <geom class="screw_solid" name="screw_head_3" material="screw_steel" type="box" size="0.002 0.002887 0.005" pos="-0.00985 0 0.005175" quat="0.499379 0.864950 0.024907 -0.043140" mass="0.0008"/>
+      <geom class="screw_solid" name="screw_shank" material="screw_thread" type="cylinder" size="0.003" fromto="-0.00786 0 0.00498 0.01204 0 0.00299" mass="0.0046"/>
+    </body>
+  </worldbody>
+</mujoco>

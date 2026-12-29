@@ -1,0 +1,29 @@
+<mujoco model="marker_pen">
+  <!--
+    Marker pen lying down. A real one has a clip, so rolling friction stops this round one.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="marker_pen">
+      <default class="marker_pen_solid">
+        <geom group="2" condim="6" friction="0.5 0.005 0.0005"/>
+      </default>
+      <default class="marker_pen_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="marker_pen_body" rgba="0.15 0.3 0.8 1" specular="0.4" shininess="0.4"/>
+    <material name="marker_pen_cap" rgba="0.16 0.16 0.18 1" specular="0.3" shininess="0.3"/>
+  </asset>
+  <worldbody>
+    <body name="marker_pen" childclass="marker_pen">
+      <freejoint name="marker_pen_free"/>
+      <geom class="marker_pen_solid" name="marker_pen_body" material="marker_pen_body" type="cylinder" size="0.009" fromto="-0.065 0 0.009 0.065 0 0.009" mass="0.02"/>
+      <geom class="marker_pen_visual" material="marker_pen_cap" type="cylinder" size="0.0092" fromto="0.025 0 0.0092 0.065 0 0.0092"/>
+    </body>
+  </worldbody>
+</mujoco>

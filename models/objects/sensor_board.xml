@@ -1,0 +1,29 @@
+<mujoco model="sensor_board">
+  <!--
+    Small sensor board. The middle is free for the suction cup.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="sensor_board">
+      <default class="sensor_board_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="sensor_board_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="sensor_board_board" rgba="0.4 0.12 0.5 1" specular="0.4" shininess="0.4"/>
+    <material name="sensor_board_chip" rgba="0.16 0.16 0.18 1" specular="0.3" shininess="0.3"/>
+  </asset>
+  <worldbody>
+    <body name="sensor_board" childclass="sensor_board">
+      <freejoint name="sensor_board_free"/>
+      <geom class="sensor_board_solid" name="sensor_board_board" material="sensor_board_board" type="box" size="0.025 0.025 0.0008" pos="0 0 0.0008" mass="0.014"/>
+      <geom class="sensor_board_solid" name="sensor_board_sensor" material="sensor_board_chip" type="box" size="0.004 0.004 0.001" pos="0.018 0.018 0.0026" mass="0.001"/>
+    </body>
+  </worldbody>
+</mujoco>

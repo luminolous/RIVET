@@ -1,0 +1,31 @@
+<mujoco model="pliers">
+  <!--
+    Closed pliers lying flat.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="pliers">
+      <default class="pliers_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="pliers_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="pliers_steel" rgba="0.72 0.73 0.76 1" specular="0.8" shininess="0.8"/>
+    <material name="pliers_grip" rgba="0.12 0.35 0.75 1" specular="0.3" shininess="0.3"/>
+  </asset>
+  <worldbody>
+    <body name="pliers" childclass="pliers">
+      <freejoint name="pliers_free"/>
+      <geom class="pliers_solid" name="pliers_jaws" material="pliers_steel" type="box" size="0.0275 0.009 0.006" pos="0.0525 0 0.007" mass="0.06"/>
+      <geom class="pliers_solid" name="pliers_pivot" material="pliers_steel" type="cylinder" size="0.013 0.007" pos="0.022 0 0.007" mass="0.04"/>
+      <geom class="pliers_solid" name="pliers_handle_left" material="pliers_grip" type="box" size="0.05 0.005 0.0065" pos="-0.0297 0.0113 0.0065" euler="0 0 -7.125" mass="0.04"/>
+      <geom class="pliers_solid" name="pliers_handle_right" material="pliers_grip" type="box" size="0.05 0.005 0.0065" pos="-0.0297 -0.0113 0.0065" euler="0 0 7.125" mass="0.04"/>
+    </body>
+  </worldbody>
+</mujoco>

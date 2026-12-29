@@ -1,0 +1,32 @@
+<mujoco model="nut">
+  <!--
+    M8 nut lying flat. Three boxes draw the hexagon; a cylinder of nearly the same width carries the contacts.
+    Frame: origin on the bench under the middle of the object, +X along its longest side, +Z up.
+    Mass and friction are estimates.
+  -->
+  <compiler angle="degree" autolimits="true"/>
+  <default>
+    <default class="nut">
+      <default class="nut_solid">
+        <geom group="2" condim="4" friction="0.5 0.005 0.0001"/>
+      </default>
+      <default class="nut_visual">
+        <geom group="2" contype="0" conaffinity="0" mass="0"/>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <material name="nut_steel" rgba="0.72 0.73 0.76 1" specular="0.8" shininess="0.8"/>
+    <material name="nut_hole" rgba="0.16 0.16 0.18 1" specular="0.3" shininess="0.3"/>
+  </asset>
+  <worldbody>
+    <body name="nut" childclass="nut">
+      <freejoint name="nut_free"/>
+      <geom class="nut_solid" name="nut_body" material="nut_steel" type="cylinder" size="0.0065 0.00325" pos="0 0 0.00325" mass="0.005"/>
+      <geom class="nut_visual" material="nut_steel" type="box" size="0.0065 0.00375 0.00325" pos="0 0 0.00325" euler="0 0 0"/>
+      <geom class="nut_visual" material="nut_steel" type="box" size="0.0065 0.00375 0.00325" pos="0 0 0.00325" euler="0 0 60"/>
+      <geom class="nut_visual" material="nut_steel" type="box" size="0.0065 0.00375 0.00325" pos="0 0 0.00325" euler="0 0 120"/>
+      <geom class="nut_visual" material="nut_hole" type="cylinder" size="0.004 0.00335" pos="0 0 0.00325"/>
+    </body>
+  </worldbody>
+</mujoco>

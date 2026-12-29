@@ -153,16 +153,22 @@ All task objects and bins sit inside the recommended band.
 
 ### 4.4 Objects
 
-| Object | Usual grasp | Home |
-|---|---|---|
-| Screwdriver | Tripod | Tool rack |
-| Pliers | Wrap | Tool rack |
-| Hex key | Magnet | Tool rack |
-| Screws and nuts | Magnet | Left bin |
-| PCB | Suction | Right bin |
-| Enclosure, 80 × 120 × 40 mm | Wrap or suction | Right bin |
+| Object | Size | Usual grasp | Home |
+|---|---|---|---|
+| Screwdriver | Handle Ø25 × 90 mm, shaft Ø6 × 100 mm | Tripod | Tool rack |
+| Pliers | 160 × 45 × 14 mm | Wrap | Tool rack |
+| Hex key | 5 mm rod, 80 × 28 mm | Magnet | Tool rack |
+| Screw | M6 × 20 mm | Magnet | Left bin |
+| Nut | M8 | Magnet | Left bin |
+| PCB | 80 × 60 × 1.6 mm | Suction | Right bin |
+| Enclosure | 80 × 120 × 40 mm | Wrap or suction | Right bin |
+| Drinking glass | Ø70 × 100 mm, standing | Wrap | Set in M3 |
+| Glass vial | Ø30 × 60 mm, standing | Tripod | Set in M3 |
+| Cable, coiled and tied | Ring Ø80 mm, 15 mm high | Wrap | Set in M3 |
 
-Shapes are simplified. A few objects are held back from training and used only to test new shapes. The exact set is fixed in M2.
+Three more objects are held back from training and used only to test new shapes: a marker pen, a washer and a small sensor board.
+
+Shapes are simplified. The cable is one rigid body, and nothing fits inside the glass because its contact shape is a full cylinder. Models are in `models/objects/`, sizes and masses in `configs/objects.yaml`. Masses are estimates.
 
 ---
 
@@ -548,7 +554,7 @@ Known limits:
 ```text
 RIVET-github/
 ├── README.md
-├── pyproject.toml          (M1)
+├── pyproject.toml
 ├── assets/
 │   ├── cad_export.json
 │   ├── tools.yaml
@@ -556,22 +562,22 @@ RIVET-github/
 ├── models/
 │   ├── rivet.xml
 │   ├── tools/
-│   ├── objects/            (M2)
+│   ├── objects/
 │   └── scenes/
-├── configs/                (M1)
-├── src/rivet/              (M1)
+├── configs/
+├── src/rivet/
 │   ├── sim/                model loading, state, commands
 │   ├── control/            IK, trajectories, limits
 │   ├── planning/           collision-free motion
-│   ├── grasping/           presets, contact checks, tool attach
-│   ├── tasks/              fetch, sort, tidy
-│   ├── envs/               gymnasium environments
-│   ├── data/               demonstration recording and loading
-│   ├── policy/             model, training, inference
-│   ├── language/           instruction templates and encoder
-│   └── evaluation/
+│   ├── grasping/           presets, contact checks, tool attach (M2)
+│   ├── tasks/              fetch, sort, tidy (M3)
+│   ├── envs/               gymnasium environments (M4)
+│   ├── data/               demonstration recording and loading (M4)
+│   ├── policy/             model, training, inference (M5)
+│   ├── language/           instruction templates and encoder (M6)
+│   └── evaluation/         (M7)
 ├── scripts/
-├── tests/                  (M1)
+├── tests/
 └── docs/
 ```
 
