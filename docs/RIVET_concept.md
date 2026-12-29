@@ -138,18 +138,28 @@ All task objects and bins sit inside the recommended band.
 ```text
                  BACK EDGE
 +------------------[BASE]------------------+
+|  [LEFT BIN]                 [RIGHT BIN]  |
 |                                          |
-|                          [TOOL RACK]     |
+|   [SHELF]                   [TOOL RACK]  |
+|               [WORK AREA]                |
+|             [HAND-OVER ZONE]             |
 |                                          |
-|   [LEFT BIN]                [RIGHT BIN]  |
-|                                          |
-|              [WORK AREA]                 |
-|            [HAND-OVER ZONE]              |
 +------------------------------------------+
                  FRONT / USER
 ```
 
 "Left" and "right" in instructions mean the user's left and right. The sketch is not to scale.
+
+| Place | Centre (x, y) | Size |
+|---|---|---|
+| Left bin | (420, 40) mm | 240 × 200 mm inside, 20 mm walls |
+| Right bin | (−420, 40) mm | Same |
+| Shelf | (390, 270) mm | 240 × 200 mm, a flat mat on the bench |
+| Tool rack | (−390, 270) mm | Same |
+| Hand-over zone | (0, 520) mm | 200 × 120 mm marking |
+| Work area for random starts | x ±260 mm, y 170 to 630 mm | Objects 280 to 570 mm from the base axis |
+
+The model is `models/scenes/bench_tasks.xml`; places and slots are in `configs/tasks.yaml`.
 
 ### 4.4 Objects
 
@@ -162,9 +172,9 @@ All task objects and bins sit inside the recommended band.
 | Nut | 24 mm wide, 13 mm high | Tripod | Left bin |
 | PCB | 100 × 50 × 1.6 mm, on 10 mm standoffs | Tripod | Right bin |
 | Enclosure | 120 × 50 × 40 mm | Wrap | Right bin |
-| Drinking glass | Ø70 × 100 mm, standing | Wrap | Set in M3 |
-| Glass vial | Ø30 × 60 mm, standing | Tripod | Set in M3 |
-| Cable, coiled and tied | Ring Ø80 mm, 15 mm high | Wrap | Set in M3 |
+| Drinking glass | Ø70 × 100 mm, standing | Wrap | Shelf |
+| Glass vial | Ø30 × 60 mm, standing | Tripod | Shelf |
+| Cable, coiled and tied | Ring Ø80 mm, 15 mm high | Wrap | Shelf |
 
 Three more objects are held back from training and used only to test new shapes: a marker pen, a ball bearing and a small sensor board on standoffs.
 
@@ -554,7 +564,7 @@ RIVET-github/
 │   ├── control/            IK, trajectories, limits
 │   ├── planning/           collision-free motion
 │   ├── grasping/           finger control, grasp poses, pick and place
-│   ├── tasks/              fetch, sort, tidy (M3)
+│   ├── tasks/              fetch, sort, tidy
 │   ├── envs/               gymnasium environments (M4)
 │   ├── data/               demonstration recording and loading (M4)
 │   ├── policy/             model, training, inference (M5)

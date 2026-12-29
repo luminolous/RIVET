@@ -21,13 +21,13 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M0 | Robot model | Done |
 | M1 | Motion: IK, planning and smooth trajectories | Done |
 | M2 | Grasping with the fingers | Done |
-| M3 | Three tasks with the classical controller | In progress |
-| M4 | Environment and demonstration data | |
+| M3 | Three tasks with the classical controller | Done |
+| M4 | Environment and demonstration data | Next |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects with the classical controller. The final test of these tasks is still to come, and the policy is planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects with the classical controller. The learned policy is planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -99,6 +99,19 @@ The controller takes a structured command, not yet an English sentence. It choos
 
 Both clips run at real speed. Each clip on this page shows one random scene, picked for the objects in it.
 
+`scripts/test_tasks.py` runs 50 random scenes per row:
+
+| Task | Objects on the bench | Scenes solved | Mean time |
+|---|---|---|---|
+| Fetch one object | 3 to 5 | 50 of 50 | 10 s |
+| Sort 1 to 3 objects | 3 to 5 | 50 of 50 | 16 s |
+| Tidy everything | 3 to 5 | 50 of 50 | 43 s |
+| Tidy everything | 10 | 50 of 50 | 103 s |
+
+A scene counts only if every named object ends in its place, no other object moves more than 5 mm, the robot touches nothing but the object it is moving, and joint speeds stay within the design limits. The result is judged from the final object poses, not from the controller's own report. The goal was 90%.
+
+This run had no failures, but the controller is not perfect: earlier runs with ten objects solved 99 of 100 scenes twice. In both failed scenes, it found no collision-free way to carry the pliers.
+
 ## Quick start
 
 Requires Python 3.11 or newer.
@@ -115,6 +128,7 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 |---|---|
 | `python scripts/demo_tasks.py` | Fetches, sorts and tidies in one random scene each, in a window |
 | `python scripts/demo_tasks.py --task tidy --objects all` | Tidies all ten objects, in a window |
+| `python scripts/test_tasks.py` | Runs the task test above, without a window (about 6 minutes on 13 processes) |
 | `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
 | `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
 | `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |

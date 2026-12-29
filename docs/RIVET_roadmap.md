@@ -5,8 +5,8 @@
 | M0 | Robot model: CAD, MJCF and model checks | Done (2026-12-28) |
 | M1 | Motion: IK, planning and smooth trajectories | Done (2026-12-29) |
 | M2 | Grasping with the fingers | Done (2026-12-29) |
-| M3 | Three tasks with the classical controller | Next |
-| M4 | Environment and demonstration data | |
+| M3 | Three tasks with the classical controller | Done (2026-12-29) |
+| M4 | Environment and demonstration data | Next |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
@@ -54,6 +54,8 @@ Limit: thin objects lying flat on the bench cannot be picked up. RIVET has no su
 - Random starts and automatic success checks.
 
 Done when all three tasks run end to end. **First public demo.**
+
+Result: `scripts/test_tasks.py` solved 50 of 50 random scenes each for fetch, sort and tidy with 3 to 5 objects, and 50 of 50 for tidy with all ten training objects. Nothing collided and no move had to be repeated. Two earlier runs of 100 tidy scenes with ten objects solved 99 each; the pliers found no collision-free way.
 
 ### M4 — Environment and data
 
