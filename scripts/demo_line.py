@@ -9,12 +9,11 @@ import sys
 import time
 from pathlib import Path
 
-import mujoco.viewer
 import numpy as np
 import yaml
 
 from check_ik import sample_target
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver, JointTrajectory, downward_rotation, plan_line
 from rivet.sim import Robot
 
@@ -178,7 +177,7 @@ def main():
 
     if args.headless:
         return 0 if report(*run(*settings, RealTimeView(robot, None)), args.count) else 1
-    with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
+    with open_viewer(robot) as viewer:
         results = run(*settings, RealTimeView(robot, viewer))
         if results is not None:
             report(*results, args.count)

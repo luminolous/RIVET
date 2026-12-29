@@ -19,6 +19,11 @@ CONFIG = Path(__file__).resolve().parents[1] / "configs" / "motion.yaml"
 STEPS_PER_FRAME = 8  # about 60 frames per second with 2 ms physics steps
 
 
+def open_viewer(robot):
+    """Open a window that shows only the scene. Tab and Shift+Tab bring the side panels back."""
+    return mujoco.viewer.launch_passive(robot.model, robot.data, show_left_ui=False, show_right_ui=False)
+
+
 class RealTimeView:
     """Shows the simulation at real speed. Does nothing without a viewer."""
 
@@ -115,7 +120,7 @@ def main():
     if args.headless:
         run_demo(robot, poses, limits, demo["settle_time_s"], RealTimeView(robot, None))
         return
-    with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
+    with open_viewer(robot) as viewer:
         run_demo(robot, poses, limits, demo["settle_time_s"], RealTimeView(robot, viewer))
         print("Close the window to exit.")
         while viewer.is_running():

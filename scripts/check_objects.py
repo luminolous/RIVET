@@ -11,11 +11,10 @@ import sys
 import time
 from pathlib import Path
 
-import mujoco.viewer
 import numpy as np
 import yaml
 
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.sim import Robot, load_objects, sample_layout, sample_start_pose
 
 CONFIG = Path(__file__).resolve().parents[1] / "configs" / "objects.yaml"
@@ -82,7 +81,7 @@ def show(items, placement, seed):
     layout = sample_layout(items, robot, placement, np.random.default_rng(seed))
     for name, (position, yaw) in layout.items():
         robot.set_object_pose(name, position, yaw)
-    with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
+    with open_viewer(robot) as viewer:
         print("Close the window to exit.")
         view = RealTimeView(robot, viewer)
         while view.update():

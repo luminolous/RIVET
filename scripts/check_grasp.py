@@ -12,12 +12,12 @@ import time
 from collections import Counter
 from pathlib import Path
 
-import mujoco.viewer
+import mujoco
 import numpy as np
 import yaml
 
 from check_ik import place_arm
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver, plan_line
 from rivet.grasping import HandController, HandState, ObjectHold, grasp_pose, load_grasps
 from rivet.sim import HAND_JOINTS, Robot, load_objects, sample_start_pose
@@ -158,7 +158,7 @@ def main():
         if args.headless:
             results = [test.run(rng, RealTimeView(test.robot, None)) for _ in range(count)]
         else:
-            with mujoco.viewer.launch_passive(test.robot.model, test.robot.data) as viewer:
+            with open_viewer(test.robot) as viewer:
                 viewer.cam.distance, viewer.cam.elevation = 0.9, -25
                 results = [test.run(rng, RealTimeView(test.robot, viewer)) for _ in range(count)]
             if None in results:

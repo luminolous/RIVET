@@ -13,11 +13,10 @@ import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-import mujoco.viewer
 import numpy as np
 
 from check_tasks import SCENE, draw_scene, load_config
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver
 from rivet.grasping import ArmMover, Stopped, load_grasps
 from rivet.planning import PathPlanner
@@ -108,12 +107,12 @@ def show(tasks, args):
             print(describe(draw_scene(task, (args.seed, index), args.objects).command), flush=True)
             viewers = []
 
-            def open_viewer(robot):
-                viewers.append(mujoco.viewer.launch_passive(robot.model, robot.data))
+            def open_window(robot):
+                viewers.append(open_viewer(robot))
                 return viewers[0]
 
             try:
-                result = run_scene(task, args.objects, args.seed, index, open_viewer)
+                result = run_scene(task, args.objects, args.seed, index, open_window)
                 print(f"    {'; '.join(result['problems']) or 'success'}, {result['time_s']:.0f} s")
             except Stopped:
                 print("    window closed")

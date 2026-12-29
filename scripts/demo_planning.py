@@ -10,12 +10,11 @@ import sys
 import time
 from pathlib import Path
 
-import mujoco.viewer
 import numpy as np
 import yaml
 
 from check_ik import TARGET_HEIGHT_M, place_arm, sample_target
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver, PathTrajectory, downward_rotation
 from rivet.planning import CollisionChecker, PathPlanner
 from rivet.sim import Robot
@@ -149,7 +148,7 @@ def main():
     if args.headless:
         moves = run(robot, planner, gauge, goals, rng, limits, config, RealTimeView(robot, None))
         return 0 if report(moves, blocked) else 1
-    with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
+    with open_viewer(robot) as viewer:
         moves = run(robot, planner, gauge, goals, rng, limits, config, RealTimeView(robot, viewer))
         if moves:
             report(moves, blocked)

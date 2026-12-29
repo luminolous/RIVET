@@ -13,11 +13,10 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import mujoco.viewer
 import numpy as np
 import yaml
 
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver
 from rivet.grasping import ArmMover, PickPlace, Stopped, load_grasps
 from rivet.planning import PathPlanner
@@ -178,7 +177,7 @@ def main():
 
     for name in names:
         trials = Trials(name)
-        with mujoco.viewer.launch_passive(trials.robot.model, trials.robot.data) as viewer:
+        with open_viewer(trials.robot) as viewer:
             trials.view = RealTimeView(trials.robot, viewer)
             try:
                 results = [trials.run(seed) for seed in seeds]

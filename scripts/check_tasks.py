@@ -19,11 +19,11 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import mujoco.viewer
+import mujoco
 import numpy as np
 import yaml
 
-from demo_trajectory import RealTimeView
+from demo_trajectory import RealTimeView, open_viewer
 from rivet.control import ArmLimits, IkSolver, plan_line
 from rivet.grasping import HandController, grasp_pose, load_grasps
 from rivet.sim import ARM_JOINTS, HAND_JOINTS, Robot, load_objects
@@ -239,7 +239,7 @@ def show(task, seed, mode):
     for name, start in scene.starts.items():
         robot.set_object_pose(name, *start)
     print(f"{scene.command}\nobjects: {', '.join(scene.kinds)}\nClose the window to exit.")
-    with mujoco.viewer.launch_passive(robot.model, robot.data) as viewer:
+    with open_viewer(robot) as viewer:
         view = RealTimeView(robot, viewer)
         while view.update():
             robot.step()
