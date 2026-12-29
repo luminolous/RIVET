@@ -3,8 +3,8 @@
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Robot model: CAD, tools, MJCF and model checks | Done (2026-12-28) |
-| M1 | Motion: IK, planning and smooth trajectories | Next |
-| M2 | Grasping: fingers, suction and magnet | |
+| M1 | Motion: IK, planning and smooth trajectories | Done (2026-12-29) |
+| M2 | Grasping: fingers, suction and magnet | Next |
 | M3 | Three tasks with the classical controller | |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
@@ -22,7 +22,7 @@ Done when the model matches the CAD design and holds still in simulation.
 
 - Fusion 360 design: `RIVET_robot` v13, `RIVET_tool_suction`, `RIVET_tool_magnet`.
 - `models/rivet.xml`, `models/tools/`, `models/scenes/bench.xml`.
-- `scripts/check_model.py`: 32 of 32 checks passed on MuJoCo 4.2.0 in a cloud Linux workspace. The owner has not yet confirmed it on Windows.
+- `scripts/check_model.py`: 32 of 32 checks passed on MuJoCo 4.2.0, on Linux and on Windows.
 
 ### M1 — Motion
 
@@ -31,6 +31,8 @@ Done when the model matches the CAD design and holds still in simulation.
 - Reachability map of the bench.
 
 Done when random targets in the placement band are reached reliably and the motion has no visible jerk.
+
+Result: `scripts/test_motion.py` reached 200 of 200 random targets from the `ready` pose without collision on the empty bench. The final hand error was at most 0.010 mm and 0.003°, and joint speed stayed below 91% of the design limits. Another 200 of 200 moves between random poses succeeded with a box on the bench. The largest joint jerk in the acceptance test, 199.6 rad/s³, is the smoothness baseline for M5. The map is in `docs/images/reach_map.png`.
 
 ### M2 — Grasping
 

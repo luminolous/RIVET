@@ -15,15 +15,15 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Robot model | Done |
-| M1 | Motion: IK, planning and smooth trajectories | Next |
-| M2 | Grasping: fingers, suction and magnet | |
+| M1 | Motion: IK, planning and smooth trajectories | Done |
+| M2 | Grasping: fingers, suction and magnet | Next |
 | M3 | Three tasks with the classical controller | |
 | M4 | Environment and demonstration data | |
 | M5 | Learned policy from images | |
 | M6 | English instructions | |
 | M7 | Evaluation, demo video and release | |
 
-Only the robot model exists today; the tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the arm can move its hand to targets on the bench. It cannot grasp yet; the tasks and the policy are planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -38,17 +38,42 @@ Only the robot model exists today; the tasks and the policy are planned. Details
 
 Actuator values are estimates; no real motors have been selected.
 
+## Motion
+
+The arm plans a collision-free move to a point 10 cm above the target, then lowers the hand on a straight line. `scripts/test_motion.py` measures this on an empty bench, starting from the same ready pose each time:
+
+| 200 random targets, hand pointing straight down | Result | Goal |
+|---|---|---|
+| Reached without collision | 200 of 200 | 95% |
+| Largest final hand error | 0.010 mm, 0.003° | 2 mm, 1° |
+| Largest distance from the straight line | 0.28 mm | 2 mm |
+| Highest joint speed | 91% of the design limit | 100% |
+
+These are simulation results with ideal joint sensors, not what real hardware would reach. In a separate test, the arm also completed 200 of 200 moves on a bench with a box in the way.
+
+![Map of the bench: the hand reaches a ring-shaped area around the robot base](docs/images/reach_map.png)
+
+The hand reaches about 49% of the bench. Objects will be placed inside the orange band, where every tested hand angle works.
+
 ## Quick start
 
 Requires Python 3.11 or newer.
 
 ```bash
-pip install mujoco numpy
-python scripts/check_model.py
-python -m mujoco.viewer --mjcf=models/scenes/bench.xml
+pip install -e ".[dev,plot]"
+pytest
+python scripts/demo_planning.py
 ```
 
-The second command checks kinematics, mass, contacts, joint motion and hold drift. The third opens the bench scene. A warning about an empty attach prefix is harmless.
+The demo opens a window and moves the arm around a box on the bench. A warning about an empty attach prefix is harmless.
+
+| Command | What it does |
+|---|---|
+| `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
+| `python scripts/test_motion.py` | Runs the 200-target test above, without a window |
+| `python scripts/map_reach.py` | Draws the reach map again |
+| `python scripts/check_model.py` | Checks kinematics, mass, contacts and joint motion of the model |
+| `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene with both tools |
 
 ## Repository
 
@@ -56,7 +81,10 @@ The second command checks kinematics, mass, contacts, joint motion and hold drif
 |---|---|
 | `models/` | MuJoCo models: robot, tools and bench scene |
 | `assets/` | Meshes, CAD export and tool data |
-| `scripts/` | Model checks |
+| `src/rivet/` | Python package: simulation, control and planning |
+| `configs/` | Motion, IK and planning settings |
+| `scripts/` | Checks, tests and demos |
+| `tests/` | Unit tests |
 | `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
 
 ## License
