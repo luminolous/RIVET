@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 
 from rivet.sim import BenchObject, Robot
-from rivet.tasks.places import TaskLayout
+from rivet.tasks.places import Place, TaskLayout
 from rivet.tasks.scenes import Command
 
 Pose = tuple[np.ndarray, np.ndarray]
@@ -57,13 +57,22 @@ def find_problems(
             problems.append(f"{name} does not lie on the bench")
         elif command.kind in (None, kind):
             place = command.place or layout.homes[kind]
-            half = items[kind].size_m[:2] / 2
-            corners = position[:2] + (half * [[1, 1], [1, -1], [-1, 1], [-1, -1]]) @ rotation[:2, :2].T
-            if not all(layout.places[place].contains(corner) for corner in corners):
+            is_round = kind in config["judge"]["round"]
+            if not _lies_inside(layout.places[place], position, rotation, items[kind].size_m, is_round):
                 problems.append(f"{name} is not in {place}")
         elif np.linalg.norm(position - before[name][0]) > config["judge"]["max_shift_m"]:
             problems.append(f"{name} was moved, but not named")
     return problems
+
+
+def _lies_inside(
+    place: Place, position: np.ndarray, rotation: np.ndarray, size_m: np.ndarray, is_round: bool
+) -> bool:
+    """True if the outline of an object, seen from above, is completely inside a place."""
+    if is_round:
+        return place.contains(position, size_m[:2].max() / 2)
+    corners = position[:2] + (size_m[:2] / 2 * [[1, 1], [1, -1], [-1, 1], [-1, -1]]) @ rotation[:2, :2].T
+    return all(place.contains(corner) for corner in corners)
 
 
 class ContactMonitor:

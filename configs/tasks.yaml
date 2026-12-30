@@ -54,3 +54,6 @@ rest:
 judge:
   max_shift_m: 0.005              # objects that are not named must stay this close to their start
   max_height_m: 0.005             # above the bench; higher means it lies on something
+  # Seen from above, these are circles. The corners of the box around them would stick out of a place
+  # that the object itself does not leave. All other objects are measured by their corners.
+  round: [cable, drinking_glass, glass_vial]

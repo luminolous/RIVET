@@ -225,3 +225,44 @@ def test_hand_stays_upright_while_it_carries():
     assert bench.run(command).finished
     assert bench.problems(command) == []
     assert 0.0 < tilt < CONFIGS["planning"]["max_carry_tilt_rad"] + math.radians(2)
+
+
+@pytest.mark.parametrize("kind", CONFIGS["tasks"]["judge"]["round"])
+def test_round_objects_are_circles_in_their_models(kind):
+    robot = Robot(SCENE, [kind])
+    model, data = robot.model, robot.data
+    robot.set_object_pose(kind, [0.0, 0.4, 0.0], 0.0)
+    mujoco.mj_forward(model, data)
+    reach = 0.0
+    for geom in np.flatnonzero(model.geom_bodyid == model.body(kind).id):
+        if not model.geom_contype[geom]:
+            continue
+        axis, size = data.geom_xmat[geom].reshape(3, 3)[:, 2], model.geom_size[geom]
+        centre = data.geom_xpos[geom] - robot.object_pose(kind)[0]
+        if model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_CAPSULE:
+            ends = [centre + side * size[1] * axis for side in (-1, 1)]
+        else:
+            assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_CYLINDER and axis[2] > 0.999
+            ends = [centre]
+        reach = max(reach, *(np.hypot(*end[:2]) + size[0] for end in ends))
+    assert reach == pytest.approx(ITEMS[kind].size_m[:2].max() / 2, abs=1e-4)
+
+
+@pytest.mark.parametrize("kind", CONFIGS["tasks"]["judge"]["round"])
+def test_turn_of_a_round_object_does_not_matter(kind):
+    shelf, radius = LAYOUT.places["shelf"], ITEMS[kind].size_m[0] / 2
+    y = shelf.centre_m[1]
+    edge = shelf.centre_m[0] - shelf.size_m[0] / 2 + radius
+    for yaw in np.radians([0, 20, 45]):
+        inside = judged(Command("tidy"), {kind: kind}, lambda r: r.set_object_pose(kind, [edge + 0.002, y, 0.0], yaw))
+        outside = judged(Command("tidy"), {kind: kind}, lambda r: r.set_object_pose(kind, [edge - 0.002, y, 0.0], yaw))
+        assert inside == [] and outside == [f"{kind} is not in shelf"]
+
+
+def test_other_objects_are_measured_by_their_corners():
+    rack = LAYOUT.places["tool_rack"]
+    middle = [rack.centre_m[0], rack.centre_m[1] + rack.size_m[1] / 2 - 0.03, 0.0]
+    kinds = {"pliers": "pliers"}
+    assert judged(Command("tidy"), kinds, lambda r: r.set_object_pose("pliers", middle, 0.0)) == []
+    turned = judged(Command("tidy"), kinds, lambda r: r.set_object_pose("pliers", middle, math.pi / 4))
+    assert turned == ["pliers is not in tool_rack"]
