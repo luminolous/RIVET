@@ -12,7 +12,7 @@ A classical controller solves the tasks first and produces demonstrations. An im
 
 ![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
 
-*Tidying ten objects, shown at 8x speed. The classical controller does this with exact object poses from the simulator. The learned policy does not exist yet.*
+*Tidying ten objects, shown at 8x speed. This is the classical controller, which reads exact object poses from the simulator. The learned policy works from camera images, see [below](#learned-policy).*
 
 ## Status
 
@@ -23,11 +23,11 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M2 | Grasping with the fingers | Done |
 | M3 | Three tasks with the classical controller | Done |
 | M4 | Environment and demonstration data | Done |
-| M5 | Learned policy from images | Next |
-| M6 | English instructions | |
+| M5 | Learned policy from images | Done |
+| M6 | English instructions | Next |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects with the classical controller. The learned policy is planned. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. Commands are still structured labels, not English sentences. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -114,7 +114,7 @@ This run had no failures, but the controller is not perfect: earlier runs with t
 
 ## Demonstration data
 
-The policy will see the bench through `BenchEnv`, a `gymnasium` environment. It gets a wrist image (128 × 128 px), an overhead image (192 × 128 px) and robot state, and returns a hand pose and finger targets ten times per second. Exact object poses are not part of what it sees.
+The policy sees the bench through `BenchEnv`, a `gymnasium` environment. It gets a wrist image (128 × 128 px), an overhead image (192 × 128 px) and robot state, and returns a hand pose and finger targets ten times per second. Exact object poses are not part of what it sees.
 
 `scripts/record_dataset.py` lets the classical controller solve a scene, replays its actions through the environment without feedback, and keeps what the cameras and sensors showed during the replay. Only commands whose replay succeeds are stored.
 
@@ -125,6 +125,38 @@ The policy will see the bench through `BenchEnv`, a `gymnasium` environment. It 
 | Test | 60 of 60 | 92 | 0.2 GB |
 
 The discarded command was one the controller could not solve. The three parts use separate seeds. The dataset is not in the repository; recording it again takes about 35 minutes on 10 processes.
+
+## Learned policy
+
+The policy learned all three tasks from the demonstrations above. Two small networks, one per camera, find the objects in the images. A transformer reads what they found, the robot state, the command and the free spot for the object, and predicts the next 1.6 seconds of motion.
+
+The final test compares the policy with the classical controller in the same 100 new scenes per task, with 3 to 5 objects on the bench. It ran once, with the policy, the code and the rules fixed beforehand:
+
+| Task | Policy | Goal | 95% range | Classical controller |
+|---|---|---|---|---|
+| Fetch one object | **99 of 100** | 90 | 95 to 100% | 100 of 100 |
+| Sort 1 to 3 objects | **95 of 100** | 80 | 89 to 98% | 100 of 100 |
+| Tidy everything | **72 of 100** | 70 | 63 to 80% | 100 of 100 |
+
+The rules are the same as in the [task test](#tasks). The range shows which true success rates fit the result. For tidy it reaches below the goal, so another 100 scenes could miss it.
+
+**What the policy knows.** While it runs, it gets only camera images, robot state and the command, never exact object poses; a unit test checks this. In training, the object poses recorded in the simulator were used as labels, to teach the two networks where the objects are in the images. The places on the bench, such as bins and shelf, are fixed and known. The classical controller has an advantage in this comparison, because it reads exact object poses.
+
+| | |
+|---|---|
+| Size | 5.8 million parameters, plus 0.9 million for each camera network |
+| Policy training | 48 minutes on a laptop RTX 4050, at most 352 MB of GPU memory |
+| One step with both images | 18 ms in the median, at most 81 ms, on 4 CPU threads |
+| Joint jerk (99% quantile) | 191 to 209 rad/s³, against 72 to 75 rad/s³ for the classical controller |
+
+Known limitations:
+
+- **Tidy.** The policy is told about one object at a time and does not know where the others are, so it cannot avoid them. Of the 28 failed scenes, 14 ended with an object tipped over or fallen, 6 with a collision, and 8 ran out of time.
+- **Wrist limit.** The policy always turns the hand the short way, even when the wrist has no room left. The arm then jerks or stops, and sometimes the object slips out of the fingers. The wrist reached its limit in 29 of the 100 tidy scenes, and 17 of those were solved.
+- **Screws.** All 5 failed sort scenes were with screws; 18 of 23 screw scenes were solved.
+- **Only the end counts.** A scene is judged by where the objects end up. An object that is dropped and lands in its place would count as a success. This was seen once in earlier scenes, but in none of the solved test scenes.
+
+The [training notebook](notebooks/training.ipynb) shows the dataset, the training curves, all results and scenes that went well or wrong.
 
 ## Quick start
 
@@ -154,15 +186,29 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 | `python scripts/check_model.py` | Checks kinematics, mass, contacts and joint motion of the model |
 | `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene |
 
+To train and test the policy, record the training and validation data first. Then:
+
+```bash
+pip install -e ".[plot,train]"
+python scripts/train_finder.py --camera wrist_cam
+python scripts/train_finder.py --camera overhead_cam
+python scripts/find_objects.py --config policy_images
+python scripts/train_policy.py --config policy_images --name all_images
+python scripts/evaluate_policy.py --run all_images --config policy_images
+```
+
+The camera networks train on the CPU, about 50 minutes each; the policy trains on the GPU. The trained weights are not in the repository. `scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` is the final test above; it accepts only the tested weights.
+
 ## Repository
 
 | Path | Contents |
 |---|---|
 | `models/` | MuJoCo models: robot, objects and bench scenes |
 | `assets/` | Meshes and CAD export |
-| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment and data |
-| `configs/` | Motion, IK, planning, object, grasp, task, environment and dataset settings |
-| `scripts/` | Checks, tests and demos |
+| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment, data and policy |
+| `configs/` | Motion, IK, planning, object, grasp, task, environment, dataset and policy settings |
+| `scripts/` | Checks, tests, training and demos |
+| `notebooks/` | Training notebook, saved with its results |
 | `tests/` | Unit tests |
 | `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
 

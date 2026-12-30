@@ -7,8 +7,8 @@
 | M2 | Grasping with the fingers | Done (2026-12-29) |
 | M3 | Three tasks with the classical controller | Done (2026-12-29) |
 | M4 | Environment and demonstration data | Done (2026-12-29) |
-| M5 | Learned policy from images | Next |
-| M6 | English instructions | |
+| M5 | Learned policy from images | Done (2026-12-31) |
+| M6 | English instructions | Next |
 | M7 | Evaluation, demo video and release | |
 | M8 | Extensions (optional) | |
 
@@ -73,6 +73,12 @@ Result: `scripts/test_replay.py` replayed 50 of 50 recorded commands from their 
 - Action chunks, blending and interpolation for smooth motion.
 
 Done when the image policy completes all three tasks on known objects within the 6 GB GPU limit.
+
+Result: `scripts/test_policy.py` ran once on 100 new scenes per task with 3 to 5 objects. The policy solved 99 for fetch, 95 for sort and 72 for tidy; the goals were 90, 80 and 70. The classical controller, which reads exact object poses, solved all 300. Training took 48 minutes and at most 352 MB of GPU memory. One policy step takes 18 ms in the median and at most 81 ms on the CPU. The motion is rougher than that of the controller: the 99% quantile of the joint jerk is 191 to 209 rad/s³ against 72 to 75 rad/s³. `notebooks/training.ipynb` shows the details.
+
+Recorded object poses were used as labels in training. The running policy never gets them.
+
+Limits: the policy is told about one object at a time, so it cannot avoid the others while tidying. It also turns the hand the short way when the wrist is at its limit, and then jerks or stops.
 
 ### M6 — Language
 
