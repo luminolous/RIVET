@@ -58,6 +58,8 @@ class Eyes:
         """The object to move now, and where it goes. None until the images show one."""
         self.is_new_move = False
         """Whether the last look began a new move."""
+        self.is_done = False
+        """Whether the last move is over and the images show nothing else to do."""
 
     def start(self, task: str, kind: str | None, place: str | None) -> None:
         """Forget everything and begin with a new command."""
@@ -75,6 +77,7 @@ class Eyes:
                 chosen = self._planner.guess(self._tracker)
             if chosen is not None:
                 self.goal, self.is_new_move, self._must_choose = chosen, True, False
+        self.is_done = self._must_choose
         estimate = self._tracker.update(observation, findings)
         if not self._must_choose and self._planner.is_over(self._tracker, observation):
             self._planner.close(self.goal)
@@ -142,6 +145,8 @@ class Policy:
         if (object_pose is not None) != self.uses_exact_poses:
             raise ValueError("this model " + ("needs" if self.uses_exact_poses else "must not get") + " object poses")
         known = self._eyes.look(observation) if self._eyes is not None else {"object_pose": object_pose}
+        if self._eyes is not None and self._eyes.is_done:
+            return self._last_action  # stay where it is, but keep looking
         if self._eyes is not None and self._eyes.is_new_move:
             self._command = self._encoder.encode(self._task, self._eyes.goal.kind, self._eyes.goal.place)
             self._steps, self._chunks = 0, []
@@ -154,6 +159,7 @@ class Policy:
         self._steps += 1
         action = (weights[:, None] * present).sum(0) / weights.sum()
         action[2] = max(action[2], self._min_height_m)
+        self._last_action = action
         return action
 
     def _predict(self, observation: Mapping[str, np.ndarray], known: Mapping[str, np.ndarray]) -> np.ndarray:

@@ -21,21 +21,25 @@ def load(name):
 
 OBSERVATION, CONFIG, TASKS = load("observation"), load("finder"), load("tasks")
 KINDS = list(CONFIG["symmetry"])
-OVERHEAD = Cameras(OBSERVATION).view("overhead_cam", ARM)
+VIEWS = {camera: Cameras(OBSERVATION).view(camera, ARM) for camera in ("wrist_cam", "overhead_cam")}
 EMPTY = {"arm_positions_rad": ARM, "finger_touch_n": np.zeros(3)}
 
 
-def bench(objects):
-    """What the overhead camera finds if objects lie at these places. The wrist camera sees nothing."""
-    pixels, share = torch.zeros(1, len(KINDS), SPOTS, 2), torch.zeros(1, len(KINDS), SPOTS)
-    for kind, spots in objects.items():
-        for number, spot in enumerate(spots):
-            pixels[0, KINDS.index(kind), number] = torch.tensor(OVERHEAD.project(np.array([[*spot, 0.0]]))[0][0])
-            share[0, KINDS.index(kind), number] = 0.96 / len(spots)
-    direction = torch.zeros(1, len(KINDS), SPOTS, 2)
-    direction[..., 0] = 1.0
-    nothing = Findings(pixels, direction, torch.zeros_like(share))
-    return {"overhead_cam": Findings(pixels, direction, share), "wrist_cam": nothing}
+def bench(objects, blind=()):
+    """What the cameras find if objects lie at these places. Cameras in `blind` see nothing."""
+    result = {}
+    for camera, view in VIEWS.items():
+        pixels, share = torch.zeros(1, len(KINDS), SPOTS, 2), torch.zeros(1, len(KINDS), SPOTS)
+        for kind, spots in objects.items():
+            found = [view.project(np.array([[*spot, 0.0]])) for spot in spots]
+            visible = [pixel[0] for pixel, inside in found if inside[0] and camera not in blind]
+            for number, pixel in enumerate(visible):
+                pixels[0, KINDS.index(kind), number] = torch.tensor(pixel)
+                share[0, KINDS.index(kind), number] = 0.96 / len(visible)
+        direction = torch.zeros(1, len(KINDS), SPOTS, 2)
+        direction[..., 0] = 1.0
+        result[camera] = Findings(pixels, direction, share)
+    return result
 
 
 @pytest.fixture
@@ -105,6 +109,7 @@ def test_a_move_is_over_when_the_hand_rose_after_it_let_go(parts):
     planner.start("tidy", None, None)
     seen = bench({"pcb": [hand]})
     goal = planner.choose(tracker, EMPTY, seen)
+    tracker.update(EMPTY, seen)
     held = {**EMPTY, "finger_touch_n": np.full(3, 4.0)}
     for _ in range(CONFIG["moves"]["min_held_steps"]):
         tracker.update(held, seen)
@@ -118,10 +123,42 @@ def test_a_move_is_over_when_the_hand_rose_after_it_let_go(parts):
     # It was let go outside its place, so the slot is still free.
     planner.close(goal)
     np.testing.assert_array_equal(planner.goal("pcb").slot, goal.slot)
-    assert planner.choose(tracker, raised, seen).kind == "pcb"
+    assert planner.choose(tracker, EMPTY, seen).kind == "pcb"
 
 
 def test_copies_in_the_config_match_the_scenes():
     copies = {kind for kind, count in TASKS["scenes"]["max_copies"].items() if count > 1}
     assert set(CONFIG["tracker"]["copies"]) == copies
     assert max(TASKS["scenes"]["max_copies"].values()) <= SPOTS
+
+
+def test_the_wrist_camera_decides_what_is_under_the_hand(parts):
+    _, tracker = parts
+    hand = tracker.hand_position_m(EMPTY)[:2]
+    ghost = bench({"nut": [hand], "pcb": [(-0.2, 0.5)]}, blind=("wrist_cam",))
+    assert [kind for kind, _, _ in tracker.candidates(EMPTY, ghost, ["nut", "pcb"])] == ["pcb"]
+
+
+def test_an_object_that_cannot_be_grasped_waits(parts):
+    planner, tracker = parts
+    hand = tracker.hand_position_m(EMPTY)[:2]
+    seen = bench({"pcb": [hand], "cable": [hand + [0.1, 0.0]]})
+    planner.start("tidy", None, None)
+    assert planner.choose(tracker, EMPTY, seen).kind == "pcb"
+    for step in range(CONFIG["moves"]["max_search_steps"]):
+        tracker.update(EMPTY, seen)
+        assert planner.is_over(tracker, EMPTY) == (step == CONFIG["moves"]["max_search_steps"] - 1)
+    goal = planner.choose(tracker, EMPTY, seen)
+    assert goal.kind == "cable"
+    planner.fill(goal)
+    assert planner.choose(tracker, EMPTY, seen).kind == "pcb"
+
+
+def test_touching_something_far_from_the_object_is_not_holding_it(parts):
+    _, tracker = parts
+    hand = tracker.hand_position_m(EMPTY)[:2]
+    for away, held in ((0.02, True), (0.15, False)):
+        tracker.start("pcb")
+        tracker.update(EMPTY, bench({"pcb": [hand + [away, 0.0]]}))
+        tracker.update({**EMPTY, "finger_touch_n": np.full(3, 4.0)}, bench({"pcb": [hand + [away, 0.0]]}))
+        assert tracker.is_holding == held

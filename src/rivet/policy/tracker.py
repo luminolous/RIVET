@@ -86,8 +86,11 @@ class ObjectTracker:
     ) -> list[tuple[str, np.ndarray, float]]:
         """Kind, x and y, and confidence of the objects that the images show now.
 
-        An object that both cameras see is listed once, where the wrist camera sees it.
+        An object that both cameras see is listed once, where the wrist camera sees it. What only the overhead
+        camera reports, although the wrist camera looks at the same spot, is not there.
         """
+        near_view = self._cameras.view(WRIST, observation["arm_positions_rad"])
+        border = self._config["border_px"]
         found: list[tuple[str, np.ndarray, float]] = []
         for camera in (WRIST, OVERHEAD):
             view = self._cameras.view(camera, observation["arm_positions_rad"])
@@ -99,6 +102,10 @@ class ObjectTracker:
                     single = kind not in self._copies
                     if earlier and (single or min(np.linalg.norm(spot - e) for e in earlier) < self._config["same_m"]):
                         continue
+                    if camera == OVERHEAD:
+                        pixel = near_view.project(np.array([[*spot, 0.0]]))[0][0]
+                        if (pixel >= border).all() and (pixel <= np.array(near_view.size) - border).all():
+                            continue
                     found.append((kind, spot, float(certain)))
         return found
 
@@ -128,7 +135,9 @@ class ObjectTracker:
 
         self.unseen_steps += 1
         pressing = (observation["finger_touch_n"] > self._config["holding_n"]).sum()
-        if pressing >= self._config["holding_fingers"]:
+        # Fingers that touch something far from the object do not hold it.
+        reach = np.linalg.norm(self._last[0][:2] - hand_position[:2])
+        if pressing >= self._config["holding_fingers"] and (self._held or reach <= self._config["max_reach_m"]):
             if self._held is None:
                 position, code = self._last
                 self._held = hand_rotation.T @ (position - hand_position), self._angle(code) - hand_yaw

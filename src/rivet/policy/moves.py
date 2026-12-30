@@ -47,11 +47,13 @@ class MovePlanner:
         self._kinds = [kind] if kind else list(self._layout.homes)
         self._place = place
         self._taken: list[np.ndarray] = []
+        self._postponed: list[np.ndarray] = []
         self.chosen_spot = np.zeros(2)
         self._begin_move()
 
     def _begin_move(self) -> None:
         self._held_steps = 0
+        self._search_steps = 0
         self._released: tuple[float, np.ndarray] | None = None
         self._empty_steps = 0
 
@@ -65,6 +67,7 @@ class MovePlanner:
     def fill(self, goal: Goal) -> None:
         """Remember that an object lies in a slot now."""
         self._taken.append(goal.slot)
+        self._postponed = []
 
     def choose(
         self,
@@ -89,7 +92,8 @@ class MovePlanner:
             on_bench = (spot >= self._low).all() and (spot <= self._high).all()
             if on_bench and not target.contains(spot):
                 unsure = confidence < self._config["min_confidence"]
-                order = (1.0, -confidence) if unsure else (0.0, float(np.linalg.norm(spot - hand)))
+                later = any(np.linalg.norm(spot - p) < self._config["same_spot_m"] for p in self._postponed)
+                order = (later, unsure, -confidence if unsure else float(np.linalg.norm(spot - hand)))
                 waiting.append((order, kind, spot))
         if not waiting:
             return None
@@ -108,7 +112,8 @@ class MovePlanner:
     def is_over(self, tracker: ObjectTracker, observation: Mapping[str, np.ndarray]) -> bool:
         """Call once per step after the tracker. True once the hand let go of the object and moved away.
 
-        Also true if the chosen copy was never where it seemed to be.
+        Also true if the chosen copy was never where it seemed to be, or if the hand did not get hold of the
+        object. The object then waits until another one was moved.
         """
         height = float(tracker.hand_position_m(observation)[2])
         if tracker.is_holding:
@@ -117,6 +122,10 @@ class MovePlanner:
             self._last_height, self._last_place = height, tracker.position_m.copy()
             return False
         if self._held_steps < self._config["min_held_steps"]:
+            self._search_steps += 1
+            if self._search_steps >= self._config["max_search_steps"]:
+                self._postponed.append(tracker.position_m[:2].copy())
+                return True
             return not self._single and tracker.unseen_steps >= self._config["max_unseen_steps"]
         if self._released is None:
             self._released = self._last_height, self._last_place
