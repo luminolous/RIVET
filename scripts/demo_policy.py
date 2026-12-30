@@ -6,6 +6,8 @@ Run from any folder:
 python scripts/demo_policy.py --run NAME [--only success|failure] [--scenes tidy:2050104 ...] [--speed 1]
 python scripts/demo_policy.py --run NAME --record --scenes tidy:2050104 ... [--jobs 5]
 Without --scenes, all recordings are played. Closing the window goes on to the next scene.
+The bottom left shows what the cameras of the robot see, in the size and at the rate the policy gets it.
+--no-cameras leaves these pictures out. They need Pillow, which comes with the `plot` extra.
 """
 
 import argparse
@@ -16,12 +18,14 @@ from concurrent.futures import ProcessPoolExecutor
 
 import mujoco
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from evaluate_policy import prepare  # first, because it limits the threads of the libraries
 from check_tasks import load_config
 from demo_trajectory import STEPS_PER_FRAME, open_viewer
 from rivet.envs import BenchEnv
 from rivet.envs.bench_env import SCENE
+from rivet.envs.observation import Observer
 from rivet.policy.evaluation import run_scene
 from rivet.sim import Robot
 from rivet.tasks import TASKS
@@ -29,6 +33,9 @@ from train_policy import RUNS
 
 START_PAUSE_S = 1.5
 END_PAUSE_S = 2.5
+FRAMES_PER_IMAGE = 6  # about 10 images per second, like the policy
+PANEL_SHARE = 0.27  # height of the camera images in the window
+PANEL_GAP = 10  # pixels
 
 
 class RecordingEnv(BenchEnv):
@@ -79,7 +86,41 @@ def describe(row):
     return f"{command}, seed {row['seed']}, {row['objects']} objects: {end}"
 
 
-def play(path, speed):
+def draw_images(robot, frames):
+    """What each camera of the robot sees during a recording, as lists of images by camera name."""
+    images = {}
+    with Observer(robot, load_config("observation")) as observer:
+        for frame in frames[::FRAMES_PER_IMAGE]:
+            robot.data.qpos[:] = frame
+            mujoco.mj_forward(robot.model, robot.data)
+            for name, image in observer.images().items():
+                images.setdefault(name, []).append(image)
+    return images
+
+
+def lay_out(images, window):
+    """Named images side by side in the bottom left of a window, as `Handle.set_images` takes them."""
+    height = round(PANEL_SHARE * window.height)
+    title = max(12, height // 10)
+    font = ImageFont.load_default(title)
+    left, panels = window.left + PANEL_GAP, []
+    for name, image in images.items():
+        width = round(height * image.shape[1] / image.shape[0])
+        panel = Image.new("RGB", (width, height + title + 6), (30, 30, 36))
+        panel.paste(Image.fromarray(image).resize((width, height), Image.Resampling.NEAREST), (0, title + 6))
+        ImageDraw.Draw(panel).text((6, 1), name, font=font, fill=(255, 255, 255))
+        panels.append((mujoco.MjrRect(left, window.bottom + PANEL_GAP, *panel.size), np.asarray(panel)))
+        left += width + PANEL_GAP
+    return panels
+
+
+def make_room(camera):
+    """Move the view so that the bench stands above the camera images."""
+    camera.lookat[2] -= 0.12
+    camera.distance *= 1.1
+
+
+def play(path, speed, with_cameras=True):
     """Show one recording in a window. Returns early if the window is closed."""
     with np.load(path) as file:
         frames, about = file["frames"], json.loads(str(file["about"]))
@@ -87,23 +128,31 @@ def play(path, speed):
     frame_s = STEPS_PER_FRAME * robot.model.opt.timestep
     print(f"{describe(about['row'])}, {len(frames) * frame_s:.0f} s", flush=True)
     events = list(about["events"])
+    images = draw_images(robot, frames) if with_cameras else {}
 
-    def show(frame):
-        robot.data.qpos[:] = frame
+    def show(number):
+        robot.data.qpos[:] = frames[number]
         mujoco.mj_forward(robot.model, robot.data)
+        window = viewer.viewport
+        if images and number % FRAMES_PER_IMAGE == 0 and window is not None and window.height > 0:
+            present = {name: series[number // FRAMES_PER_IMAGE] for name, series in images.items()}
+            viewer.set_images(lay_out(present, window))
         viewer.sync()
 
     viewer = open_viewer(robot)
     try:
-        show(frames[0])
+        if images:
+            with viewer.lock():
+                make_room(viewer.cam)
+        show(0)
         time.sleep(START_PAUSE_S)
         start = time.perf_counter()
-        for number, frame in enumerate(frames):
+        for number in range(len(frames)):
             if not viewer.is_running():
                 return
             while events and events[0][0] <= number * frame_s:
                 print("    {:.1f} s: collision, {}".format(*events.pop(0)), flush=True)
-            show(frame)
+            show(number)
             time.sleep(max(0.0, number * frame_s / speed - (time.perf_counter() - start)))
         for event in events:
             print("    {:.1f} s: collision, {}".format(*event), flush=True)
@@ -118,6 +167,7 @@ def main():
     parser.add_argument("--scenes", type=read_scene, nargs="+", metavar="TASK:SEED")
     parser.add_argument("--only", choices=("success", "failure"), help="play only scenes that ended like this")
     parser.add_argument("--speed", type=float, default=1.0, help="how much faster than real to play")
+    parser.add_argument("--no-cameras", action="store_true", help="do not show what the robot's cameras see")
     parser.add_argument("--record", action="store_true", help="run the scenes and save them; opens no window")
     parser.add_argument("--config", default="policy_images", help="file in configs/ with the execution settings")
     parser.add_argument("--jobs", type=int, default=5, help="processes; each needs about 1 GB of memory")
@@ -146,7 +196,7 @@ def main():
         with np.load(path) as file:
             success = json.loads(str(file["about"]))["row"]["success"]
         if args.only is None or success == (args.only == "success"):
-            play(path, args.speed)
+            play(path, args.speed, not args.no_cameras)
     return 0
 
 
