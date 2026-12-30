@@ -21,7 +21,11 @@ STEPS_PER_FRAME = 8  # about 60 frames per second with 2 ms physics steps
 
 def open_viewer(robot):
     """Open a window that shows only the scene. Tab and Shift+Tab bring the side panels back."""
-    return mujoco.viewer.launch_passive(robot.model, robot.data, show_left_ui=False, show_right_ui=False)
+    viewer = mujoco.viewer.launch_passive(robot.model, robot.data, show_left_ui=False, show_right_ui=False)
+    # The window ignores the direction of view in the scene file and would start behind the robot.
+    with viewer.lock():
+        mujoco.mjv_defaultFreeCamera(robot.model, viewer.cam)
+    return viewer
 
 
 class RealTimeView:
