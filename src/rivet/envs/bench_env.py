@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import gymnasium
@@ -68,6 +68,8 @@ class BenchEnv(gymnasium.Env):
         """The simulated robot. For the classical controller and tests; a policy must not use it."""
         self.scene: TaskScene | None = None
         """The scene with its exact start poses. The same restriction applies."""
+        self.on_step: Callable[[], None] | None = None
+        """Called after every physics step of `step`. For recording and display; it must not change anything."""
 
         low, high = np.full(ACTION_SIZE, -1.0), np.full(ACTION_SIZE, 1.0)
         low[POSITION], high[POSITION] = np.array([self._config["workspace_m"][axis] for axis in "xyz"]).T
@@ -159,6 +161,8 @@ class BenchEnv(gymnasium.Env):
             robot.set_arm_targets(*self._arm.sample(i * dt))
             robot.set_hand_targets(self._fingers.sample(i * dt)[0])
             robot.step()
+            if self.on_step is not None:
+                self.on_step()
             self._monitor.update(self._monitor.held_object(self._named))
             at_rest = at_rest and self._objects_at_rest()
         self._steps += 1

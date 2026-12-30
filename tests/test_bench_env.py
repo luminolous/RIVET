@@ -125,6 +125,21 @@ def test_same_seed_and_actions_give_the_same_episode(env):
     assert not np.array_equal(first[0]["overhead_cam"], other[0]["overhead_cam"])
 
 
+def test_watching_the_physics_steps_changes_nothing(blind_env):
+    ends, times = [], []
+    for watch in (None, lambda: times.append(blind_env.robot.data.time)):
+        blind_env.reset(seed=3, options={"task": "fetch"})
+        blind_env.on_step = watch
+        try:
+            blind_env.step(blind_env.action_space.low)
+        finally:
+            blind_env.on_step = None
+        ends.append(blind_env.robot.data.qpos.copy())
+    assert np.array_equal(*ends)
+    assert np.allclose(np.diff(times), blind_env.robot.model.opt.timestep)
+    assert len(times) == round(blind_env.period_s / blind_env.robot.model.opt.timestep)
+
+
 @pytest.mark.parametrize("task, seed", [("fetch", 1), ("fetch", 2), ("sort", 1)])
 def test_a_task_is_completed_through_actions_alone(blind_env, task, seed):
     blind_env.reset(seed=seed, options={"task": task})

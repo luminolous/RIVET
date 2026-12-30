@@ -37,19 +37,24 @@ COURSES = 3  # successes and failures whose course is kept, per task
 _ready = None
 
 
+def prepare(path, execution, env_type=BenchEnv):
+    """The environment and the policy of a checkpoint."""
+    torch.set_num_threads(1)
+    model, config, _ = load_model(path)
+    config = {**config, "execution": execution}
+    configs = {name: load_config(name) for name in CONFIG_NAMES}
+    if config["exact_poses"]:
+        configs["observation"] = {"cameras": {}}
+    encoder = CommandEncoder(load_layout(configs["tasks"]))
+    eyes = load_eyes(path, load_config("finder"), configs["observation"], configs["tasks"])
+    return env_type(configs), Policy(model, config, encoder, eyes=eyes)
+
+
 def run(job):
     global _ready
     path, seed, task, execution = job
     if _ready is None:
-        torch.set_num_threads(1)
-        model, config, _ = load_model(path)
-        config = {**config, "execution": execution}
-        configs = {name: load_config(name) for name in CONFIG_NAMES}
-        if config["exact_poses"]:
-            configs["observation"] = {"cameras": {}}
-        encoder = CommandEncoder(load_layout(configs["tasks"]))
-        eyes = load_eyes(path, load_config("finder"), configs["observation"], configs["tasks"])
-        _ready = BenchEnv(configs), Policy(model, config, encoder, eyes=eyes)
+        _ready = prepare(path, execution)
     return run_scene(*_ready, seed, task)
 
 
