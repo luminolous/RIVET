@@ -58,7 +58,6 @@ class BenchEnv(gymnasium.Env):
         self._layout = load_layout(configs["tasks"])
         self.items = {n: i for n, i in load_objects(configs["objects"]).items() if not i.held_back}
         """The objects that can appear, by kind."""
-        """The objects that can appear, by kind."""
         self._grasps = load_grasps(configs["grasping"])
         self._limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
         self._ik = IkSolver(configs["ik"])
@@ -92,15 +91,22 @@ class BenchEnv(gymnasium.Env):
     def reset(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
-        """Draw a new scene. `options` may hold `task` and `mode` for this episode only."""
+        """Draw a new scene. `options` may hold `task` and `mode` for this episode only.
+
+        Instead of these, it may hold `scene`, a `TaskScene` to start from. Then nothing is drawn. The same objects
+        can so be used with another command. A kind to fetch must be there once, as in the drawn scenes.
+        """
         super().reset(seed=seed)
         options = options or {}
         task, mode = self._checked(options.get("task", self._task), options.get("mode", self._mode))
-        if task is None:
-            task = TASKS[self.np_random.integers(len(TASKS))]
-        self.scene = sample_scene(
-            task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
-        )
+        self.scene = options.get("scene")
+        if self.scene is None:
+            if task is None:
+                task = TASKS[self.np_random.integers(len(TASKS))]
+            self.scene = sample_scene(
+                task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
+            )
+        self._check_scene(self.scene)
         self.close()
         self.robot = robot = Robot(SCENE, self.scene.kinds)
         for name, start in self.scene.starts.items():
@@ -192,6 +198,12 @@ class BenchEnv(gymnasium.Env):
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}; available: {MODES}")
         return task, mode
+
+    @staticmethod
+    def _check_scene(scene: TaskScene) -> None:
+        command, count = scene.command, list(scene.kinds.values()).count(scene.command.kind)
+        if command.kind is not None and (count == 0 or command.task == "fetch" and count > 1):
+            raise ValueError(f"the scene holds {count} objects of the kind {command.kind!r}, cannot {command.task}")
 
     def _solve_arm(self, action: np.ndarray) -> None:
         """Follow the hand pose from the last one in small steps, so the arm never changes its posture."""

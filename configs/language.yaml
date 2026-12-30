@@ -151,6 +151,9 @@ sort:
     - Place all of the {os} in the {bin}.
     - Drop the {os} into the {bin}.
     - Move the {os} to the {bin}.
+    # These two are also refused for objects without a slot, so the reader must see both sides of them.
+    - Move the {o} to the {bin}.
+    - Drop the {o} into the {bin}, please.
     - Move every {o} to the {bin}.
     - Bring the {os} to the {bin}.
     - Take the {os} to the {bin}.

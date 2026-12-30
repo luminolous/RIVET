@@ -2,6 +2,7 @@
 
 import math
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ from gymnasium.utils.env_checker import check_env
 from rivet.control import downward_rotation
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, decode_rotation, encode_action
 from rivet.grasping import HandController, grasp_pose, load_grasps
-from rivet.tasks import load_layout
+from rivet.tasks import Command, load_layout
 
 CONFIGS_DIR = Path(__file__).resolve().parents[1] / "configs"
 CONFIGS = {
@@ -155,6 +156,22 @@ def test_a_task_is_completed_through_actions_alone(blind_env, task, seed):
     assert reward == 1.0 and info["success"], info
     assert not info["collisions"] and info["unreachable"] == 0
     assert info["speed_ratio"] < 1.0
+
+
+def test_a_given_scene_is_used_with_another_command(blind_env):
+    blind_env.reset(seed=3, options={"task": "fetch"})
+    first = blind_env.scene
+    other = next(kind for kind in first.kinds.values() if kind != first.command.kind)
+    scene = replace(first, command=Command("fetch", other, "hand_over_zone"))
+    _, info = blind_env.reset(seed=4, options={"scene": scene})
+    assert info["command"]["kind"] == other
+    assert blind_env.scene.starts is first.starts and set(blind_env.robot.objects) == set(first.kinds)
+    absent = next(kind for kind in blind_env.items if kind not in first.kinds.values())
+    with pytest.raises(ValueError, match="cannot fetch"):
+        blind_env.reset(options={"scene": replace(first, command=Command("fetch", absent, "hand_over_zone"))})
+    twins = replace(scene, kinds=dict.fromkeys(first.kinds, other))
+    with pytest.raises(ValueError, match="cannot fetch"):
+        blind_env.reset(options={"scene": twins})
 
 
 def hold_still(blind_env):

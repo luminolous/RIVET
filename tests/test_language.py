@@ -141,6 +141,11 @@ def test_keyword_matcher(text, command):
     assert MATCHER.read(text) == command
 
 
+def test_refusing_depends_on_the_object_and_not_on_the_wording():
+    """A wording that is only ever refused in training teaches the reader to refuse the wording itself."""
+    assert set(CONFIG["no_command"]["not_sortable"]["training"]) <= set(CONFIG["sort"]["training"])
+
+
 def test_labels_leave_out_what_a_sentence_does_not_say():
     kinds = list(LAYOUT.homes)
     assert labels_of(None, LAYOUT) == (REFUSE, -100, -100)

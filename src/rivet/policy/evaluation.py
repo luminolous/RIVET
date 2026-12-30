@@ -9,6 +9,7 @@ import numpy as np
 
 from rivet.envs import BenchEnv
 from rivet.policy.execution import Policy
+from rivet.tasks import TaskScene
 
 LIFTED_M = 0.02
 
@@ -61,9 +62,14 @@ def measure_jerk(speeds_rad_s: np.ndarray, timestep_s: float) -> tuple[float, fl
     return float(np.sqrt((jerk**2).mean())), float(np.quantile(np.abs(jerk).max(1), 0.99))
 
 
-def run_scene(env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "some") -> dict[str, Any]:
-    """Run one scene to its end. Returns one row for the result table and the course of the scene."""
-    observation, info = env.reset(seed=seed, options={"task": task, "mode": mode})
+def run_scene(
+    env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "some", scene: TaskScene | None = None
+) -> dict[str, Any]:
+    """Run one scene to its end. Returns one row for the result table and the course of the scene.
+
+    With `scene`, this scene is run, and `seed` and `mode` only appear in the row.
+    """
+    observation, info = env.reset(seed=seed, options={"task": task, "mode": mode, "scene": scene})
     command, robot = env.scene.command, env.robot
     named = [number for number, name in enumerate(robot.objects) if command.kind in (None, env.scene.kinds[name])]
     if policy.uses_exact_poses and command.task != "fetch":
