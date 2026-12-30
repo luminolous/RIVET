@@ -39,7 +39,10 @@ training:
 
 # How the answers of both cameras are combined over time.
 tracker:
-  holding_n: 0.2              # all three fingers press harder than this; as in configs/grasping.yaml
+  # The object is held while this many fingers press harder than holding_n. Two are enough: the third
+  # often does not touch the circuit board.
+  holding_fingers: 2
+  holding_n: 0.2              # as in configs/grasping.yaml
   # memory: weight that older images keep per step. min_weight: below it, the camera does not count.
   wrist_cam: {min_confidence: 0.5, memory: 0.5, min_weight: 0.01}
   overhead_cam: {min_confidence: 0.2, memory: 0.95, min_weight: 0.01}

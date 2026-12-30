@@ -64,7 +64,8 @@ class ObjectTracker:
         hand_yaw = float(np.arctan2(hand_rotation[1, 0], hand_rotation[0, 0]))
         confidence = np.array([float(findings[camera].confidence[row, self._kind]) for camera in (WRIST, OVERHEAD)])
 
-        if observation["finger_touch_n"].min() > self._config["holding_n"]:
+        pressing = (observation["finger_touch_n"] > self._config["holding_n"]).sum()
+        if pressing >= self._config["holding_fingers"]:
             if self._held is None:
                 position, code = self._last
                 self._held = hand_rotation.T @ (position - hand_position), self._angle(code) - hand_yaw

@@ -181,3 +181,17 @@ def test_the_tracker_remembers_prefers_the_wrist_and_follows_the_hand():
     around = np.array([[c, -s], [s, c]])
     np.testing.assert_allclose(moved.position_m[:2], around @ begin.position_m[:2], atol=1e-6)
     np.testing.assert_allclose(moved.direction, around @ begin.direction, atol=1e-6)
+
+
+@pytest.mark.parametrize(("touch", "held"), [((1.0, 0.0, 0.0), False), ((4.0, 4.0, 0.0), True)])
+def test_two_fingers_are_enough_to_hold_an_object(touch, held):
+    tracker = ObjectTracker(CONFIG, OBSERVATION)
+    tracker.start("pcb")
+    observation = {"arm_positions_rad": ARM, "finger_touch_n": np.zeros(3)}
+    views = {camera: CAMERAS.view(camera, ARM) for camera in ("overhead_cam", "wrist_cam")}
+    first = {camera: seen(view, (0.0, 0.41), 0.0, 1, 0.9) for camera, view in views.items()}
+    tracker.update(observation, first)
+    # The cameras say that it moved. A held object stays where it is in the hand.
+    later = {camera: seen(view, (0.05, 0.41), 0.0, 1, 0.9) for camera, view in views.items()}
+    found = tracker.update({**observation, "finger_touch_n": np.array(touch)}, later)
+    assert (abs(found.position_m[0]) < 1e-4) == held
