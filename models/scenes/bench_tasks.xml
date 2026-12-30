@@ -10,7 +10,7 @@
   <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="100"/>
   <visual>
     <headlight ambient="0.35 0.35 0.35" diffuse="0.4 0.4 0.4" specular="0.1 0.1 0.1"/>
-    <global offwidth="1280" offheight="960" azimuth="130" elevation="-20"/>
+    <global offwidth="1280" offheight="960" azimuth="-90" elevation="-35"/>
     <quality shadowsize="4096"/>
   </visual>
   <default>
@@ -21,7 +21,7 @@
       <geom type="box" contype="0" conaffinity="0" mass="0"/>
     </default>
   </default>
-  <statistic center="0 0.2 0.3" extent="1.0"/>
+  <statistic center="0 0.27 0.12" extent="1.0"/>
   <asset>
     <texture name="sky" type="skybox" builtin="gradient" rgb1="0.82 0.84 0.9" rgb2="0.45 0.47 0.55" width="256" height="256"/>
     <texture name="floor" type="2d" builtin="checker" rgb1="0.36 0.37 0.42" rgb2="0.32 0.33 0.38" width="256" height="256"/>
