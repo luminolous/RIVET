@@ -80,10 +80,13 @@ def record(job):
     return row
 
 
+def command_of(row):
+    return " ".join(word for word in (row["task"], row["kind"], row["place"]) if word)
+
+
 def describe(row):
-    command = " ".join(word for word in (row["task"], row["kind"], row["place"]) if word)
     end = "success" if row["success"] else f"FAILURE, {row['cause']} ({row['details']})"
-    return f"{command}, seed {row['seed']}, {row['objects']} objects: {end}"
+    return f"{command_of(row)}, seed {row['seed']}, {row['objects']} objects: {end}"
 
 
 def draw_images(robot, frames):
@@ -140,6 +143,8 @@ def play(path, speed, with_cameras=True):
         viewer.sync()
 
     viewer = open_viewer(robot)
+    # MuJoCo 4.2.0 draws images behind the scene, where nobody sees them, unless there is a text as well.
+    viewer.set_texts((None, None, command_of(about["row"]), f"seed {about['row']['seed']}"))
     try:
         if images:
             with viewer.lock():
