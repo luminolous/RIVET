@@ -1,0 +1,14 @@
+# Final test of the image policy (M5.5), see scripts/test_policy.py. Fixed before the test and not changed afterwards.
+
+run: all_images
+config: policy_images       # how the policy is run
+step: 50000
+sha256: 136c2d226120d7de3931edd47dca86c0701cd1d2d4c4936a537a09b3a301c864   # of the checkpoint
+
+scenes: 100                 # per task, with 3 to 5 objects
+first_seed: 3050000         # test range, behind the recorded scenes
+rehearsal_first_seed: 2050800   # validation scenes, to try the script itself
+
+targets: {fetch: 0.90, sort: 0.80, tidy: 0.70}   # share of solved scenes
+max_step_time_s: 0.1        # one policy step with both images
+gpu_memory_mb: 6000

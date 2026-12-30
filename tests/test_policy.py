@@ -14,7 +14,7 @@ import yaml
 from rivet.control import HandKinematics
 from rivet.data import DemonstrationDataset, Episode, EpisodeWriter
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, encode_action
-from rivet.policy.evaluation import evaluation_seeds, find_cause, run_scene
+from rivet.policy.evaluation import evaluation_seeds, find_cause, measure_jerk, run_scene
 from rivet.policy.execution import Eyes, Policy, load_eyes, load_model
 from rivet.policy.geometry import quaternion_to_matrix, rotation_from_vector, to_hand_frame, to_world_frame
 from rivet.policy.finder_training import build_finder
@@ -247,6 +247,26 @@ def test_causes():
     assert find_cause({**info, "failure": "timeout"}, False) == "not picked up"
     assert find_cause({**info, "failure": "timeout"}, True) == "not placed"
     assert find_cause(info, True) == "too fast"
+
+
+def test_jerk_of_a_swinging_joint():
+    times = np.arange(0, 20, 0.002)
+    speeds = np.stack([0.5 * np.sin(2 * times), np.zeros_like(times)], axis=1)
+    rms, high = measure_jerk(speeds, 0.002)  # the jerk is 0.5 * 2**2 * sin, in one of two joints
+    assert rms == pytest.approx(2 / np.sqrt(2) / np.sqrt(2), rel=0.02)
+    assert high == pytest.approx(2, rel=0.02)
+    assert measure_jerk(np.full((500, 7), 0.3), 0.002) == pytest.approx((0, 0), abs=1e-6)
+    with pytest.raises(ValueError):
+        measure_jerk(speeds[:2], 0.002)
+
+
+def test_final_test_uses_free_test_scenes_and_the_fixed_targets():
+    final = load("final_test")
+    seeds = evaluation_seeds(load("dataset"), CONFIG, "test", final["scenes"])
+    assert seeds == range(final["first_seed"], final["first_seed"] + 100) == range(3050000, 3050100)
+    assert final["targets"] == {"fetch": 0.90, "sort": 0.80, "tidy": 0.70}
+    dataset = load("dataset")["splits"]
+    assert final["rehearsal_first_seed"] < dataset["test"]["first_seed"]
 
 
 def test_evaluation_scenes_are_not_in_the_dataset():

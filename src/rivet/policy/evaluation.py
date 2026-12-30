@@ -49,6 +49,18 @@ def find_cause(info: Mapping[str, Any], lifted: bool) -> str:
     return "not placed" if lifted else "not picked up"
 
 
+def measure_jerk(speeds_rad_s: np.ndarray, timestep_s: float) -> tuple[float, float]:
+    """Joint jerk in rad/s3 from the joint speeds of every physics step (steps x joints).
+
+    Returns the root mean square over all joints and the 99% quantile of the fastest joint. Nothing is
+    smoothed: averaging the speeds hides the short jolts that make a policy look rough.
+    """
+    if len(speeds_rad_s) < 3:
+        raise ValueError(f"needs at least 3 steps, got {len(speeds_rad_s)}")
+    jerk = np.diff(speeds_rad_s, n=2, axis=0) / timestep_s**2
+    return float(np.sqrt((jerk**2).mean())), float(np.quantile(np.abs(jerk).max(1), 0.99))
+
+
 def run_scene(env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "some") -> dict[str, Any]:
     """Run one scene to its end. Returns one row for the result table and the course of the scene."""
     observation, info = env.reset(seed=seed, options={"task": task, "mode": mode})
