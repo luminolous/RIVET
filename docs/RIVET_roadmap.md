@@ -8,7 +8,7 @@
 | M3 | Three tasks with the classical controller | Done (2026-12-29) |
 | M4 | Environment and demonstration data | Done (2026-12-29) |
 | M5 | Learned policy from images | Done (2026-12-31) |
-| M6 | English instructions | Next |
+| M6 | English instructions | In progress |
 | M7 | Evaluation, demo video and release | |
 | M8 | Extensions (optional) | |
 
@@ -83,7 +83,8 @@ Limits: the policy is told about one object at a time, so it cannot avoid the ot
 ### M6 — Language
 
 - Instruction templates and paraphrases.
-- Frozen English sentence encoder as policy input.
+- Frozen English sentence encoder and a small reader that turns a sentence into a structured command. The policy gets the command, not the sentence.
+- Unclear sentences are refused.
 - Contrast tests such as "left bin" against "right bin".
 
 Done when the robot picks the right object and bin for new phrasings. **Second public demo.**
@@ -96,5 +97,7 @@ Done when the robot picks the right object and bin for new phrasings. **Second p
 ### M8 — Extensions (optional)
 
 - Reinforcement learning for more robust grasps.
+- A policy that learns from the sentence itself.
+- A wider turning range of the last wrist joint (±270°), with a new dataset and a new training.
 - Fine-tuning a small vision-language-action model on a cloud GPU.
 - Holding a workpiece, or inspecting a part with the wrist camera.

@@ -8,7 +8,7 @@ RIVET is a 7-DOF arm with a three-finger hand, designed in Fusion 360 and simula
 - *"Put all the screws in the left bin."*
 - *"Tidy up the bench."*
 
-A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them, guided by the instruction. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
+A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them, guided by a structured command. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
 
 ![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
 
@@ -24,10 +24,10 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M3 | Three tasks with the classical controller | Done |
 | M4 | Environment and demonstration data | Done |
 | M5 | Learned policy from images | Done |
-| M6 | English instructions | Next |
+| M6 | English instructions | In progress |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. Commands are still structured labels, not English sentences. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. Commands are still structured labels, not English sentences. In the next milestone, a separate reader turns each sentence into such a command; the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
