@@ -5,7 +5,15 @@ import pytest
 
 pytest.importorskip("matplotlib")
 
-from rivet.policy.report import Table, TrainingReport, count_success, read_scenes, read_table, success_range
+from rivet.policy.report import (
+    Table,
+    TrainingReport,
+    comparison_table,
+    count_success,
+    read_scenes,
+    read_table,
+    success_range,
+)
 
 COLUMNS = ("seed", "task", "kind", "success", "cause")
 SCENES = [
@@ -40,6 +48,13 @@ def test_failure_table_adds_up(scenes):
     table = TrainingReport.failure_table(None, scenes)
     assert table.header == ["Cause", "Fetch", "Sort", "Tidy"]
     assert table.rows == [["collision", 1, 0, 1], ["not placed", 0, 0, 1], ["all failures", 1, 0, 2]]
+
+
+def test_comparison_table():
+    result = {"solved": 9, "scenes": 10, "range": [0.596, 0.982], "time_s": 8.66, "jerk_rms": 39.3, "jerk_99": 191.8}
+    table = comparison_table({"methods": {"policy": {"fetch": result}}})
+    assert table.rows == [["policy, fetch", "9 of 10", "60 to 98%", "8.7", "39", "192"]]
+    assert len(table.header) == len(table.rows[0])
 
 
 def test_success_range():

@@ -125,6 +125,18 @@ def success_range(solved: int, total: int) -> tuple[float, float]:
     return max(0.0, middle - half), min(1.0, middle + half)
 
 
+def comparison_table(summary: Mapping[str, Any]) -> Table:
+    """Policy and classical controller in the final test, from the `summary.json` of `scripts/test_policy.py`."""
+    rows = []
+    for method, tasks in summary["methods"].items():
+        for task, result in tasks.items():
+            low, high = result["range"]
+            solved, spread = f"{result['solved']} of {result['scenes']}", f"{100 * low:.0f} to {100 * high:.0f}%"
+            jerk = f"{result['jerk_rms']:.0f}", f"{result['jerk_99']:.0f}"
+            rows.append([f"{method}, {task}", solved, spread, f"{result['time_s']:.1f}", *jerk])
+    return Table(["Method, task", "Solved", "95% range", "Mean time (s)", "Jerk rms (rad/s3)", "Jerk 99%"], rows)
+
+
 class TrainingReport:
     """One training run with its dataset and the scenes it was tested on."""
 
@@ -133,6 +145,7 @@ class TrainingReport:
         self._configs = repository / "configs"
         self._dataset = repository / self._config("dataset")["folder"]
         self._runs = repository / "outputs" / "runs"
+        self._final = repository / "outputs" / "final_test" / "test"
         self._folder = self._runs / run
         self.info = json.loads((self._folder / "run.json").read_text(encoding="utf-8"))
         self._layout = load_layout(self._config("tasks"))
@@ -274,6 +287,13 @@ class TrainingReport:
     def scenes(self, name: str) -> list[dict[str, Any]]:
         """Rows of one file in the `evaluations` folder of the run."""
         return read_scenes(self._folder / "evaluations" / f"{name}.csv")
+
+    def final_scenes(self) -> list[dict[str, Any]]:
+        """Rows of the policy in the final test."""
+        return read_scenes(self._final / "policy.csv")
+
+    def final_comparison(self) -> Table:
+        return comparison_table(json.loads((self._final / "summary.json").read_text(encoding="utf-8")))
 
     def success_per_task(self, scenes: Sequence[Mapping[str, Any]], targets: Mapping[str, float], title: str) -> Figure:
         counts = count_success(scenes, "task")
