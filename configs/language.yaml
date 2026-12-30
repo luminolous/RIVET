@@ -103,6 +103,22 @@ fetch:
     - Next I need the {o}.
     - Please hand over the {o}.
     - Find the {o} and hand {it} to me.
+    - Now the {o}, please.
+    - The {o} is what I need.
+    - Lend me the {o}.
+    - Send the {o} over.
+    - Lay the {o} down on my side of the bench.
+    - Could you reach the {o} for me?
+    - I can't reach the {o}, please bring {it}.
+    - Would it be possible to have the {o}?
+    - You can give me the {o} now.
+    - I am waiting for the {o}.
+    - Let's start with the {o}, give {it} to me.
+    - Do you think you could bring me the {o}?
+    - Set the {o} in the hand-over zone.
+    - Hold out the {o} for me.
+    - Give the {o} to the user.
+    - First of all, bring the {o}.
   validation:
     - Could I get the {o}?
     - Deliver the {o} to me.
@@ -156,6 +172,20 @@ sort:
     - Store the {os} in the {bin}.
     - Throw the {os} in the {bin}.
     - Please make sure all {os} are in the {bin}.
+    - Would you put the {os} in the {bin}?
+    - Would you mind putting the {o} in the {bin}?
+    - Lay the {o} into the {bin}.
+    - Set all {os} into the {bin}.
+    - Keep the {os} in the {bin}.
+    - The {bin} should hold all the {os}.
+    - Carry the {o} over to the {bin}.
+    - Clear away the {os} into the {bin}.
+    - Find all the {os} and put them in the {bin}.
+    - You can put the {o} in the {bin}.
+    - The {os} should be in the {bin}.
+    - Drop each {o} in the {bin}.
+    - Send the {os} to the {bin}.
+    - Let the {o} go into the {bin}.
   validation:
     - Gather the {os} and place them in the {bin}.
     - The {bin} is for the {os}, put them there.
@@ -205,6 +235,18 @@ tidy:
     - Store everything where it should be.
     - Get the workbench cleaned up.
     - Pack everything away.
+    - Please clear up the workspace.
+    - Put the tools and parts away.
+    - Make some order here.
+    - Clean up after me.
+    - I want everything put away.
+    - Could you clear the table?
+    - Take care of the mess on the bench.
+    - Let's tidy up.
+    - Arrange everything neatly.
+    - Get rid of the mess on the bench.
+    - Tidy up my workbench now.
+    - Will you clean this up, please?
   validation:
     - Straighten up the workbench.
     - Would you put all of this away?
@@ -269,6 +311,21 @@ no_command:
       - Clean the {o}.
       - How heavy is the {o}?
       - The {o}.
+      - Do you have a {o}?
+      - Is there a {o} on the bench?
+      - Did you drop the {o}?
+      - Look at the {o}.
+      - The {o} is nice.
+      - Count the {os}.
+      - I don't need the {o}.
+      - Who needs the {o}?
+      - Hold the {o}.
+      - Shake the {o}.
+      - Push the {o} away.
+      - I was using the {o} before.
+      - Have you ever used a {o}?
+      - Tell me about the {o}.
+      - My brother has a {o} at home.
     validation:
       - Never move the {o}.
       - Can you see the {o}?
@@ -352,6 +409,24 @@ no_command:
       - Can you hear me?
       - I like this bench.
       - Never mind.
+      - Can you fly?
+      - Close the door.
+      - Speak louder.
+      - Are you awake?
+      - Write an email.
+      - Move the robot to the left.
+      - Rotate your hand.
+      - What did you do?
+      - Put everything on the floor.
+      - Make a mess.
+      - Do nothing.
+      - Give it back.
+      - I am hungry.
+      - Where is the left bin?
+      - Lift the bench.
+      - Is everything all right?
+      - Bring me the bench.
+      - Do you like tidy benches?
     validation:
       - Good evening.
       - What is your name?

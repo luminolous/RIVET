@@ -4,8 +4,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rivet.language import PARTS, SentenceBook, normalized
-from rivet.tasks import load_layout
+torch = pytest.importorskip("torch")
+pytest.importorskip("sentence_transformers")
+
+from rivet.language import PARTS, Instruction, SentenceBook, normalized
+from rivet.language.keywords import KeywordMatcher
+from rivet.language.reader import REFUSE, CommandReader, ReaderNetwork, labels_of
+from rivet.language.training import mean_share, sampling_weights, score
+from rivet.tasks import Command, load_layout
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 
@@ -111,3 +117,92 @@ def test_contrast_pairs_differ_only_in_one_name(part):
 def test_config_must_match_the_bench():
     with pytest.raises(ValueError):
         SentenceBook({**CONFIG, "objects": {"hammer": {}}}, LAYOUT)
+
+
+READER = load("reader")
+MATCHER = KeywordMatcher(READER["keywords"], CONFIG, LAYOUT)
+
+
+@pytest.mark.parametrize(
+    "text, command",
+    [
+        ("Hand me the screwdriver.", Command("fetch", "screwdriver", "hand_over_zone")),
+        ("Put all the screws in the left bin.", Command("sort", "screw", "left_bin")),
+        ("Place the circuit board in the bin on the right.", Command("sort", "pcb", "right_bin")),
+        ("Tidy up the bench.", Command("tidy")),
+        ("Don't touch the pliers.", None),
+        ("Put the glass in the left bin.", None),
+        ("Put the nuts in the bin.", None),
+        ("Hand me the hammer.", None),
+        ("Give me the nut and the screw.", None),
+    ],
+)
+def test_keyword_matcher(text, command):
+    assert MATCHER.read(text) == command
+
+
+def test_labels_leave_out_what_a_sentence_does_not_say():
+    kinds = list(LAYOUT.homes)
+    assert labels_of(None, LAYOUT) == (REFUSE, -100, -100)
+    assert labels_of(Command("tidy"), LAYOUT) == (2, -100, -100)
+    assert labels_of(Command("fetch", "nut", "hand_over_zone"), LAYOUT) == (0, kinds.index("nut"), -100)
+    assert labels_of(Command("sort", "nut", "right_bin"), LAYOUT) == (1, kinds.index("nut"), 1)
+
+
+def test_every_command_gets_its_share_of_the_training():
+    sentences = SENTENCES["training"]
+    weights = sampling_weights(sentences, 0.25)
+    share = {}
+    for sentence, weight in zip(sentences, weights):
+        share[sentence.command] = share.get(sentence.command, 0) + weight
+    assert share[None] == pytest.approx(0.25) and share[Command("tidy")] == pytest.approx(0.25)
+    assert share[Command("fetch", "nut", "hand_over_zone")] == pytest.approx(0.025)
+    assert share[Command("sort", "nut", "left_bin")] == pytest.approx(0.25 / 8)
+
+
+def test_padding_does_not_change_the_answer():
+    torch.manual_seed(0)
+    for vectors in ("words", "both"):
+        network = ReaderNetwork(vectors, 16, 0.0, 10, 2).eval()
+        words = torch.randn(1, 5, 384)
+        longer = torch.cat([words, torch.randn(1, 3, 384)], 1)
+        real = torch.tensor([[True] * 5 + [False] * 3])
+        for short, padded in zip(network(words, real[:, :5]), network(longer, real)):
+            torch.testing.assert_close(short, padded)
+
+
+class FixedAnswers(torch.nn.Module):
+    """Stands in for a trained network."""
+
+    def __init__(self, task, kind, place, strength):
+        super().__init__()
+        rows = zip((task, kind, place), (4, len(LAYOUT.homes), len(LAYOUT.bins)))
+        self.scores = [strength * torch.eye(size)[number][None] for number, size in rows]
+
+    def forward(self, vectors, real):
+        return self.scores
+
+
+def decide(*answer, strength=20.0):
+    reader = CommandReader(FixedAnswers(*answer, strength), None, "words", LAYOUT, 0.7)
+    return reader.decide(torch.zeros(1, 1, 384), torch.ones(1, 1, dtype=torch.bool))[0]
+
+
+def test_reader_refuses_what_is_unclear_or_impossible():
+    kinds = list(LAYOUT.homes)
+    nut, glass = kinds.index("nut"), kinds.index("drinking_glass")
+    assert decide(1, nut, 0).command == Command("sort", "nut", "left_bin")
+    assert decide(0, glass, 0).command == Command("fetch", "drinking_glass", "hand_over_zone")
+    assert decide(2, nut, 0).command == Command("tidy")
+    assert decide(REFUSE, nut, 0).command is None
+    assert decide(1, glass, 0).command is None  # no slot for it in a bin
+    unsure = decide(1, nut, 0, strength=1.0)
+    assert unsure.command is None and unsure.best == Command("sort", "nut", "left_bin") and unsure.confidence < 0.7
+
+
+def test_scores_count_only_completely_right_commands():
+    right = Command("sort", "nut", "left_bin")
+    sentences = [Instruction("a", right, "a"), Instruction("b", right, "b"), Instruction("c", None, "c")]
+    scores = score(sentences, [right, Command("sort", "nut", "right_bin"), None])
+    assert scores == {"fetch": (0, 0), "sort": (1, 2), "tidy": (0, 0), "refuse": (1, 1)}
+    assert mean_share({"fetch": (1, 2), "sort": (10, 10), "tidy": (0, 1)}) == pytest.approx(0.5)
