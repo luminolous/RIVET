@@ -326,7 +326,7 @@ def test_the_policy_acts_the_same_when_only_the_simulator_knows_that_an_object_m
 
 
 def test_without_speeds_the_model_does_not_read_them(image_samples):
-    model = ActionTransformer(IMAGE_CONFIG, ENCODER.size).eval()
+    model = ActionTransformer({**IMAGE_CONFIG, "use_speeds": False}, ENCODER.size).eval()
     batch = torch.utils.data.default_collate([image_samples[0]])
     begin = STATE_SIZES["arm_positions_rad"]
     fast = batch["state"].clone()
