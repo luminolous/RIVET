@@ -39,7 +39,7 @@ CONFIG["model"].update(width=32, heads=2, encoder_layers=1, decoder_layers=1, dr
 CONFIG["training"].update(
     steps=20, batch_size=16, warmup_steps=2, log_every=5, validate_every=10, save_every=10, learning_rate=3e-3
 )
-IMAGE_CONFIG = load("policy_fetch")
+IMAGE_CONFIG = load("policy_images")
 IMAGE_CONFIG["model"].update(CONFIG["model"])
 IMAGE_CONFIG["training"].update(CONFIG["training"] | {"steps": 4, "save_every": 4, "validate_every": 4})
 FINDER_CONFIG = load("finder")
@@ -264,8 +264,39 @@ def image_samples(tmp_path_factory):
             writer.add(seed, {"problem": ""}, [made_up_episode(seed)])
     rng = np.random.default_rng(0)
     names = DemonstrationDataset(path, 1, cameras=()).names
-    estimates = {name: rng.uniform(0.1, 0.5, (24, 7)).astype(np.float32) for name in names}
-    return PolicySamples(path, IMAGE_CONFIG, ENCODER, estimates, SYMMETRY)
+    return PolicySamples(path, IMAGE_CONFIG, ENCODER, {name: made_up_move(rng) for name in names}, SYMMETRY)
+
+
+def made_up_move(rng, follows_recording=True):
+    return {
+        "estimates": rng.uniform(0.1, 0.5, (24, 7)).astype(np.float32),
+        "slot": rng.uniform(-0.4, 0.4, 3),
+        "follows_recording": np.array(follows_recording),
+    }
+
+
+def test_moves_with_another_object_are_left_out(tmp_path):
+    with EpisodeWriter(tmp_path / "train.h5", {}) as writer:
+        for seed in range(3):
+            writer.add(seed, {"problem": ""}, [made_up_episode(seed)])
+    rng = np.random.default_rng(0)
+    names = DemonstrationDataset(tmp_path / "train.h5", 1, cameras=()).names
+    moves = {name: made_up_move(rng, number != 1) for number, name in enumerate(names)}
+    samples = PolicySamples(tmp_path / "train.h5", IMAGE_CONFIG, ENCODER, moves, SYMMETRY)
+    assert len(samples) == 48 and samples.left_out == 1
+    np.testing.assert_array_equal(samples[24]["estimate"], moves[names[2]]["estimates"][0])
+    np.testing.assert_allclose(samples[24]["slot"], moves[names[2]]["slot"], rtol=1e-6)
+    del moves[names[0]]
+    with pytest.raises(ValueError, match="find_objects"):
+        PolicySamples(tmp_path / "train.h5", IMAGE_CONFIG, ENCODER, moves, SYMMETRY)
+
+
+def test_the_model_reads_the_slot(image_samples):
+    batch = torch.utils.data.default_collate([image_samples[0]])
+    other = {**batch, "slot": batch["slot"] + 0.1}
+    for use in (True, False):
+        model = ActionTransformer({**IMAGE_CONFIG, "use_slot": use}, ENCODER.size).eval()
+        assert torch.equal(model(batch), model(other)) != use
 
 
 def new_finders():
@@ -282,7 +313,7 @@ def eyes_of(states):
     config = copy.deepcopy(FINDER_CONFIG)
     for camera in states:
         config["tracker"][camera].update(min_confidence=0.0, min_weight=0.0)
-    return Eyes({c: build_finder(state) for c, state in states.items()}, config, load("observation"))
+    return Eyes({c: build_finder(state) for c, state in states.items()}, config, load("observation"), load("tasks"))
 
 
 def test_an_image_policy_never_gets_exact_poses(image_samples):
@@ -379,7 +410,10 @@ def test_an_image_run_keeps_its_finders_and_runs_in_a_scene(image_samples, tmp_p
     configs["tasks"]["run"]["time_limit_s"] = 1.0
     env = BenchEnv(configs)
     try:
-        policy = Policy(model, config, ENCODER, eyes=load_eyes(path, FINDER_CONFIG, configs["observation"]))
-        assert run_scene(env, policy, 1, "fetch")["row"]["steps"] >= 1
+        eyes = load_eyes(path, FINDER_CONFIG, configs["observation"], configs["tasks"])
+        policy = Policy(model, config, ENCODER, eyes=eyes)
+        for task in ("fetch", "sort", "tidy"):
+            row = run_scene(env, policy, 1, task)["row"]
+            assert row["steps"] >= 1 and row["placed"] <= row["named"]
     finally:
         env.close()

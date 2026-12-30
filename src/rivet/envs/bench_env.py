@@ -18,6 +18,7 @@ from rivet.tasks import (
     MODES,
     TASKS,
     ContactMonitor,
+    TaskLayout,
     TaskScene,
     find_problems,
     has_tipped,
@@ -80,6 +81,11 @@ class BenchEnv(gymnasium.Env):
         for name, size in STATE_SIZES.items():
             spaces[name] = gymnasium.spaces.Box(-np.inf, np.inf, (size,), np.float32)
         self.observation_space = gymnasium.spaces.Dict(spaces)
+
+    @property
+    def layout(self) -> TaskLayout:
+        """All places and slots."""
+        return self._layout
 
     def reset(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None

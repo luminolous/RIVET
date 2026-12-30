@@ -36,7 +36,7 @@ def main():
     if not config["exact_poses"]:
         finders = {c: torch.load(RUNS / run / "finder.pt", weights_only=True) for c, run in config["finders"].items()}
         symmetry = load_config("finder")["symmetry"]
-        extra = {split: {"estimates": load_estimates(split, finders), "symmetry": symmetry} for split in extra}
+        extra = {split: {"moves": load_estimates(split, finders), "symmetry": symmetry} for split in extra}
     training = PolicySamples(data / "train.h5", config, encoder, **extra["train"])
     validation = PolicySamples(data / "validation.h5", config, encoder, **extra["validation"])
     trainer = Trainer(folder, config, training, validation, encoder.size, args.device, args.workers, finders)

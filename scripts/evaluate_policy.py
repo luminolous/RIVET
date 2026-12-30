@@ -48,7 +48,7 @@ def run(job):
         if config["exact_poses"]:
             configs["observation"] = {"cameras": {}}
         encoder = CommandEncoder(load_layout(configs["tasks"]))
-        eyes = load_eyes(path, load_config("finder"), configs["observation"])
+        eyes = load_eyes(path, load_config("finder"), configs["observation"], configs["tasks"])
         _ready = BenchEnv(configs), Policy(model, config, encoder, eyes=eyes)
     return run_scene(*_ready, seed, task)
 
@@ -106,12 +106,13 @@ def main():
         groups = defaultdict(list)
         for row in rows:
             groups[row[key]].append(row)
-        for value, group in sorted(groups.items()):
+        for value, group in sorted((v, g) for v, g in groups.items() if v):
             print(f"{value:<16}{share(group):>7}")
         print()
     for row in rows:
         if not row["success"]:
-            print(f"    seed {row['seed']}, {row['kind']}: {row['cause']} ({row['details']})")
+            objects = f"{row['kind']} {row['placed']}/{row['named']}".strip()
+            print(f"    {row['task']} {row['seed']}, {objects}: {row['cause']} ({row['details']})")
     print(f"\nsuccess    {share(rows)}")
     print(f"causes     {', '.join(f'{n} x {c}' for c, n in Counter(r['cause'] for r in rows if r['cause']).items())}")
     rate = load_config("environment")["policy_rate_hz"]

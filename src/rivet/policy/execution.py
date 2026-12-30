@@ -13,6 +13,7 @@ from rivet.control import HandKinematics
 from rivet.policy.finder_training import build_finder
 from rivet.policy.images import ObjectFinder
 from rivet.policy.model import ActionTransformer
+from rivet.policy.moves import Goal, MovePlanner
 from rivet.policy.samples import CommandEncoder, join_state
 from rivet.policy.tracker import ObjectTracker, look
 
@@ -25,41 +26,68 @@ def load_model(path: Path, device: str = "cpu") -> tuple[ActionTransformer, dict
     return model, state["config"], state["step"]
 
 
-def load_eyes(path: Path, config: Mapping[str, Any], observation: Mapping[str, Any]) -> Eyes | None:
+def load_eyes(
+    path: Path, config: Mapping[str, Any], observation: Mapping[str, Any], tasks: Mapping[str, Any]
+) -> Eyes | None:
     """The object finders that belong to a checkpoint, or None if it uses exact poses.
 
-    `config` is the content of `configs/finder.yaml`, `observation` of `configs/observation.yaml`.
+    `config` is the content of `configs/finder.yaml`, `observation` of `configs/observation.yaml`,
+    `tasks` of `configs/tasks.yaml`.
     """
     states = torch.load(path, map_location="cpu", weights_only=True).get("finders")
     if states is None:
         return None
-    return Eyes({camera: build_finder(state) for camera, state in states.items()}, config, observation)
+    return Eyes({camera: build_finder(state) for camera, state in states.items()}, config, observation, tasks)
 
 
 class Eyes:
-    """Follows the named object in the camera images."""
+    """Chooses one object after the other from the camera images, and follows it."""
 
     def __init__(
-        self, finders: Mapping[str, ObjectFinder], config: Mapping[str, Any], observation: Mapping[str, Any]
+        self,
+        finders: Mapping[str, ObjectFinder],
+        config: Mapping[str, Any],
+        observation: Mapping[str, Any],
+        tasks: Mapping[str, Any],
     ) -> None:
         self._finders = finders
         self._symmetry = config["symmetry"]
         self._tracker = ObjectTracker(config, observation)
+        self._planner = MovePlanner(config, tasks)
+        self.goal: Goal | None = None
+        """The object to move now, and where it goes. None until the images show one."""
+        self.is_new_move = False
+        """Whether the last look began a new move."""
 
-    def start(self, kind: str) -> None:
-        """Forget everything and look for an object of this kind."""
-        self._order = self._symmetry[kind]
-        self._tracker.start(kind)
+    def start(self, task: str, kind: str | None, place: str | None) -> None:
+        """Forget everything and begin with a new command."""
+        self._planner.start(task, kind, place)
+        self.goal = None
+        self._must_choose = True
 
     def look(self, observation: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
-        """What the model reads about the object. It depends on images, joints and touch only."""
-        images = {camera: observation[camera][None] for camera in self._finders}
-        estimate = self._tracker.update(observation, look(self._finders, images))
-        return {"estimate": estimate.row(), "symmetry": np.float32(self._order)}
+        """What the model reads about the object and its slot. It depends on images, joints and touch only."""
+        findings = look(self._finders, {camera: observation[camera][None] for camera in self._finders})
+        self.is_new_move = False
+        if self._must_choose:
+            chosen = self._planner.choose(self._tracker, observation, findings)
+            if chosen is None and self.goal is None:
+                chosen = self._planner.guess(self._tracker)
+            if chosen is not None:
+                self.goal, self.is_new_move, self._must_choose = chosen, True, False
+        estimate = self._tracker.update(observation, findings)
+        if not self._must_choose and self._planner.is_over(self._tracker, observation):
+            self._planner.close(self.goal)
+            self._must_choose = True
+        return {
+            "estimate": estimate.row(),
+            "symmetry": np.float32(self._symmetry[self.goal.kind]),
+            "slot": self.goal.slot.astype(np.float32),
+        }
 
 
 class Policy:
-    """Chooses one action per step. Call `start` at the beginning of every move."""
+    """Chooses one action per step. Call `start` with every new command."""
 
     def __init__(
         self,
@@ -92,12 +120,14 @@ class Policy:
         return self._model.uses_exact_poses
 
     def start(self, task: str, kind: str | None, place: str | None) -> None:
-        """Set the command and forget all earlier predictions."""
+        """Set the command and forget all earlier predictions.
+
+        A policy with eyes goes on to the next object by itself. Otherwise, call this for every move.
+        """
+        self._task = task
         self._command = self._encoder.encode(task, kind, place)
         if self._eyes is not None:
-            if kind is None:
-                raise NotImplementedError("a command without a kind of object is not supported so far")
-            self._eyes.start(kind)
+            self._eyes.start(task, kind, place)
         self._steps = 0
         self._chunks = []
 
@@ -112,6 +142,9 @@ class Policy:
         if (object_pose is not None) != self.uses_exact_poses:
             raise ValueError("this model " + ("needs" if self.uses_exact_poses else "must not get") + " object poses")
         known = self._eyes.look(observation) if self._eyes is not None else {"object_pose": object_pose}
+        if self._eyes is not None and self._eyes.is_new_move:
+            self._command = self._encoder.encode(self._task, self._eyes.goal.kind, self._eyes.goal.place)
+            self._steps, self._chunks = 0, []
         if self._steps % self._predict_every == 0:
             self._chunks.append((self._steps, self._predict(observation, known)))
         self._chunks = [entry for entry in self._chunks if self._steps - entry[0] < len(entry[1])]

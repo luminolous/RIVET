@@ -40,35 +40,43 @@ def run_scene(env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "
     """Run one scene to its end. Returns one row for the result table and the course of the scene."""
     observation, info = env.reset(seed=seed, options={"task": task, "mode": mode})
     command, robot = env.scene.command, env.robot
-    if command.task != "fetch":
-        raise NotImplementedError("only fetch is supported so far")
-    name = next(name for name, kind in env.scene.kinds.items() if kind == command.kind)
-    joint = robot.data.joint(f"{name}_free")
+    named = [number for number, name in enumerate(robot.objects) if command.kind in (None, env.scene.kinds[name])]
+    if policy.uses_exact_poses and command.task != "fetch":
+        raise NotImplementedError("a policy with exact poses can only fetch")
+    joints = [robot.data.joint(f"{name}_free") for name in robot.objects]
     policy.start(command.task, command.kind, command.place)
-    course: dict[str, list[np.ndarray]] = {"actions": [], "arm_positions_rad": [], "finger_touch_n": [], "object": []}
-    highest = 0.0
+    course: dict[str, list[np.ndarray]] = {"actions": [], "arm_positions_rad": [], "finger_touch_n": [], "objects": []}
+    lifted = np.zeros(len(joints), bool)
     terminated = truncated = False
     while not (terminated or truncated):
-        pose = joint.qpos.copy()
-        action = policy.act(observation, pose if policy.uses_exact_poses else None)
+        poses = np.stack([joint.qpos for joint in joints])
+        action = policy.act(observation, poses[named[0]] if policy.uses_exact_poses else None)
         course["actions"].append(action)
         course["arm_positions_rad"].append(observation["arm_positions_rad"])
         course["finger_touch_n"].append(observation["finger_touch_n"])
-        course["object"].append(pose)
+        course["objects"].append(poses)
         observation, _, terminated, truncated, info = env.step(action)
-        highest = max(highest, float(joint.qpos[2]))
+        lifted |= [joint.qpos[2] > LIFTED_M for joint in joints]
+    placed = 0
+    for number in named:
+        kind = env.scene.kinds[list(robot.objects)[number]]
+        place = env.layout.places[command.place or env.layout.homes[kind]]
+        placed += place.contains(joints[number].qpos[:2])
+    all_lifted = bool(lifted[named].all())
     row = {
         "seed": seed,
         "task": command.task,
-        "kind": command.kind,
-        "place": command.place,
+        "kind": command.kind or "",
+        "place": command.place or "",
         "mode": mode,
         "objects": len(robot.objects),
+        "named": len(named),
+        "placed": placed,
         "success": info["success"],
-        "cause": find_cause(info, highest > LIFTED_M),
+        "cause": find_cause(info, all_lifted),
         "details": "; ".join([*([info["failure"]] if info["failure"] else []), *info["collisions"]]),
         "steps": len(course["actions"]),
-        "lifted": highest > LIFTED_M,
+        "lifted": all_lifted,
         "unreachable": info["unreachable"],
         "speed_ratio": info["speed_ratio"],
     }

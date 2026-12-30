@@ -46,3 +46,17 @@ tracker:
   # memory: weight that older images keep per step. min_weight: below it, the camera does not count.
   wrist_cam: {min_confidence: 0.5, memory: 0.5, min_weight: 0.01}
   overhead_cam: {min_confidence: 0.2, memory: 0.95, min_weight: 0.01}
+  copies: [screw, nut]        # kinds that can appear more than once, as in configs/tasks.yaml
+  same_m: 0.05                # two answers this close are the same object; copies are 55 mm apart or more
+  min_share: 0.12             # least belief that counts as a copy; three copies have about 0.33 each
+  follow_m: 0.04              # a copy is not mixed up with others farther than this from it
+
+# How a command is split into moves of one object each.
+moves:
+  min_confidence: 0.5         # less certain objects are only taken if there is no other
+  area_margin_m: 0.04         # objects are looked for in the start area of configs/tasks.yaml and this far around
+  min_held_steps: 5           # shorter touches are not a grasp
+  # A move is over once the hand rose this far after it let go. In the recordings it rises 0.1 m.
+  rise_m: 0.09
+  max_empty_steps: 20         # or after this many steps without an object
+  max_unseen_steps: 15        # with copies: choose again if no camera saw the chosen object for so long

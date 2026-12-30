@@ -10,7 +10,7 @@ import yaml
 from rivet.data import Episode, EpisodeWriter
 from rivet.data.episodes import encode_image
 from rivet.envs import STATE_SIZES
-from rivet.policy.images import CELL, Cameras, ObjectFinder
+from rivet.policy.images import CELL, SPOTS, Cameras, Findings, ObjectFinder
 from rivet.policy.finder_training import (
     FinderSamples,
     change_images,
@@ -20,7 +20,6 @@ from rivet.policy.finder_training import (
     train_finder,
 )
 from rivet.policy.tracker import ObjectTracker
-from rivet.policy.images import Findings
 from rivet.sim import Robot
 
 CONFIGS_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -114,9 +113,9 @@ def test_a_finder_learns_places_directions_and_absence():
         optimizer.step()
     image, pixel, direction = draw(64)
     found = model.eval().find(image)
-    assert (found.pixels[:, 0] - pixel).norm(dim=-1).median() < CELL / 2
-    assert ((found.direction[:, 0] * direction).sum(-1) > 0.7).float().mean() > 0.9
-    assert found.confidence[:, 0].min() > 0.5 > 0.2 > found.confidence[:, 1].max()
+    assert (found.pixels[:, 0, 0] - pixel).norm(dim=-1).median() < CELL / 2
+    assert ((found.direction[:, 0, 0] * direction).sum(-1) > 0.7).float().mean() > 0.9
+    assert found.confidence[:, 0, 0].min() > 0.5 > 0.2 > found.confidence[:, 1, 0].max()
 
 
 def test_training_writes_its_logs_and_a_finder_that_only_takes_images(tmp_path):
@@ -142,7 +141,7 @@ def test_training_writes_its_logs_and_a_finder_that_only_takes_images(tmp_path):
     train_finder(tmp_path / "run", config, samples, samples)
     assert len((tmp_path / "run" / "training.csv").read_text().splitlines()) == 3
     found = load_finder(tmp_path / "run" / "finder.pt").find(torch.zeros(2, 128, 192, 3))
-    assert found.pixels.shape == (2, 10, 2)
+    assert found.pixels.shape == (2, 10, SPOTS, 2)
 
 
 def seen(camera_view, place, yaw, order, confidence):
@@ -151,9 +150,9 @@ def seen(camera_view, place, yaw, order, confidence):
     pixel, _ = camera_view.project(np.array([[*place, 0.0]]))
     code = direction_code(np.array(yaw), order)
     return Findings(
-        torch.tensor(pixel).float().expand(1, kinds, 2),
-        torch.tensor(code).float().expand(1, kinds, 2),
-        torch.full((1, kinds), confidence),
+        torch.tensor(pixel).float().expand(1, kinds, 1, 2),
+        torch.tensor(code).float().expand(1, kinds, 1, 2),
+        torch.full((1, kinds, 1), confidence),
     )
 
 

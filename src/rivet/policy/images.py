@@ -19,6 +19,7 @@ from torch.nn import functional
 from rivet.sim import ARM_JOINTS, MODELS_DIR
 
 CELL = 4  # image pixels per cell of the answer, along each side
+SPOTS = 4  # answers per kind; at most three copies of a kind lie on the bench
 _GROUPS = 8
 
 
@@ -79,13 +80,17 @@ class Cameras:
 
 @dataclass
 class Findings:
-    """Answers for a batch of images. All arrays are batch x kinds (x 2)."""
+    """Answers for a batch of images. All arrays are batch x kinds x spots (x 2), clearest spot first.
+
+    More than one spot is of use for kinds with copies on the bench.
+    """
 
     pixels: torch.Tensor
     direction: torch.Tensor
     """Unit vector at `order` times the angle of the object."""
     confidence: torch.Tensor
-    """Share of the belief that is close to the answer, 0 to 1. Low if the object is not in the image."""
+    """Share of the belief that is close to the spot, 0 to 1. Low if the object is not in the image.
+    Copies share the belief among them."""
 
 
 def _layer(before: int, after: int, stride: int = 1) -> nn.Sequential:
@@ -122,21 +127,25 @@ class ObjectFinder(nn.Module):
 
     @torch.no_grad()
     def find(self, images: torch.Tensor) -> Findings:
-        """The most likely place of every kind. Of several copies, it is the one that is clearest."""
+        """The most likely spots of every kind."""
         belief, offset, direction = self(images)
         rows, columns = offset.shape[-2:]
         share = belief[..., :-1].exp().unflatten(-1, (rows, columns))
-        best = share.flatten(2).argmax(-1)
         down = torch.arange(rows, device=images.device)[None, None, :, None]
         right = torch.arange(columns, device=images.device)[None, None, None, :]
-        near_row = (down - (best // columns)[..., None, None]).abs() <= 1
-        near_column = (right - (best % columns)[..., None, None]).abs() <= 1
-        share = share * (near_row & near_column)
-        confidence = share.sum((2, 3))
-        weight = (share / confidence[..., None, None].clamp_min(1e-9))[:, :, None]
         centre = torch.stack(torch.broadcast_tensors(right, down), 2).float() + 0.5
-        pixels = ((centre + offset) * weight).sum((3, 4)) * CELL
-        return Findings(pixels, functional.normalize((direction * weight).sum((3, 4)), dim=-1), confidence)
+        spots = []
+        for _ in range(SPOTS):
+            best = share.flatten(2).argmax(-1)
+            near_row = (down - (best // columns)[..., None, None]).abs() <= 1
+            near_column = (right - (best % columns)[..., None, None]).abs() <= 1
+            near = near_row & near_column
+            confidence = (share * near).sum((2, 3))
+            weight = (share * near / confidence[..., None, None].clamp_min(1e-9))[:, :, None]
+            pixels = ((centre + offset) * weight).sum((3, 4)) * CELL
+            spots.append((pixels, functional.normalize((direction * weight).sum((3, 4)), dim=-1), confidence))
+            share = share * ~near
+        return Findings(*(torch.stack(values, 2) for values in zip(*spots)))
 
     def loss(self, images: torch.Tensor, answers: Mapping[str, torch.Tensor]) -> dict[str, torch.Tensor]:
         """Three errors: place (cross entropy), offset (cells) and direction (difference of unit vectors).

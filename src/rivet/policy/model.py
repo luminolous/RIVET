@@ -17,6 +17,7 @@ _HAND_POSE_SIZE = 9
 _OBJECT_SIZE = 12
 _ESTIMATE_SIZE = 8
 _CONFIDENCE_SIZE = 2
+_SLOT_SIZE = 8
 _ARM = slice(0, STATE_SIZES["arm_positions_rad"])
 _TOUCH_BEGIN = sum(list(STATE_SIZES.values())[: list(STATE_SIZES).index("finger_touch_n")])
 _TOUCH = slice(_TOUCH_BEGIN, _TOUCH_BEGIN + STATE_SIZES["finger_touch_n"])
@@ -26,7 +27,7 @@ _MIN_SPREAD = 1e-2  # values that hardly change are not blown up
 
 
 class ActionTransformer(nn.Module):
-    """Reads tokens for robot state, command and object, and answers with one token per future action.
+    """Reads tokens for robot state, command, object and slot, and answers with one token per future action.
 
     What it knows of the object comes from the images, through `ObjectTracker`. Only the model that
     tests the pipeline gets the exact pose instead.
@@ -51,6 +52,9 @@ class ActionTransformer(nn.Module):
         self._use_confidence = not self.uses_exact_poses and config.get("use_confidence", True)
         estimate_size = _ESTIMATE_SIZE + _CONFIDENCE_SIZE * self._use_confidence
         sizes["object"] = _OBJECT_SIZE if self.uses_exact_poses else estimate_size
+        if config.get("use_slot", False):
+            sizes["slot"] = _SLOT_SIZE
+        self._use_slot = "slot" in sizes
         for name, size in sizes.items():
             self.register_buffer(f"{name}_mean", torch.zeros(size))
             self.register_buffer(f"{name}_spread", torch.ones(size))
@@ -95,6 +99,12 @@ class ActionTransformer(nn.Module):
             if self._use_confidence:
                 direction = torch.cat([direction, batch["estimate"][:, 5:]], dim=-1)
         values["object"] = torch.cat([place, seen, direction], dim=-1)
+        if self._use_slot:
+            slot, yaw = batch["slot"], torch.atan2(rotation[:, 1, 0], rotation[:, 0, 0])
+            place = torch.cat([slot[:, :2], torch.zeros_like(slot[:, :1])], dim=-1)
+            ahead = (back @ (place - position)[..., None]).squeeze(-1)
+            turn = slot[:, 2] - yaw
+            values["slot"] = torch.cat([place[:, :2], ahead, turn.cos()[:, None], turn.sin()[:, None], slot[:, 2:]], -1)
         return values
 
     def set_scale(self, batch: Mapping[str, torch.Tensor]) -> None:
