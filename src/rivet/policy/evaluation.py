@@ -13,9 +13,22 @@ from rivet.policy.execution import Policy
 LIFTED_M = 0.02
 
 
-def evaluation_seeds(dataset_config: Mapping[str, Any], config: Mapping[str, Any], split: str, count: int) -> range:
-    """Seeds of a split that the dataset does not use. `config` is a `configs/policy_*.yaml` file."""
+def evaluation_seeds(
+    dataset_config: Mapping[str, Any],
+    config: Mapping[str, Any],
+    split: str,
+    count: int,
+    first_seed: int | None = None,
+) -> range:
+    """Seeds of a split that the dataset does not use. `config` is a `configs/policy_*.yaml` file.
+
+    `first_seed` picks other validation scenes than the usual ones. The test scenes are fixed.
+    """
     entry, offset = dataset_config["splits"][split], config["evaluation"]["seed_offset"]
+    if first_seed is not None:
+        if split != "validation" or first_seed < entry["first_seed"] + offset:
+            raise ValueError(f"{first_seed} is no first seed for {split} scenes that the dataset leaves free")
+        offset = first_seed - entry["first_seed"]
     if offset + count > entry["max_commands"]:
         raise ValueError(f"{split} has no room for {count} scenes after the first {offset}")
     return range(entry["first_seed"] + offset, entry["first_seed"] + offset + count)

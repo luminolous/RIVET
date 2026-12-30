@@ -1,10 +1,10 @@
 """Let a trained policy solve scenes it has never seen, and report every failure with its cause.
 
 Results go to the run folder: `evaluations/<split>_<step>.csv` with one row per scene, and the course of
-some successes and failures as `.npz` files.
+some successes and failures as `.npz` files. With --first-seed, the seed is part of the file names.
 Run from any folder:
 python scripts/evaluate_policy.py --run NAME [--step 15000] [--split validation] [--count 50] [--jobs 5]
-    [--predict-every 8] [--older-weight 0]
+    [--first-seed 2050700] [--predict-every 8] [--older-weight 0]
 Without --step, the last checkpoint is used. Use `--split test` only for the final test.
 """
 
@@ -69,6 +69,7 @@ def main():
     parser.add_argument("--step", type=int, help="training step of the checkpoint; default: the last one")
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
     parser.add_argument("--count", type=int, help="scenes per task; default from the config")
+    parser.add_argument("--first-seed", type=int, help="other validation scenes than the usual ones")
     parser.add_argument("--jobs", type=int, default=5, help="processes; each needs about 1 GB of memory")
     parser.add_argument("--predict-every", type=int, help="actions per prediction; default from the config")
     parser.add_argument("--older-weight", type=float, help="weight of older predictions; default from the config")
@@ -79,7 +80,7 @@ def main():
     # How the policy is run may have changed since the training, so it comes from the config file.
     config = {**config, **{key: load_config(args.config or args.run)[key] for key in ("execution", "evaluation")}}
     count = args.count or config["evaluation"]["scenes"]
-    seeds = evaluation_seeds(load_config("dataset"), config, args.split, count)
+    seeds = evaluation_seeds(load_config("dataset"), config, args.split, count, args.first_seed)
 
     started = time.monotonic()
     changes = {"predict_every": args.predict_every, "older_weight": args.older_weight}
@@ -92,7 +93,7 @@ def main():
 
     folder = RUNS / args.run / "evaluations"
     folder.mkdir(exist_ok=True)
-    name = f"{args.split}_{step:06d}"
+    name = f"{args.split}_{step:06d}" + (f"_from_{args.first_seed}" if args.first_seed else "")
     with (folder / f"{name}.csv").open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, rows[0])
         writer.writeheader()

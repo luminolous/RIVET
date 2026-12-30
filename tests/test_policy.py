@@ -256,6 +256,16 @@ def test_evaluation_scenes_are_not_in_the_dataset():
     assert seeds[0] >= first + 10000 and seeds[-1] < first + dataset["splits"]["validation"]["max_commands"]
 
 
+def test_other_validation_scenes_can_be_chosen_but_no_test_scenes():
+    dataset = load("dataset")
+    first = evaluation_seeds(dataset, CONFIG, "validation", 1)[0]
+    test_first = evaluation_seeds(dataset, CONFIG, "test", 1)[0]
+    assert evaluation_seeds(dataset, CONFIG, "validation", 5, first + 700) == range(first + 700, first + 705)
+    for split, seed in (("validation", first - 1), ("validation", test_first), ("test", test_first + 700)):
+        with pytest.raises(ValueError):
+            evaluation_seeds(dataset, CONFIG, split, 5, seed)
+
+
 @pytest.fixture(scope="module")
 def image_samples(tmp_path_factory):
     path = tmp_path_factory.mktemp("images") / "train.h5"
