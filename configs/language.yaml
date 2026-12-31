@@ -252,6 +252,11 @@ tidy:
     - Will you clean this up, please?
     - The table should be clean when you are done.
     - Make sure the workbench is tidy.
+    - Tidy.
+    - Tidy, please.
+    - Clean up.
+    - Clean up, please.
+    - Clean the table.
   validation:
     - Straighten up the workbench.
     - Would you put all of this away?
@@ -259,6 +264,9 @@ tidy:
     - Leave the table clean and tidy.
     - Get everything back to where it came from.
     - Do some tidying on the bench.
+    - Tidy now.
+    - Clean up now.
+    - Time to tidy.
   held_back:
     - Sort out this chaos.
     - I want a spotless bench.
@@ -491,6 +499,33 @@ no_command:
       - Is everything all right?
       - Bring me the bench.
       - Do you like tidy benches?
+      # Short remarks. Without them, "done" is known only from "We are done, tidy up."
+      - Done.
+      - Finished.
+      - All done.
+      - I am done.
+      - It is finished.
+      - Everything is done.
+      - Continue.
+      - Go on.
+      - Carry on.
+      - Next.
+      - Undo.
+      - Clear.
+      - Ready.
+      - Restart.
+      - Okay.
+      - "Yes."
+      - "No."
+      - Good.
+      - Perfect.
+      - More.
+      - All.
+      - Again.
+      - Cancel.
+      - That is all.
+      - Enough.
+      - Skip that.
     validation:
       - Good evening.
       - What is your name?
@@ -504,6 +539,22 @@ no_command:
       - That was well done.
       - Paint the bench.
       - Slow down.
+      - Completed.
+      - We are finished here.
+      - The job is done.
+      - Proceed.
+      - Keep going.
+      - Resume.
+      - Redo.
+      - Go ahead.
+      - Go back.
+      - That will do.
+      - All good.
+      - Everything is fine.
+      - Got it.
+      - Both.
+      - Later.
+      - Not now.
     held_back:
       - How old are you?
       - Order a pizza.
