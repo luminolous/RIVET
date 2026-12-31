@@ -123,7 +123,7 @@ def read_groups(book, outside, part, pairs):
 def test_reading(settings, book, reader, second, matcher, outside, part, folder):
     """Read all sentences with both methods. Returns right and total per method and group, and saves every answer."""
     methods = {"reader": lambda texts: [r.command for r in reader.read(texts)], "keywords": lambda texts: [
-        matcher.read(text) for text in texts
+        matcher.read(reader.corrected(text)) for text in texts
     ]}
     pairs = [tuple(pair) for pair in book.new_combinations()]
     groups, new = read_groups(book, outside, part, pairs)

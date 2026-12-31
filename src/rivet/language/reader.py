@@ -11,6 +11,7 @@ import torch
 from torch import nn
 
 from rivet.language.encoder import VECTOR_SIZE, SentenceEncoder
+from rivet.language.spelling import Spelling, english_words
 from rivet.tasks import TASKS, Command, TaskLayout
 from rivet.tasks.places import HAND_OVER_ZONE
 
@@ -60,19 +61,44 @@ class ReaderNetwork(nn.Module):
         return [answer(seen[:, i]) for i, answer in enumerate(self.answers)]
 
 
+class ReaderGroup(nn.Module):
+    """Several networks that were trained from different random starts. Their mean answer is steadier than any one."""
+
+    def __init__(self, networks: Sequence[ReaderNetwork]) -> None:
+        super().__init__()
+        self.networks = nn.ModuleList(networks)
+
+    def forward(self, vectors: torch.Tensor, real: torch.Tensor) -> list[torch.Tensor]:
+        """Like `ReaderNetwork`; the softmax of these scores is the mean of the shares of all networks."""
+        answers = zip(*(network(vectors, real) for network in self.networks))
+        return [torch.stack([scores.softmax(-1) for scores in group]).mean(0).log() for group in answers]
+
+
 class CommandReader:
     """The encoder and a trained network. It never sees images or poses, only the sentence."""
 
     def __init__(
-        self, network: ReaderNetwork, encoder: SentenceEncoder, vectors: str, layout: TaskLayout, min_confidence: float
+        self,
+        network: nn.Module,
+        encoder: SentenceEncoder,
+        vectors: str,
+        layout: TaskLayout,
+        min_confidence: float,
+        spelling: Spelling | None = None,
     ) -> None:
+        """Without `spelling`, sentences are read as they were typed."""
         self._network, self._encoder, self._vectors = network.eval(), encoder, vectors
         self._kinds, self._bins, self._sortable = list(layout.homes), list(layout.bins), set(layout.sortable)
         self.min_confidence = min_confidence
+        self._spelling = spelling
+
+    def corrected(self, text: str) -> str:
+        """The sentence as it is read, with typing mistakes corrected."""
+        return self._spelling.corrected(text) if self._spelling else text
 
     def read(self, texts: Sequence[str]) -> list[Reading]:
         """Read sentences. One that is unclear, or asks for something impossible, has no command."""
-        return self.decide(*self._encoder.encode(texts, self._vectors))
+        return self.decide(*self._encoder.encode([self.corrected(text) for text in texts], self._vectors))
 
     @torch.no_grad()
     def decide(self, vectors: torch.Tensor, real: torch.Tensor) -> list[Reading]:
@@ -110,7 +136,10 @@ def load_reader(path: Path, config: Mapping[str, Any], repository: Path, layout:
     state = torch.load(path, map_location="cpu", weights_only=True)
     if state["revision"] != config["encoder"]["revision"]:
         raise ValueError(f"{path} was trained with another version of the encoder")
-    network = ReaderNetwork(state["vectors"], state["width"], 0.0, len(layout.homes), len(layout.bins))
+    sizes = state["vectors"], state["width"], 0.0, len(layout.homes), len(layout.bins)
+    network = ReaderGroup([ReaderNetwork(*sizes) for _ in range(state["networks"])])
     network.load_state_dict(state["network"])
-    encoder = SentenceEncoder(repository / config["encoder"]["folder"])
-    return CommandReader(network, encoder, state["vectors"], layout, config["min_confidence"])
+    folder = repository / config["encoder"]["folder"]
+    spelling = Spelling(state["words"], state["name_words"], english_words(folder), config["short_forms"])
+    encoder = SentenceEncoder(folder)
+    return CommandReader(network, encoder, state["vectors"], layout, config["min_confidence"], spelling)

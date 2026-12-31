@@ -13,6 +13,7 @@ dropout: 0.3
 
 training:
   seed: 0
+  networks: 5               # trained from different random starts; the reader uses their mean answer
   most_per_wording: 40      # sentences of one wording, chosen at random; each is used in two forms
   steps: 3000
   batch_size: 128
@@ -20,8 +21,15 @@ training:
   weight_decay: 0.01
   refused_share: 0.25       # of each batch; the rest is split evenly between fetch, sort and tidy
 
+# Written out before a sentence is read. After that, words that are no English words are replaced by the known word they
+# are most like, see src/rivet/language/spelling.py. The keyword matcher gets the same corrected sentences.
+short_forms: {pls: please, plz: please, plis: please, thx: thanks, thnx: thanks, tks: thanks, ty: thanks, u: you,
+              ur: your, r: are, gimmie: gimme, wanna: want to, lemme: let me, dont: don't, cant: can't, wont: won't,
+              doesnt: doesn't, didnt: didn't, isnt: isn't, shouldnt: shouldn't, wouldnt: wouldn't, im: I'm, ive: I've,
+              lets: let's, whats: what's, wheres: where's, thats: that's, lol: haha}
+
 # A command is carried out only if the reader is at least this sure. Set on validation sentences.
-min_confidence: 0.7
+min_confidence: 0.5
 
 # Word lists of the simple matcher that the reader is compared with. The names of objects are the `usual` ones of
 # language.yaml, the same that the reader learns from. Fixed before the final test.

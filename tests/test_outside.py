@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -74,17 +75,19 @@ def test_a_sentence_that_was_not_understood_is_the_cause():
     assert find_cause(right, right, "collision") == "collision"
 
 
-def test_the_sentences_of_the_first_test_are_not_used_again():
+def test_the_sentences_of_earlier_tests_are_not_used_again():
     settings = load("instruction_test")
-    assert settings["folder"] not in ("test", "rehearsal")
-    assert settings["outside"]["file"] != "configs/instruction_test_sentences.csv"
-    assert settings["outside"]["sha256"] != "d090d757a4cbcd698fbcfc2b289d8a7085b61d4188f0ab58f60ebe79b696f0ec"
+    assert settings["folder"] not in ("test", "second_test", "rehearsal")
+    for name in ("instruction_test_sentences", "instruction_test_sentences_second"):
+        assert settings["outside"]["file"] != f"configs/{name}.csv"
+        used = hashlib.sha256((CONFIGS / f"{name}.csv").read_bytes()).hexdigest()
+        assert settings["outside"]["sha256"] != used
 
 
 def test_the_test_uses_free_scenes_and_the_agreed_limits():
     settings, first_test = load("instruction_test"), load("final_test")
     seeds = range(settings["first_seed"], settings["first_seed"] + settings["scenes"])
-    assert seeds == range(3070000, 3070100)  # 3060000 to 3060099 were the first test
+    assert seeds == range(3080000, 3080100)  # 3060000 to 3060099 and 3070000 to 3070099 were earlier tests
     used = evaluation_seeds(load("dataset"), load("policy_images"), "test", first_test["scenes"])
     assert not set(seeds) & set(used)
     assert settings["rehearsal_first_seed"] < load("dataset")["splits"]["test"]["first_seed"]

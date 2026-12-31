@@ -1,4 +1,4 @@
-"""Train the network that reads English sentences into commands. Runs on the CPU in about 15 minutes.
+"""Train the network that reads English sentences into commands. Runs on the CPU in about 12 minutes.
 
 It learns from the training sentences of configs/language.yaml and is measured on the validation sentences. The
 held-back sentences are never used here. The sentence encoder is downloaded once (91 MB) if it is missing.
@@ -23,7 +23,7 @@ from record_dataset import REPOSITORY
 from rivet.language import SentenceBook
 from rivet.language.encoder import VECTORS, SentenceEncoder
 from rivet.language.keywords import KeywordMatcher
-from rivet.language.reader import CommandReader
+from rivet.language.reader import load_reader
 from rivet.language.training import mean_share, score, train_reader
 from rivet.tasks import load_layout
 from train_policy import RUNS
@@ -70,29 +70,32 @@ def main():
     folder = RUNS / args.name
     folder.mkdir(parents=True, exist_ok=True)
     state = {"network": network.state_dict(), "width": config["width"], "vectors": config["vectors"]}
-    torch.save({**state, "revision": config["encoder"]["revision"], "left_out": pairs}, folder / "reader.pt")
+    state["networks"] = config["training"]["networks"]
+    state |= {"revision": config["encoder"]["revision"], "left_out": pairs}
+    state |= {"words": sorted(book.words()), "name_words": sorted(book.name_words())}
+    torch.save(state, folder / "reader.pt")
     with (folder / "training.csv").open("w", newline="", encoding="utf-8") as file:
-        csv.writer(file).writerows([("step", "loss"), *log])
+        csv.writer(file).writerows([("network", "step", "loss"), *log])
 
-    reader = CommandReader(network, encoder, config["vectors"], layout, config["min_confidence"])
+    reader = load_reader(folder / "reader.pt", config, REPOSITORY, layout)
     matcher = KeywordMatcher(config["keywords"], language, layout)
     parameters = sum(values.numel() for values in network.parameters())
     print(
         f"{args.name}: {config['vectors']}, {parameters:,} parameters, seed {config['training']['seed']}, "
-        f"last loss {log[-1][1]:.4f}, {time.monotonic() - started:.0f} s\n"
+        f"last loss {log[-1][-1]:.4f}, {time.monotonic() - started:.0f} s\n"
     )
     print(f"{'validation':<26}{'fetch':>12}{'sort':>12}{'tidy':>12}{'tidy one kind':>15}{'refuse':>12}{'mean':>10}")
     validation = book.sentences("validation")
     texts, results = [i.text for i in validation], {}
     readings = reader.read(texts)
     results["reader"] = score(validation, [r.command for r in readings])
-    results["keywords"] = score(validation, [matcher.read(text) for text in texts])
+    results["keywords"] = score(validation, [matcher.read(reader.corrected(text)) for text in texts])
     for name, scores in results.items():
         show(name, scores)
     contrast = book.contrast_pairs("validation")
     methods = {
         "reader": lambda texts: [reading.command for reading in reader.read(texts)],
-        "keywords": lambda texts: [matcher.read(text) for text in texts],
+        "keywords": lambda texts: [matcher.read(reader.corrected(text)) for text in texts],
     }
     for name, read in methods.items():
         both = [read([i.text for i in side]) for side in zip(*contrast)]

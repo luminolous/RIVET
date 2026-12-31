@@ -10,7 +10,7 @@ import torch
 from torch.nn import functional
 
 from rivet.language.encoder import SentenceEncoder
-from rivet.language.reader import ReaderNetwork, labels_of
+from rivet.language.reader import ReaderGroup, ReaderNetwork, labels_of
 from rivet.language.sentences import Instruction
 from rivet.tasks import TASKS, Command, TaskLayout
 
@@ -21,7 +21,7 @@ def with_variants(
     """Some sentences of every wording, each as it is and once more with a small change.
 
     The change is a missing mark at the end, or small words of `around` before or after the sentence. The encoder
-    ignores capitals. Refused sentences of one or two words get no small words: "The nut." with "please" is a command.
+    ignores capitals. Short remarks that are refused get no small words: "Clear." with "please" is a command.
     """
     rng = np.random.default_rng(seed)
     wordings: dict[Any, list[Instruction]] = {}
@@ -33,7 +33,7 @@ def with_variants(
             i = group[k]
             bare = i.text.rstrip(".?!")
             before, after = (str(rng.choice(around[side])) if rng.random() < 0.5 else "" for side in around)
-            if (before or after) and (i.command is not None or len(i.wording.split()) > 2):
+            if (before or after) and (i.command is not None or "{" in i.wording or len(i.wording.split()) > 2):
                 bare = " ".join(filter(None, (before, bare, after)))
             found += [i, Instruction(bare, i.command, i.wording)]
     return found
@@ -74,40 +74,42 @@ def train_reader(
     around: Mapping[str, Sequence[str]],
     encoder: SentenceEncoder,
     layout: TaskLayout,
-) -> tuple[ReaderNetwork, list[tuple[int, float]]]:
+) -> tuple[ReaderGroup, list[tuple[int, int, float]]]:
     """Train on some sentences. `around` is that section of `configs/language.yaml`.
 
-    Returns the network and the loss at every 100th step.
+    Returns the networks, and the loss of each at every 100th step as (network, step, loss).
     """
     settings = config["training"]
-    torch.manual_seed(settings["seed"])
-    rng = np.random.default_rng(settings["seed"])
     instructions = with_variants(instructions, around, settings["most_per_wording"], settings["seed"])
     vectors, real = encoder.encode([i.text for i in instructions], config["vectors"])
     labels = torch.tensor([labels_of(i.command, layout) for i in instructions])
     weights = sampling_weights(instructions, settings["refused_share"])
-    network = ReaderNetwork(
-        config["vectors"], config["width"], config["dropout"], len(layout.homes), len(layout.bins)
-    )
-    optimizer = torch.optim.AdamW(
-        network.parameters(), settings["learning_rate"], weight_decay=settings["weight_decay"]
-    )
-    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, settings["steps"])
-    log = []
-    for step in range(1, settings["steps"] + 1):
-        rows = torch.as_tensor(rng.choice(len(instructions), settings["batch_size"], p=weights))
-        answers = network(vectors[rows], real[rows])
-        loss = sum(
-            functional.cross_entropy(scores, right, reduction="sum") / len(rows)
-            for scores, right in zip(answers, labels[rows].T)
+    networks, log = [], []
+    for number in range(settings["networks"]):
+        torch.manual_seed(settings["seed"] + number)
+        rng = np.random.default_rng(settings["seed"] + number)
+        network = ReaderNetwork(
+            config["vectors"], config["width"], config["dropout"], len(layout.homes), len(layout.bins)
         )
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-        schedule.step()
-        if step % 100 == 0:
-            log.append((step, loss.item()))
-    return network.eval(), log
+        optimizer = torch.optim.AdamW(
+            network.parameters(), settings["learning_rate"], weight_decay=settings["weight_decay"]
+        )
+        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, settings["steps"])
+        for step in range(1, settings["steps"] + 1):
+            rows = torch.as_tensor(rng.choice(len(instructions), settings["batch_size"], p=weights))
+            answers = network(vectors[rows], real[rows])
+            loss = sum(
+                functional.cross_entropy(scores, right, reduction="sum") / len(rows)
+                for scores, right in zip(answers, labels[rows].T)
+            )
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            schedule.step()
+            if step % 100 == 0:
+                log.append((number, step, loss.item()))
+        networks.append(network)
+    return ReaderGroup(networks).eval(), log
 
 
 def score(instructions: Sequence[Instruction], commands: Sequence[Command | None]) -> dict[str, tuple[int, int]]:

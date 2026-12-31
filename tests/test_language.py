@@ -9,7 +9,7 @@ pytest.importorskip("sentence_transformers")
 
 from rivet.language import PARTS, Instruction, SentenceBook, normalized
 from rivet.language.keywords import KeywordMatcher
-from rivet.language.reader import REFUSE, CommandReader, ReaderNetwork, labels_of
+from rivet.language.reader import REFUSE, CommandReader, ReaderGroup, ReaderNetwork, labels_of
 from rivet.language.training import group_of, mean_share, sampling_weights, score, with_variants
 from rivet.tasks import Command, load_layout
 
@@ -183,10 +183,18 @@ def test_variants_keep_the_command_and_limit_every_wording():
     assert set(counts) == {(s.wording, group_of(s.command)) for s in sentences} and max(counts.values()) == 3
 
 
-def test_short_refusals_get_no_small_words():
-    """`The nut.` is refused, but `The nut, please.` is a command."""
-    refused = [Instruction("The nut.", None, "The {o}.")] * 50
-    assert {s.text for s in with_variants(refused, CONFIG["around"], 50, 0)} == {"The nut.", "The nut"}
+def test_short_remarks_get_no_small_words():
+    """`Clear.` is refused, but `Clear, please.` is a command."""
+    refused = [Instruction("Clear.", None, "Clear.")] * 50
+    assert {s.text for s in with_variants(refused, CONFIG["around"], 50, 0)} == {"Clear.", "Clear"}
+
+
+def test_a_bare_name_is_a_command():
+    """The owner's decision: naming an object is asking for it. Naming something else is refused."""
+    readings = {normalized(s.text): s.command for s in SENTENCES["training"]}
+    for text in ("nut", "the nut"):
+        assert readings[text] == Command("fetch", "nut", "hand_over_zone")
+    assert readings["hammer"] is None and readings["the hammer"] is None and readings["not the nut"] is None
 
 
 def test_padding_does_not_change_the_answer():
@@ -198,6 +206,16 @@ def test_padding_does_not_change_the_answer():
         real = torch.tensor([[True] * 5 + [False] * 3])
         for short, padded in zip(network(words, real[:, :5]), network(longer, real)):
             torch.testing.assert_close(short, padded)
+
+
+def test_a_group_gives_the_mean_answer():
+    torch.manual_seed(0)
+    networks = [ReaderNetwork("both", 16, 0.0, 10, 2).eval() for _ in range(3)]
+    given = torch.randn(4, 6, 384), torch.ones(4, 6, dtype=torch.bool)
+    answers = [network(*given) for network in networks]
+    for number, scores in enumerate(ReaderGroup(networks)(*given)):
+        mean = sum(answer[number].softmax(-1) for answer in answers) / 3
+        torch.testing.assert_close(scores.softmax(-1), mean)
 
 
 class FixedAnswers(torch.nn.Module):

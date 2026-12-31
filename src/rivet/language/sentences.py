@@ -59,6 +59,16 @@ class SentenceBook:
                 found.setdefault(normalized(instruction.text), instruction)
         return list(found.values())
 
+    def words(self) -> set[str]:
+        """All words of the training sentences."""
+        return {word for i in self.sentences("training") for word in normalized(i.text).split()}
+
+    def name_words(self) -> set[str]:
+        """All words in the usual names of objects and bins."""
+        names = [form for entry in self._config["objects"].values() for name in entry["usual"] for form in name]
+        names += [name for entry in self._config["bins"].values() for name in entry["usual"]]
+        return {word for name in names for word in normalized(name).split() if len(word) > 2}
+
     def new_combinations(self) -> list[tuple[str, str]]:
         """Pairs of kind and bin for the experiment with a reader that never saw them together."""
         return [tuple(pair) for pair in self._config["new_combinations"]]

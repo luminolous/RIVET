@@ -1,3 +1,4 @@
 # The checksums of these files are part of the tests, so their line ends must never be changed.
 configs/instruction_test_sentences.csv -text
 configs/instruction_test_sentences_second.csv -text
+configs/instruction_test_sentences_third.csv -text

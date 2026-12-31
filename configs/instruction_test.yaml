@@ -1,26 +1,26 @@
-# Second test of the English instructions (M6), see scripts/test_instructions.py. Fixed before the test and not changed
-# afterwards. The policy is the one of configs/final_test.yaml. The first test, at commit f3be7f4, missed three limits
-# for reading; the reader was then trained on more wordings. Its sentences and scenes are never a test again.
+# Third and last test of the English instructions (M6), see scripts/test_instructions.py. Fixed before the test and not
+# changed afterwards. The policy is the one of configs/final_test.yaml. The first test (commit f3be7f4) missed three
+# limits and the second one (f4c921c) six, so the reader was improved twice. Their sentences and scenes are never a
+# test again, and all three results are reported.
 
-folder: second_test                          # results, in outputs/instruction_test/
+folder: third_test                           # results, in outputs/instruction_test/
 reader: reader                               # run folder in outputs/runs/
 second_reader: reader_new_combinations       # never saw some pairs of object and bin; never moves the robot
-min_confidence: 0.7                          # must be the limit in configs/reader.yaml
+min_confidence: 0.5                          # must be the limit in configs/reader.yaml
 sha256:
-  reader: 7d14dda6b0abc18d67e8c280147b9161c37f979e3836e3f809b8358287ba455e
-  second_reader: e6cca07217b28b1e92d73389bc063995a6228a9957eb9bdfe8b4e709320a57b0
+  reader: d3efa40de1944b6200d39046e6b5806ae794b3c63875bb72233c3f55b81958bf
+  second_reader: 2124d622d23c0c8dc921c01799fd1cae683b88addbc497dfd3d940a2c1d9c122
   encoder: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db     # model.safetensors
 
-# Sentences by Claude Opus 5.5, an AI, not by a human user. The training sentences were written by a model of the same
-# family, so their style may be closer than that of the first test (Gemini). Copied into the repository when the test
-# begins. The checksum was given by the owner while the file was still kept outside the repository.
+# Sentences by another AI, not by a human user. Copied into the repository when the test begins. The checksum is given
+# by the owner while the file is still kept outside the repository; the test does not start without it.
 outside:
-  file: configs/instruction_test_sentences_second.csv
-  sha256: 0c946736bb99dc4408f9c32b110349beb897b6a21ff1ead5102394c5f576f370
+  file: configs/instruction_test_sentences_third.csv
+  sha256: ""
   counts: {fetch: 50, sort: 40, tidy: 10, refuse: 40}
 
 scenes: 100                     # per task, each once with the sentence and once with the command as labels
-first_seed: 3070000
+first_seed: 3080000
 rehearsal_first_seed: 2050850   # validation scenes, to try the script itself
 
 limits:
