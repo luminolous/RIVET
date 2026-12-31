@@ -8,11 +8,11 @@ RIVET is a 7-DOF arm with a three-finger hand, designed in Fusion 360 and simula
 - *"Put all the screws in the left bin."*
 - *"Tidy up the bench."*
 
-A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them, guided by a structured command. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
+A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them. A separate reader turns each English sentence into a structured command for this policy. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
 
-![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
+![The robot fetches pliers, refuses to bring a hammer, sorts screws into the left bin and tidies the bench, each after a typed sentence](docs/images/instructions.gif)
 
-*Tidying ten objects, shown at 8x speed. This is the classical controller, which reads exact object poses from the simulator. The learned policy works from camera images, see [below](#learned-policy).*
+*Four typed instructions, one after the other, shown at 4x speed. The learned policy moves the arm and sees the bench only through its two cameras. There is no hammer, so that sentence is refused; the typing mistake in "scews" is corrected. The scene was picked for its objects; how often the robot succeeds is measured [below](#english-instructions).*
 
 ## Status
 
@@ -24,10 +24,10 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M3 | Three tasks with the classical controller | Done |
 | M4 | Environment and demonstration data | Done |
 | M5 | Learned policy from images | Done |
-| M6 | English instructions | In progress |
+| M6 | English instructions | Done, one of 12 limits missed |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. Commands are still structured labels, not English sentences. In the next milestone, a separate reader turns each sentence into such a command; the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -91,13 +91,17 @@ These are simulation results with one object on the bench. The controller reads 
 
 ## Tasks
 
-The controller takes a structured command, not yet an English sentence. It chooses the order of the objects and a free spot for each, and tries an object once more if a grasp fails.
+The classical controller takes a structured command and reads exact object poses from the simulator. It chooses the order of the objects and a free spot for each, and tries an object once more if a grasp fails.
 
 | Fetch the screwdriver | Sort the screws into the left bin |
 |---|---|
 | ![The robot brings the screwdriver to the hand-over zone](docs/images/fetch.gif) | ![The robot puts two screws into the left bin and leaves the other objects alone](docs/images/sort.gif) |
 
-Both clips run at real speed. Each clip on this page shows one random scene, picked for the objects in it.
+Both clips run at real speed.
+
+![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
+
+*Tidying ten objects, shown at 8x speed. Each clip on this page shows one random scene, picked for the objects in it.*
 
 `scripts/test_tasks.py` runs 50 random scenes per row:
 
@@ -158,6 +162,43 @@ Known limitations:
 
 The [training notebook](notebooks/training.ipynb) shows the dataset, the training curves, all results and scenes that went well or wrong.
 
+## English instructions
+
+The user types a sentence, and a small reader turns it into a command such as *sort, screw, left bin*. The policy gets only this command, the images and the robot state; **it does not read the sentence**. If the reader is unsure, or if the robot cannot do what is asked, the robot does not move.
+
+The reader is a frozen sentence encoder (`all-MiniLM-L6-v2`) followed by five small networks, whose answers are averaged. Typing mistakes are corrected first. The policy is the one from the section above and was not trained again.
+
+### Three tests
+
+The reader was tested three times, each time with new sentences and 100 new scenes per task. The first two tests missed limits, so the reader was improved after each of them. **The third and last test passed 11 of 12 checks and missed one: the robot refused 35 of 40 sentences that it should refuse, and the limit was 36.** Each test ran once, with the reader, the code and the limits fixed beforehand, and no test sentence or scene was used for a second test.
+
+| | Test 1 | Test 2 | Test 3 | Limit |
+|---|---|---|---|---|
+| Sentences written by another AI: commands read right | 38 of 40 | **79 of 100** | 100 of 100 | 95% |
+| Sentences written by another AI: refused as they should be | **8 of 10** | 38 of 40 | **35 of 40** | 90% |
+| Own sentences with new wordings, read right (mean of the tasks) | **84.5%** | 95.6% | 95.6% | 95% |
+| Pairs that differ in one word, such as left and right: both right | **58 of 62** | **58 of 62** | 59 of 62 | 95% |
+| Fetch solved, told by sentence / by label | 90 / 100 | **72** / 98 | 98 / 98 | 90 |
+| Sort solved, told by sentence / by label | 94 / 94 | **78** / 94 | 95 / 95 | 80 |
+| Tidy solved, told by sentence / by label | 88 / 89 | **72** / 78 | 79 / 82 | 70, and at most 5 below the label |
+| Scenes with another command than meant, fetch / sort | 5 / 0 | **6** / 0 | 0 / 0 | 5 each |
+
+Bold in the first three columns marks a missed limit. The other two checks, reading time and a known cause for every failure, passed in all three tests. The sentences differ from test to test, so the columns are not a fair comparison with each other.
+
+**Who wrote the sentences.** Not a human user. The first set is by Gemini, the second by Claude Opus 5.5 and the third by ChatGPT; the last two got the same request, which also asked for a few typing mistakes. The training sentences and the "own" test sentences were written with the help of an AI coding agent, whose model is related to the author of the second set. How well the robot understands real users has not been tested.
+
+**What went wrong in the third test.** Two sentences are clear mistakes: *"Fetch the wrench from the bench"* was read as the hex key, and *"Is the hex nut currently in the left bin?"* as an order. The other three are *"Can you hand me the screwdriver?"*, *"Could you sort all the PCBs into the right bin?"* and *"Are you able to tidy the workbench?"*. Their author meant them as questions that need no action, while the reader treats them as polite requests. The labels were left as they are, and all five count as mistakes.
+
+**Is the encoder worth it?** A simple keyword matcher read the same corrected sentences in the third test. On the outside sentences it is close: 94 of 100 commands and 36 of 40 refusals. On the harder own sentences with new names and wordings, it reads 81% on average, against 95.6% for the reader.
+
+Known limitations:
+
+- **Names, not functions.** The reader knows objects by their names. Of 20 sentences such as *"something to pour my water into"*, it understood 3.
+- **Similar objects.** Something that is not on the bench can be taken for something that is, such as a wrench for the hex key.
+- **Some wordings.** *"Have you got the screwdriver for me?"* is usually refused.
+- **One command at a time.** No conversation, no questions back, English only.
+- **No way back.** The robot does not pick objects up again from the rack, the shelf or the bins, because its training data has no such moves.
+
 ## Quick start
 
 Requires Python 3.11 or newer.
@@ -197,7 +238,17 @@ python scripts/train_policy.py --config policy_images --name all_images
 python scripts/evaluate_policy.py --run all_images --config policy_images
 ```
 
-The camera networks train on the CPU, about 50 minutes each; the policy trains on the GPU. The trained weights are not in the repository. `scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` is the final test above; it accepts only the tested weights.
+The camera networks train on the CPU, about 50 minutes each; the policy trains on the GPU. The trained weights are not in the repository. `scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` is the final test of the policy; it accepts only the tested weights.
+
+To give the trained policy instructions in English:
+
+```bash
+pip install -e ".[plot,train,language]"
+python scripts/train_reader.py
+python scripts/demo_instruction.py
+```
+
+The first run downloads the sentence encoder (91 MB). Training the reader takes about 12 minutes on the CPU. The demo opens a window and asks for sentences in the terminal; `new` brings other objects and `quit` ends it. `scripts/test_instructions.py` is the test above, and `configs/` holds the three sets of outside sentences.
 
 ## Repository
 
@@ -205,8 +256,8 @@ The camera networks train on the CPU, about 50 minutes each; the policy trains o
 |---|---|
 | `models/` | MuJoCo models: robot, objects and bench scenes |
 | `assets/` | Meshes and CAD export |
-| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment, data and policy |
-| `configs/` | Motion, IK, planning, object, grasp, task, environment, dataset and policy settings |
+| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment, data, policy and language |
+| `configs/` | Motion, IK, planning, object, grasp, task, environment, dataset, policy and language settings, and the test sentences |
 | `scripts/` | Checks, tests, training and demos |
 | `notebooks/` | Training notebook, saved with its results |
 | `tests/` | Unit tests |

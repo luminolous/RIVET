@@ -5,12 +5,14 @@ not the sentence. Sentences that are unclear or ask for something impossible are
 Run from any folder:
 python scripts/demo_instruction.py [--seed 0] [--objects some|all] [--no-cameras]
 python scripts/demo_instruction.py --headless --say "Hand me the pliers." "Tidy up."
+python scripts/demo_instruction.py --record docs/images/instructions.gif --speed 4 --say "Hand me the pliers."
 The sentences are typed in the terminal. Other inputs: `reset` puts everything back to where it was at the beginning,
 `new` brings other objects, `quit` ends, and Ctrl+C stops a motion.
 The scene goes on from one sentence to the next. After each command, a fixed motion that is not part of the policy
 brings the arm back to its start. What was fetched stays in the hand-over zone until something else is fetched; then
 the user takes it. After a failure or a stop, the scene starts again from the beginning.
 The bottom left of the window shows what the cameras of the robot see.
+--record saves everything as a GIF without a window, with each sentence below the picture.
 """
 
 import argparse
@@ -19,13 +21,18 @@ import sys
 import threading
 import time
 from contextlib import nullcontext
+from functools import partial
+from pathlib import Path
 
 import mujoco
+import numpy as np
 import torch
+from PIL import Image, ImageDraw, ImageFont
 
 from evaluate_policy import prepare  # first, because it limits the threads of the libraries
 from check_tasks import load_config
 from demo_policy import lay_out, make_room
+from demo_tasks import CLIP_FRAME_S, ClipRecorder
 from demo_trajectory import STEPS_PER_FRAME, open_viewer
 from record_dataset import REPOSITORY
 from rivet.envs import BenchEnv
@@ -39,6 +46,7 @@ from train_policy import RUNS
 
 READER = RUNS / "reader" / "reader.pt"
 POLICY_THREADS = 4
+READ_S = 1.5  # a clip stands still this long, so that one can read each sentence
 LEAD_S = 0.4  # the window shows the motion this much later than it is computed
 
 
@@ -124,6 +132,59 @@ class LiveView:
             time.sleep(max(0.0, start + number * self.frame_s - time.perf_counter()))
 
 
+class ClipView:
+    """Stands in for `LiveView` and takes pictures instead of opening a window."""
+
+    def __init__(self, kinds, speed):
+        self._robot = Robot(SCENE, kinds)
+        self._clip = ClipRecorder(self._robot, speed)
+        self._text = ""
+
+    def is_open(self):
+        return True
+
+    def close(self):
+        pass
+
+    def save(self, path):
+        self._clip.save(path)
+
+    def show_text(self, text):
+        self._text = text
+
+    def show(self, positions, images=None):
+        """Stand still for a moment."""
+        self.add(positions)
+        if self._clip.frames:
+            self._clip.frames += [self._with_text(self._picture)] * round(READ_S / CLIP_FRAME_S)
+
+    def add(self, positions, images=None):
+        self._robot.data.qpos[:] = positions
+        mujoco.mj_forward(self._robot.model, self._robot.data)
+        count = len(self._clip.frames)
+        for _ in range(STEPS_PER_FRAME):
+            self._clip.update()
+        if len(self._clip.frames) > count:
+            self._picture = self._clip.frames[-1]
+            self._clip.frames[count:] = [self._with_text(self._picture)]
+
+    def _with_text(self, picture):
+        height, width = picture.shape[:2]
+        image = Image.new("RGB", (width, height + 52), (30, 30, 36))
+        image.paste(Image.fromarray(picture))
+        first, _, second = self._text.partition("\n")
+        draw = ImageDraw.Draw(image)
+        draw.text((14, height + 5), first, font=ImageFont.load_default(18), fill=(255, 255, 255))
+        draw.text((14, height + 29), second, font=ImageFont.load_default(14), fill=(190, 170, 240))
+        return np.asarray(image)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+
 class LiveEnv(BenchEnv):
     """Sends its motion and camera images to `view`, if there is one."""
 
@@ -165,8 +226,9 @@ def in_words(command):
 class Demo:
     """One scene in which command follows command."""
 
-    def __init__(self, env, policy, reader, with_window):
-        self._env, self._policy, self._reader, self._with_window = env, policy, reader, with_window
+    def __init__(self, env, policy, reader, view_for=None):
+        """`view_for` makes the view from the kinds of the objects. Without it, nothing is shown."""
+        self._env, self._policy, self._reader, self._view_for = env, policy, reader, view_for
 
     def begin(self, scene, new_window=True):
         """Put the objects of a scene where they start."""
@@ -174,10 +236,10 @@ class Demo:
         self._scene = scene
         self._session = Session(self._env.layout, scene.kinds)
         self._policy.start("tidy", None, None)  # forgets the slots of the scene before
-        if self._with_window and new_window:
+        if self._view_for and new_window:
             if self._env.view is not None:
                 self._env.view.close()
-            self._env.view = LiveView(scene.kinds)
+            self._env.view = self._view_for(scene.kinds)
         self._show("Type an instruction in the terminal.")
 
     def restart(self):
@@ -198,6 +260,7 @@ class Demo:
         if command is None:
             guess = f"; closest: {in_words(reading.best)}, {reading.confidence:.0%} sure" if reading.best else ""
             print(f"  refused: this is no clear task for me{guess}", flush=True)
+            self._show(f"{text}\nrefused: no clear task for me")
             return None
         print(f"  understood: {in_words(command)} ({reading.confidence:.0%} sure, {took_ms:.0f} ms)", flush=True)
         env = self._env
@@ -247,9 +310,13 @@ def main():
     parser.add_argument("--no-cameras", action="store_true", help="do not show what the robot's cameras see")
     parser.add_argument("--say", nargs="+", metavar="SENTENCE", help="carry these out instead of asking")
     parser.add_argument("--headless", action="store_true", help="open no window; needs --say")
+    parser.add_argument("--record", type=Path, metavar="FILE", help="save a GIF instead; needs --say")
+    parser.add_argument("--speed", type=int, default=1, help="how much faster a GIF runs than real time")
     args = parser.parse_args()
     if args.headless and not args.say:
         parser.error("--headless needs --say")
+    if args.record and (not args.say or args.headless or args.speed < 1):
+        parser.error("--record needs --say, a --speed of at least 1 and no --headless")
     if not 0 <= args.seed < load_config("dataset")["splits"]["validation"]["first_seed"]:
         parser.error("the seed is reserved for the evaluation; use a small number")
     if not READER.exists():
@@ -261,7 +328,11 @@ def main():
     env.with_cameras = not args.no_cameras
     reader = load_reader(READER, load_config("reader"), REPOSITORY, env.layout)
 
-    demo = Demo(env, policy, reader, with_window=not args.headless)
+    if args.record:
+        view_for = partial(ClipView, speed=args.speed)
+    else:
+        view_for = None if args.headless else LiveView
+    demo = Demo(env, policy, reader, view_for)
     waiting, seed = list(args.say or []), args.seed
     try:
         demo.begin(draw_scene(env, seed, args.objects))
@@ -285,6 +356,9 @@ def main():
                 demo.restart()
             elif text:
                 demo.follow(text)
+        if args.record:
+            env.view.save(args.record)
+            print(f"saved {args.record}")
     except (KeyboardInterrupt, EOFError):
         pass
     finally:

@@ -8,7 +8,7 @@
 | M3 | Three tasks with the classical controller | Done (2026-12-29) |
 | M4 | Environment and demonstration data | Done (2026-12-29) |
 | M5 | Learned policy from images | Done (2026-12-31) |
-| M6 | English instructions | In progress |
+| M6 | English instructions | Done (2027-01-01), one limit missed |
 | M7 | Evaluation, demo video and release | |
 | M8 | Extensions (optional) | |
 
@@ -88,6 +88,12 @@ Limits: the policy is told about one object at a time, so it cannot avoid the ot
 - Contrast tests such as "left bin" against "right bin".
 
 Done when the robot picks the right object and bin for new phrasings. **Second public demo.**
+
+Result: the reader was tested three times with new sentences and 100 new scenes per task, and improved after the first and the second test. The third and last test passed 11 of 12 checks. All 100 commands written by another AI were read right, and the robot solved 98 fetch, 95 sort and 79 tidy scenes, against 98, 95 and 82 with the command as a label. Missed: 35 of 40 sentences were refused that should be, and the limit was 36. The README lists all three tests.
+
+The outside sentences were written by other AIs (Gemini, Claude and ChatGPT), not by human users. The policy was not trained again and does not read the sentence.
+
+Limits: objects are known by name and hardly by function, and an object that is not on the bench is sometimes taken for a similar one.
 
 ### M7 — Evaluation and release
 

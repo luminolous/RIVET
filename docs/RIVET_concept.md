@@ -521,13 +521,14 @@ Smoothness is measured, not assumed: see Section 16.
 |---|---|
 | Language | English |
 | Encoder | `all-MiniLM-L6-v2`: about 23 million parameters, 384 values per sentence |
-| Reader | A small network that turns the sentence vector into task, kind of object and place, or refuses the sentence |
+| Spelling | Typing mistakes and short forms are corrected before a sentence is read |
+| Reader | Five small networks whose mean answer gives task, kind of object and place, or refuses the sentence. The task comes from the sentence vector, object and place from one vector per word |
 | Training | Encoder stays frozen; only the reader learns. The policy stays as it is |
 | Timing | The instruction is read once, before the motion starts |
 
 **The policy does not read the sentence.** The sentence is read into a structured command first, and the policy gets only that command. The object networks need the kind of object anyway, and a mistake can be traced either to the sentence or to the motion.
 
-Training sentences come from templates and hand-written paraphrases. Some paraphrases are held back to test new phrasings. A second test set comes from another AI, not from a human user. A simple keyword matcher is tested on the same sentences for comparison.
+Training sentences come from templates and hand-written paraphrases. Some paraphrases are held back to test new phrasings. A second group of test sentences comes from other AIs, not from human users. A simple keyword matcher is tested on the same sentences for comparison.
 
 **One command after the other.** The scene goes on between commands. A fixed motion, which is not part of the policy, brings the arm back to its start. A fetched object stays in the hand-over zone until the next one is fetched; then the user takes it.
 
@@ -535,7 +536,7 @@ Known limits:
 
 - The robot picks objects up from the work area only. It never learned to take them from the rack, the shelf or a bin.
 - The robot understands instructions about its tasks and objects, not open conversation.
-- Sentence encoders can confuse sentences that differ in one word, such as "left" and "right". This is tested directly. If it fails, the reader gets one vector per word instead of one per sentence.
+- Sentence encoders can confuse sentences that differ in one word, such as "left" and "right". This is tested directly. The reader therefore gets one vector per word for object and place.
 
 ---
 
