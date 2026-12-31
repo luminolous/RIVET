@@ -74,20 +74,27 @@ def test_a_sentence_that_was_not_understood_is_the_cause():
     assert find_cause(right, right, "collision") == "collision"
 
 
+def test_the_sentences_of_the_first_test_are_not_used_again():
+    settings = load("instruction_test")
+    assert settings["folder"] not in ("test", "rehearsal")
+    assert settings["outside"]["file"] != "configs/instruction_test_sentences.csv"
+    assert settings["outside"]["sha256"] != "d090d757a4cbcd698fbcfc2b289d8a7085b61d4188f0ab58f60ebe79b696f0ec"
+
+
 def test_the_test_uses_free_scenes_and_the_agreed_limits():
     settings, first_test = load("instruction_test"), load("final_test")
     seeds = range(settings["first_seed"], settings["first_seed"] + settings["scenes"])
-    assert seeds == range(3060000, 3060100)
+    assert seeds == range(3070000, 3070100)  # 3060000 to 3060099 were the first test
     used = evaluation_seeds(load("dataset"), load("policy_images"), "test", first_test["scenes"])
     assert not set(seeds) & set(used)
     assert settings["rehearsal_first_seed"] < load("dataset")["splits"]["test"]["first_seed"]
-    assert settings["outside"]["counts"] == {"fetch": 20, "sort": 16, "tidy": 4, "refuse": 10}
+    assert settings["outside"]["counts"] == {"fetch": 50, "sort": 40, "tidy": 10, "refuse": 40}
     assert settings["min_confidence"] == load("reader")["min_confidence"]
     assert settings["limits"] == {
         "held_back": 0.95,
         "contrast_pairs": 0.95,
-        "outside_commands": 38,
-        "outside_refused": 9,
+        "outside_commands": 95,
+        "outside_refused": 36,
         "solved": {"fetch": 0.90, "sort": 0.80, "tidy": 0.70},
         "tidy_loss": 0.05,
         "wrong_command": {"fetch": 0.05, "sort": 0.05},

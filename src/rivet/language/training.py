@@ -15,10 +15,28 @@ from rivet.language.sentences import Instruction
 from rivet.tasks import TASKS, Command, TaskLayout
 
 
-def with_variants(instructions: Sequence[Instruction]) -> list[Instruction]:
-    """Every sentence as it is, and once more without the mark at its end. The encoder ignores capitals."""
-    bare = [Instruction(i.text.rstrip(".?!"), i.command, i.wording) for i in instructions]
-    return [*instructions, *bare]
+def with_variants(
+    instructions: Sequence[Instruction], around: Mapping[str, Sequence[str]], most_per_wording: int, seed: int
+) -> list[Instruction]:
+    """Some sentences of every wording, each as it is and once more with a small change.
+
+    The change is a missing mark at the end, or small words of `around` before or after the sentence. The encoder
+    ignores capitals. Refused sentences of one or two words get no small words: "The nut." with "please" is a command.
+    """
+    rng = np.random.default_rng(seed)
+    wordings: dict[Any, list[Instruction]] = {}
+    for i in instructions:
+        wordings.setdefault((i.wording, group_of(i.command)), []).append(i)
+    found = []
+    for group in wordings.values():
+        for k in rng.permutation(len(group))[:most_per_wording]:
+            i = group[k]
+            bare = i.text.rstrip(".?!")
+            before, after = (str(rng.choice(around[side])) if rng.random() < 0.5 else "" for side in around)
+            if (before or after) and (i.command is not None or len(i.wording.split()) > 2):
+                bare = " ".join(filter(None, (before, bare, after)))
+            found += [i, Instruction(bare, i.command, i.wording)]
+    return found
 
 
 def group_of(command: Command | None) -> str:
@@ -51,13 +69,20 @@ def sampling_weights(instructions: Sequence[Instruction], refused_share: float) 
 
 
 def train_reader(
-    config: Mapping[str, Any], instructions: Sequence[Instruction], encoder: SentenceEncoder, layout: TaskLayout
+    config: Mapping[str, Any],
+    instructions: Sequence[Instruction],
+    around: Mapping[str, Sequence[str]],
+    encoder: SentenceEncoder,
+    layout: TaskLayout,
 ) -> tuple[ReaderNetwork, list[tuple[int, float]]]:
-    """Train on some sentences. Returns the network and the loss at every 100th step."""
+    """Train on some sentences. `around` is that section of `configs/language.yaml`.
+
+    Returns the network and the loss at every 100th step.
+    """
     settings = config["training"]
     torch.manual_seed(settings["seed"])
     rng = np.random.default_rng(settings["seed"])
-    instructions = with_variants(instructions)
+    instructions = with_variants(instructions, around, settings["most_per_wording"], settings["seed"])
     vectors, real = encoder.encode([i.text for i in instructions], config["vectors"])
     labels = torch.tensor([labels_of(i.command, layout) for i in instructions])
     weights = sampling_weights(instructions, settings["refused_share"])

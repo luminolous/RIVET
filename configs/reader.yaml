@@ -8,11 +8,12 @@ encoder:                    # frozen; downloaded once, then used without a conne
 # What the reader sees. `sentence`: one vector per sentence. `words`: one per word piece. `both`: the task is read
 # from the sentence vector, the object and the bin from the word vectors.
 vectors: both
-width: 128
-dropout: 0.1
+width: 256
+dropout: 0.3
 
 training:
   seed: 0
+  most_per_wording: 40      # sentences of one wording, chosen at random; each is used in two forms
   steps: 3000
   batch_size: 128
   learning_rate: 0.001

@@ -1,4 +1,4 @@
-"""Train the network that reads English sentences into commands. Runs on the CPU in one to three minutes.
+"""Train the network that reads English sentences into commands. Runs on the CPU in about 15 minutes.
 
 It learns from the training sentences of configs/language.yaml and is measured on the validation sentences. The
 held-back sentences are never used here. The sentence encoder is downloaded once (91 MB) if it is missing.
@@ -64,7 +64,9 @@ def main():
     encoder, started = SentenceEncoder(download(config["encoder"])), time.monotonic()
     pairs = book.new_combinations() if args.new_combinations else []
 
-    network, log = train_reader(config, book.sentences("training", without=pairs), encoder, layout)
+    network, log = train_reader(
+        config, book.sentences("training", without=pairs), language["around"], encoder, layout
+    )
     folder = RUNS / args.name
     folder.mkdir(parents=True, exist_ok=True)
     state = {"network": network.state_dict(), "width": config["width"], "vectors": config["vectors"]}

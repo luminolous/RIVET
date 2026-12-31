@@ -8,7 +8,7 @@ A rehearsal uses validation sentences and validation scenes instead, and no held
 Run from any folder:
 python scripts/test_instructions.py --rehearse [--count 5] [--jobs 6]
 python scripts/test_instructions.py --final --sentences FILE [--jobs 6]
-Results go to `outputs/instruction_test/<rehearsal|test>/`: `reading.csv` with every sentence, `scenes.csv`, one
+Results go to `outputs/instruction_test/<rehearsal|folder of the config>/`: `reading.csv` with every sentence, `scenes.csv`, one
 file per scene and `summary.json`.
 """
 
@@ -317,9 +317,11 @@ def main():
     settings, policy = load_config("instruction_test"), load_config("final_test")
     state = frozen_state(settings, policy)
     check_frozen(state, settings, policy)
+    if args.final and not settings["outside"]["sha256"]:
+        raise SystemExit("configs/instruction_test.yaml has no checksum of the outside sentences yet")
     if args.final and state["uncommitted"]:
         raise SystemExit("commit these files first:\n" + "\n".join(state["uncommitted"]))
-    folder = FOLDER / ("test" if args.final else "rehearsal")
+    folder = FOLDER / (settings["folder"] if args.final else "rehearsal")
     note = folder / "frozen.json"
     if args.final and note.exists() and json.loads(note.read_text(encoding="utf-8")) != state:
         raise SystemExit(f"the test began with another state, see {note}")

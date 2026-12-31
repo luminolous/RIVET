@@ -1,29 +1,32 @@
-# Final test of the English instructions (M6.4), see scripts/test_instructions.py. Fixed before the test and not
-# changed afterwards. The policy is the one of configs/final_test.yaml.
+# Second test of the English instructions (M6), see scripts/test_instructions.py. Fixed before the test and not changed
+# afterwards. The policy is the one of configs/final_test.yaml. The first test, at commit f3be7f4, missed three limits
+# for reading; the reader was then trained on more wordings. Its sentences and scenes are never a test again.
 
+folder: second_test                          # results, in outputs/instruction_test/
 reader: reader                               # run folder in outputs/runs/
 second_reader: reader_new_combinations       # never saw some pairs of object and bin; never moves the robot
 min_confidence: 0.7                          # must be the limit in configs/reader.yaml
 sha256:
-  reader: b850183758472c7e552a2c97e1aaeb84ffc890c5e0bc4112907d52ce41c7120f
-  second_reader: 215da0d81aa67eea6d1d0d909c92e2de4418d08ca5516402139716ccc546c1b3
+  reader: 7d14dda6b0abc18d67e8c280147b9161c37f979e3836e3f809b8358287ba455e
+  second_reader: e6cca07217b28b1e92d73389bc063995a6228a9957eb9bdfe8b4e709320a57b0
   encoder: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db     # model.safetensors
 
-# Sentences by Gemini, another AI, not by a human user. Copied into the repository when the test begins.
+# Sentences by another AI, not by a human user. Copied into the repository when the test begins. The test does not start
+# without the checksum, which the owner gives while the file is still kept outside the repository.
 outside:
-  file: configs/instruction_test_sentences.csv
-  sha256: d090d757a4cbcd698fbcfc2b289d8a7085b61d4188f0ab58f60ebe79b696f0ec
-  counts: {fetch: 20, sort: 16, tidy: 4, refuse: 10}
+  file: configs/instruction_test_sentences_second.csv
+  sha256: null
+  counts: {fetch: 50, sort: 40, tidy: 10, refuse: 40}
 
 scenes: 100                     # per task, each once with the sentence and once with the command as labels
-first_seed: 3060000
+first_seed: 3070000
 rehearsal_first_seed: 2050850   # validation scenes, to try the script itself
 
 limits:
   held_back: 0.95               # mean of fetch, sort and tidy
   contrast_pairs: 0.95
-  outside_commands: 38          # of 40
-  outside_refused: 9            # of 10
+  outside_commands: 95          # of 100; the same share as 38 of 40 in the first test
+  outside_refused: 36           # of 40; the same share as 9 of 10
   solved: {fetch: 0.90, sort: 0.80, tidy: 0.70}
   tidy_loss: 0.05               # share of scenes that tidy may lose against the labels
   wrong_command: {fetch: 0.05, sort: 0.05}   # share of scenes in which the robot carried out another command

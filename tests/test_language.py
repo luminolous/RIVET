@@ -10,7 +10,7 @@ pytest.importorskip("sentence_transformers")
 from rivet.language import PARTS, Instruction, SentenceBook, normalized
 from rivet.language.keywords import KeywordMatcher
 from rivet.language.reader import REFUSE, CommandReader, ReaderNetwork, labels_of
-from rivet.language.training import mean_share, sampling_weights, score
+from rivet.language.training import group_of, mean_share, sampling_weights, score, with_variants
 from rivet.tasks import Command, load_layout
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -84,7 +84,8 @@ def test_sentences_are_complete_and_well_formed():
 def test_left_and_right_match_the_command():
     for sentence in (s for part in PARTS for s in SENTENCES[part] if s.command and s.command.task == "sort"):
         side, other = ("left", "right") if sentence.command.place == "left_bin" else ("right", "left")
-        assert side in sentence.text and other not in sentence.text, sentence.text
+        words = normalized(sentence.text).split()
+        assert {side, f"{side}most"} & set(words) and not {other, f"{other}most"} & set(words), sentence.text
 
 
 def test_new_combinations_can_be_left_out():
@@ -166,6 +167,26 @@ def test_every_command_gets_its_share_of_the_training():
     assert share[Command("tidy", "nut")] == pytest.approx(0.0125)
     assert share[Command("fetch", "nut", "hand_over_zone")] == pytest.approx(0.025)
     assert share[Command("sort", "nut", "left_bin")] == pytest.approx(0.25 / 8)
+
+
+def test_variants_keep_the_command_and_limit_every_wording():
+    sentences = SENTENCES["training"]
+    found = with_variants(sentences, CONFIG["around"], 3, 0)
+    assert found == with_variants(sentences, CONFIG["around"], 3, 0)
+    counts, commands = {}, {normalized(s.text): s.command for s in sentences}
+    for plain, changed in zip(found[::2], found[1::2]):
+        assert (plain.command, plain.wording) == (changed.command, changed.wording)
+        assert normalized(plain.text) in normalized(changed.text)
+        assert commands.get(normalized(changed.text), changed.command) == changed.command, changed.text
+        group = plain.wording, group_of(plain.command)
+        counts[group] = counts.get(group, 0) + 1
+    assert set(counts) == {(s.wording, group_of(s.command)) for s in sentences} and max(counts.values()) == 3
+
+
+def test_short_refusals_get_no_small_words():
+    """`The nut.` is refused, but `The nut, please.` is a command."""
+    refused = [Instruction("The nut.", None, "The {o}.")] * 50
+    assert {s.text for s in with_variants(refused, CONFIG["around"], 50, 0)} == {"The nut.", "The nut"}
 
 
 def test_padding_does_not_change_the_answer():

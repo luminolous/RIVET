@@ -10,58 +10,74 @@
 
 objects:   # [one, several]; a single entry has no other form
   screwdriver:
-    usual: [[screwdriver, screwdrivers], [screw driver, screw drivers], [driver, drivers]]
-    validation: [[flat screwdriver, flat screwdrivers]]
-    held_back: [[slotted screwdriver, slotted screwdrivers]]
+    usual: [[screwdriver, screwdrivers], [screw driver, screw drivers], [driver, drivers], [turnscrew, turnscrews],
+            [hand screwdriver, hand screwdrivers], [screwdriver tool, screwdriver tools]]
+    validation: [[flat screwdriver, flat screwdrivers], [slotted screwdriver, slotted screwdrivers]]
+    held_back: [[flathead screwdriver, flathead screwdrivers]]
   pliers:
-    usual: [[pliers], [pair of pliers, pairs of pliers], [combination pliers]]
-    validation: [[plier, pliers]]
-    held_back: [[gripping pliers], [pincers]]
+    usual: [[pliers], [pair of pliers, pairs of pliers], [combination pliers], [pincers], [pair of pincers, pairs of
+            pincers], [needle-nose pliers], [plyers], [pinchers]]
+    validation: [[plier, pliers], [gripping pliers]]
+    held_back: [[flat-nose pliers], [slip-joint pliers]]
   hex_key:
-    usual: [[hex key, hex keys], [Allen key, Allen keys], [hex wrench, hex wrenches], [L-shaped key, L-shaped keys]]
-    validation: [[Allen wrench, Allen wrenches]]
-    held_back: [[hexagonal key, hexagonal keys], [L key, L keys]]
+    usual: [[hex key, hex keys], [Allen key, Allen keys], [hex wrench, hex wrenches], [L-shaped key, L-shaped keys],
+            [Allen hex key, Allen hex keys], [L key, L keys], [hexagon key, hexagon keys], [L-wrench, L-wrenches]]
+    validation: [[Allen wrench, Allen wrenches], [hexagonal key, hexagonal keys]]
+    held_back: [[Allen tool, Allen tools], [hex L-key, hex L-keys]]
   screw:
-    usual: [[screw, screws], [bolt, bolts], [metal screw, metal screws], [hex bolt, hex bolts]]
-    validation: [[machine screw, machine screws]]
-    held_back: [[M12 screw, M12 screws], [threaded bolt, threaded bolts]]
+    usual: [[screw, screws], [bolt, bolts], [metal screw, metal screws], [hex bolt, hex bolts], [hex-head screw,
+            hex-head screws], [hex screw, hex screws], [M12 screw, M12 screws], [steel bolt, steel bolts], [threaded
+            screw, threaded screws]]
+    validation: [[machine screw, machine screws], [threaded bolt, threaded bolts]]
+    held_back: [[hex-headed bolt, hex-headed bolts], [M12 bolt, M12 bolts]]
   nut:
-    usual: [[nut, nuts], [hex nut, hex nuts], [metal nut, metal nuts]]
-    validation: [[steel nut, steel nuts]]
-    held_back: [[M12 nut, M12 nuts], [hexagonal nut, hexagonal nuts]]
+    usual: [[nut, nuts], [hex nut, hex nuts], [metal nut, metal nuts], [six-sided nut, six-sided nuts], [M12 nut, M12
+            nuts], [bolt nut, bolt nuts], [lock nut, lock nuts]]
+    validation: [[steel nut, steel nuts], [hexagonal nut, hexagonal nuts]]
+    held_back: [[threaded nut, threaded nuts], [six-sided metal nut, six-sided metal nuts]]
   pcb:
-    usual: [[PCB, PCBs], [circuit board, circuit boards], [printed circuit board, printed circuit boards],
-            [board, boards]]
-    validation: [[electronics board, electronics boards]]
-    held_back: [[circuit card, circuit cards], [green board, green boards]]
+    usual: [[PCB, PCBs], [circuit board, circuit boards], [printed circuit board, printed circuit boards], [board,
+            boards], [electronic circuit board, electronic circuit boards], [green circuit board, green circuit
+            boards], [circuit, circuits], [main board, main boards]]
+    validation: [[electronics board, electronics boards], [circuit card, circuit cards], [green board, green boards]]
+    held_back: [[PC board, PC boards], [electronic board, electronic boards]]
   enclosure:
-    usual: [[enclosure, enclosures], [housing, housings], [case, cases], [project box, project boxes]]
+    usual: [[enclosure, enclosures], [housing, housings], [case, cases], [project box, project boxes], [closed plastic
+            box, closed plastic boxes], [plastic box, plastic boxes], [electronics enclosure, electronics enclosures],
+            [plastic project box, plastic project boxes], [casing, casings], [electronics housing, electronics
+            housings], [plastic housing, plastic housings]]
     validation: [[plastic case, plastic cases]]
-    held_back: [[electronics housing, electronics housings], [casing, casings]]
+    held_back: [[plastic enclosure, plastic enclosures], [electronics case, electronics cases]]
   drinking_glass:
-    usual: [[glass, glasses], [drinking glass, drinking glasses], [water glass, water glasses], [cup, cups]]
-    validation: [[glass cup, glass cups]]
-    held_back: [[tumbler, tumblers], [glass tumbler, glass tumblers]]
+    usual: [[glass, glasses], [drinking glass, drinking glasses], [water glass, water glasses], [cup, cups], [tumbler,
+            tumblers], [drinking tumbler, drinking tumblers], [beaker for water, beakers for water], [juice glass,
+            juice glasses]]
+    validation: [[glass cup, glass cups], [glass tumbler, glass tumblers]]
+    held_back: [[drinking cup, drinking cups], [clear glass cup, clear glass cups]]
   glass_vial:
-    usual: [[vial, vials], [glass vial, glass vials], [glass tube, glass tubes], [small bottle, small bottles]]
-    validation: [[sample vial, sample vials]]
-    held_back: [[little glass bottle, little glass bottles], [sample tube, sample tubes]]
+    usual: [[vial, vials], [glass vial, glass vials], [glass tube, glass tubes], [small bottle, small bottles],
+            [sample tube, sample tubes], [medicine vial, medicine vials], [small vial, small vials], [little bottle,
+            little bottles], [ampoule, ampoules]]
+    validation: [[sample vial, sample vials], [little glass bottle, little glass bottles]]
+    held_back: [[test tube, test tubes], [tiny glass bottle, tiny glass bottles]]
   cable:
-    usual: [[cable, cables], [coiled cable, coiled cables], [wire, wires], [cord, cords]]
-    validation: [[coil of cable, coils of cable]]
-    held_back: [[cable coil, cable coils], [rolled-up cord, rolled-up cords]]
+    usual: [[cable, cables], [coiled cable, coiled cables], [wire, wires], [cord, cords], [coiled cord, coiled cords],
+            [coiled wire, coiled wires], [electric cable, electric cables], [lead, leads], [power cord, power cords]]
+    validation: [[coil of cable, coils of cable], [cable coil, cable coils], [rolled-up cord, rolled-up cords]]
+    held_back: [[looped cable, looped cables], [rolled-up wire, rolled-up wires]]
 
-several: [pliers, pair of pliers, combination pliers, gripping pliers, pincers]   # {it} becomes them
+several: [pliers, pair of pliers, combination pliers, gripping pliers, pincers, pair of pincers, needle-nose pliers,
+          plyers, pinchers, flat-nose pliers, slip-joint pliers]   # {it} becomes them
 
 bins:   # left and right as the user sees them
   left_bin:
-    usual: [left bin, bin on the left, left-hand bin, left box]
-    validation: [bin on my left]
-    held_back: [bin on the left side, left container]
+    usual: [left bin, bin on the left, left-hand bin, left box, container to the left, left-side bin, left tray]
+    validation: [bin on my left, bin on the left side, left container]
+    held_back: [leftmost bin, container on the left]
   right_bin:
-    usual: [right bin, bin on the right, right-hand bin, right box]
-    validation: [bin on my right]
-    held_back: [bin on the right side, right container]
+    usual: [right bin, bin on the right, right-hand bin, right box, container to the right, right-side bin, right tray]
+    validation: [bin on my right, bin on the right side, right container]
+    held_back: [rightmost bin, container on the right]
 
 fetch:
   training:
@@ -119,6 +135,153 @@ fetch:
     - Hold out the {o} for me.
     - Give the {o} to the user.
     - First of all, bring the {o}.
+    - Leave the {o} off in the hand-over area.
+    - Drop the {o} in the hand-over area.
+    - Set the {o} down in the hand-over area.
+    - Bring the {o} to the hand-over area.
+    - Set the {o} down here.
+    - Set the {o} next to me.
+    - Set the {o} down on my side.
+    - Slide the {o} my direction.
+    - Slide a {o} over here.
+    - Push the {o} to my side.
+    - Do me a favour, give me the {o}.
+    - Please do me a favour and fetch the {o}.
+    - As a favour, pass me the {o}.
+    - Could I borrow the {o}?
+    - Could I use the {o}?
+    - Got a {o} for me?
+    - I want to work with the {o} now.
+    - I must have the {o}.
+    - It is time to use the {o}, give {it} to me.
+    - Time for the {o}, bring {it}.
+    - Go fetch the {o}.
+    - Go bring me the {o}.
+    - Quickly bring the {o}.
+    - The {o} right now, please.
+    - Gimme that {o}.
+    - Put the {o} in my palm.
+    - Put the {o} into my hands.
+    - Get the {o} over to me.
+    - Gimme the {o}.
+    - Gimme a {o}, will you?
+    - Need the {o}.
+    - Need a {o} over here.
+    - Need a {o} handed to me.
+    - A {o}, please.
+    - One {o} for me, please.
+    - "{o} please."
+    - I require the {o}.
+    - I require a {o} at my station.
+    - I'll take the {o}.
+    - I'll need the {o} for this.
+    - I could do with a {o}.
+    - I have to use the {o} now.
+    - I want to use the {o}.
+    - I'm going to need the {o}.
+    - I'm missing the {o}, bring {it} to me.
+    - The {o} would be useful to me now.
+    - The {o} would be great.
+    - It's the {o} that I need.
+    - What I need now is the {o}.
+    - Let me borrow the {o}.
+    - Let me use the {o}.
+    - Let me have a {o}, will you?
+    - Mind giving me the {o}?
+    - Mind getting me a {o}?
+    - Would you mind fetching the {o}?
+    - Would you mind handing me the {o} from the bench?
+    - Would you please give me the {o} on the bench?
+    - Would you be so good as to pass the {o}?
+    - Would you kindly hand me the {o}?
+    - Kindly bring me the {o}.
+    - Kindly pick up one {o} and bring {it} over.
+    - Please retrieve the {o} for me.
+    - Retrieve the {o} from the bench.
+    - Please be kind and hand me the {o}.
+    - Do me a favor and hand me the {o}.
+    - Help me out and pass the {o}.
+    - Could you possibly give me the {o}?
+    - Could you grab one of the {os} for me?
+    - Could the {o} be brought to me?
+    - Could I have one of those {os}?
+    - Can the {o} come over to me?
+    - Can somebody bring me the {o}?
+    - Can I get a {o} over here?
+    - May I get the {o} handed to me?
+    - Are you able to bring me the {o}?
+    - Is it possible to get the {o} brought here?
+    - Any chance you could pass me the {o}?
+    - Pass the {o} here.
+    - Pass that {o} to me.
+    - Pass me that {o} over there.
+    - Pass along the {o}.
+    - Hand that {o} over.
+    - Hand over one of the {os}.
+    - Hand me one of those {os}.
+    - Hand me the {o} that is lying on the bench.
+    - Slide the {o} to me.
+    - Slide the {o} across to me.
+    - Push the {o} over to me.
+    - Move the {o} closer to me.
+    - Move the {o} over to my side of the bench.
+    - Move the {o} to where I am.
+    - Drop the {o} in the hand-over zone.
+    - Drop the {o} right in front of me.
+    - Drop the {o} off here.
+    - Leave the {o} in the hand-over area for me.
+    - Leave the {o} where I can pick {it} up.
+    - Put the {o} down near me.
+    - Put the {o} next to my hand.
+    - Put one {o} in the hand-over area, please.
+    - Place a {o} into my hand.
+    - Lay the {o} in the hand-over area.
+    - Transfer the {o} to the hand-over zone.
+    - Carry the {o} over to me.
+    - Take the {o} to the hand-over zone.
+    - Take the {o} off the bench and give {it} to me.
+    - Reach out for the {o} and hand {it} over.
+    - Reach for the {o} and bring {it} here.
+    - Go get the {o}.
+    - Go grab a {o} for me.
+    - Go pick up the {o} for me.
+    - Pick the {o} for me.
+    - Pick out the {o} and pass {it} to me.
+    - Pick up the {o} and hold {it} out to me.
+    - Grab the {o} off the table and give {it} here.
+    - Grab me the {o} from the table.
+    - Get me one of those {os} from the table.
+    - Get your hand on the {o} and bring {it} over.
+    - Search for the {o} and bring {it} to me.
+    - Locate the {o} and pass {it} to me.
+    - See if you can find the {o} and give {it} to me.
+    - Look for the {o} and bring {it} here.
+    - I am looking for the {o}, bring {it} over.
+    - I need the {o} for the next step.
+    - The next step needs the {o}, hand {it} to me.
+    - For the next part I need a {o}.
+    - I'm ready to use the {o}, please hand {it} over.
+    - I am ready, give me the {o}.
+    - Now it's the turn of the {o}, pass {it} here.
+    - My hands are full, bring the {o} to me.
+    - I forgot the {o}, can you pass {it}?
+    - Deliver a {o} to my place.
+    - Supply me with a {o}.
+    - Provide me with the {o}.
+    - Serve me the {o}.
+    - Bring over the {o} lying on the bench.
+    - Bring over a {o}.
+    - Bring here the {o}.
+    - Bring along the {o}.
+    - Quick, the {o}.
+    - Hurry and hand me the {o}.
+    - You may hand me the {o}.
+    - You should bring me the {o}.
+    - I'd appreciate it if you passed me the {o}.
+    - I'd be grateful for the {o}.
+    - I'd love to have the {o}.
+    - I wonder if you could give me the {o}.
+    - Try to get me the {o}.
   validation:
     - Could I get the {o}?
     - Deliver the {o} to me.
@@ -128,7 +291,6 @@ fetch:
     - Get hold of the {o} and pass {it} over.
     - Set the {o} down right in front of me.
     - It's time for the {o}, hand {it} over.
-  held_back:
     - Mind passing the {o} over?
     - Do me a favour and bring the {o}.
     - I could really use the {o} now.
@@ -139,6 +301,17 @@ fetch:
     - I'm ready for the {o}.
     - My next step needs the {o}, so pass {it} here.
     - Drop the {o} off in the hand-over area.
+  held_back:
+    - Would you be able to fetch me the {o}?
+    - The {o} would be handy right about now.
+    - Send the {o} my way.
+    - How about giving me the {o}?
+    - I'm after the {o}, please.
+    - Kindly place the {o} within my reach.
+    - Let me get the {o} from you.
+    - It would help me to have the {o} here.
+    - Make sure I get the {o} next.
+    - Pick the {o} up and deliver {it} to my side.
 
 sort:
   training:
@@ -189,6 +362,101 @@ sort:
     - Drop each {o} in the {bin}.
     - Send the {os} to the {bin}.
     - Let the {o} go into the {bin}.
+    - Gather up the {os} and drop them in the {bin}.
+    - Collect every {o} and put {it} into the {bin}.
+    - Collect all the {os} on the bench and drop them into the {bin}.
+    - Pick up every {o} and place {it} in the {bin}.
+    - Pick all the {os} off the bench and put them into the {bin}.
+    - Take every {o} from the bench and sort {it} into the {bin}.
+    - Take all the {os} on the table and put them in the {bin}.
+    - Grab the {os} and throw them in the {bin}.
+    - Search the bench for {os} and put them in the {bin}.
+    - Bring all of the {os} together in the {bin}.
+    - Toss the {os} in the {bin}.
+    - Toss every {o} into the {bin}.
+    - Dump all the {os} into the {bin}.
+    - Stick the {o} in the {bin}.
+    - Stick all of the {os} into the {bin}.
+    - Stow the {os} in the {bin}.
+    - Stow every {o} inside the {bin}.
+    - Pack the {os} into the {bin}.
+    - Shift the {os} into the {bin}.
+    - Shift all the {os} over to the {bin}.
+    - Slide the {os} into the {bin}.
+    - Tip the {os} into the {bin}.
+    - Load the {os} into the {bin}.
+    - Fill the {bin} up with all the {os}.
+    - Fill the {bin} with every {o} on the bench.
+    - Use the {bin} for the {os}.
+    - Use the {bin} to store the {os}.
+    - Reserve the {bin} for the {os} and put them in.
+    - The {os} live in the {bin}.
+    - The {os} have to go into the {bin}.
+    - The {os} need to be in the {bin}.
+    - Every {o} needs to go into the {bin}.
+    - Every {o} goes in the {bin}.
+    - Every {o} has to be in the {bin}.
+    - Every single {o} should go to the {bin}.
+    - Each {o} belongs in the {bin}.
+    - All of the {os} belong in the {bin}.
+    - All the {os} go into the {bin}, thanks.
+    - "{os} go in the {bin}."
+    - "{os} in the {bin}, please."
+    - "{os} to the {bin}."
+    - All {os}, {bin}.
+    - "{bin} for the {os}, please."
+    - Into the {bin} go all the {os}.
+    - In the {bin} I want only the {os}.
+    - I want every {o} to end up in the {bin}.
+    - I'd like all the {os} in the {bin}.
+    - I'd like you to put the {os} in the {bin}.
+    - I would like the {o} to be placed in the {bin}.
+    - I need every {o} moved to the {bin}.
+    - I need the {o} put into the {bin}.
+    - I need you to put the {os} into the {bin}.
+    - Are you able to put all the {os} in the {bin}?
+    - Can the {os} go in the {bin}?
+    - Can all the {os} be moved to the {bin}?
+    - Can you get the {os} into the {bin}?
+    - Can you sort every {o} into the {bin}?
+    - Could you drop the {o} into the {bin}?
+    - Could you see that the {os} get into the {bin}?
+    - Will you put every {o} in the {bin}?
+    - Would you move each {o} to the {bin}, please?
+    - Would you place all {os} inside the {bin}?
+    - Mind putting the {os} in the {bin}?
+    - Mind moving every {o} to the {bin}?
+    - Kindly place the {os} in the {bin}.
+    - Kindly move the {o} into the {bin}.
+    - Make sure that every {o} is in the {bin}.
+    - Make sure the {os} go to the {bin}.
+    - Ensure the {os} end up in the {bin}.
+    - See that all {os} are put in the {bin}.
+    - Let all the {os} go to the {bin}.
+    - Let's put the {os} in the {bin}.
+    - Let's move all the {os} over to the {bin}.
+    - Separate the {os} and put them in the {bin}.
+    - Sort out the {os} and put them in the {bin}.
+    - Sort every {o} on the bench into the {bin}.
+    - Put away the {os} in the {bin}.
+    - Put away every {o} into the {bin}.
+    - Put each {o} you find in the {bin}.
+    - Put any {o} you see in the {bin}.
+    - Put the {o} inside the {bin}.
+    - Put the {o} over in the {bin}.
+    - Move the {o} over into the {bin}.
+    - Move the {o} from the bench to the {bin}.
+    - Place the {o} into the {bin}.
+    - Take the {o} to the {bin}.
+    - Transport the {o} to the {bin}.
+    - Deliver the {os} to the {bin}.
+    - Clear the {os} off the bench and into the {bin}.
+    - Clean up the {os} and put them in the {bin}.
+    - Tidy the {os} into the {bin}.
+    - Have the {os} moved to the {bin}.
+    - Go and put the {os} in the {bin}.
+    - Go through the bench and put every {o} in the {bin}.
+    - Find each {o} and drop {it} into the {bin}.
   validation:
     - Gather the {os} and place them in the {bin}.
     - The {bin} is for the {os}, put them there.
@@ -196,7 +464,6 @@ sort:
     - Transfer every {o} to the {bin}.
     - Let's have all the {os} in the {bin}.
     - Set the {o} down inside the {bin}.
-  held_back:
     - Round up the {os} and stick them in the {bin}.
     - Every {o} you see should end up in the {bin}.
     - Fill the {bin} with the {os}.
@@ -205,6 +472,15 @@ sort:
     - See to it that the {os} land in the {bin}.
     - I'd like each {o} moved over to the {bin}.
     - Relocate the {o} to the {bin}.
+  held_back:
+    - Chuck all the {os} into the {bin}.
+    - The {bin} is where the {os} go.
+    - Get the {os} off the table and into the {bin}.
+    - Could the {os} all go in the {bin}?
+    - Deposit each {o} in the {bin}.
+    - Start putting the {os} in the {bin}.
+    - Load the {bin} with every {o}.
+    - I need you to shift the {o} to the {bin}.
 
 tidy:
   training:
@@ -257,6 +533,144 @@ tidy:
     - Clean up.
     - Clean up, please.
     - Clean the table.
+    - Straighten the bench.
+    - Straighten everything out on the table.
+    - Start tidying now.
+    - Clean now.
+    - Clear up now.
+    - I want the bench spotless.
+    - Everything in its place.
+    - Everything in the right place, please.
+    - Clean this place up.
+    - Clean the whole workbench.
+    - Clean up everything on the table.
+    - Clean off the bench.
+    - Clean and organise the bench.
+    - Please get the bench clean.
+    - I want a clean bench.
+    - I want a tidy table.
+    - I want the bench to be tidy and empty.
+    - I'd like the workbench to be tidy.
+    - I'd like to have everything back in place.
+    - I need a clean workspace.
+    - I need the table free, clear it.
+    - I need the bench cleared.
+    - Let's clean up.
+    - Let's get everything put away.
+    - Let's finish up, put everything back.
+    - Let's bring some order to this bench.
+    - Let's call it a day, tidy the bench.
+    - Everything back in its place, please.
+    - Everything back where it belongs.
+    - Everything away, please.
+    - Everything goes back to its own place.
+    - Everything has to be put away.
+    - Everything on the bench needs to be stored.
+    - All the things should be back in their places.
+    - All tools and parts back to their homes, please.
+    - Put everything on the bench away.
+    - Put everything in the right place.
+    - Put every item back in its spot.
+    - Put all of the items where they should be.
+    - Put all this stuff away.
+    - Put it all away.
+    - Put back everything you find on the bench.
+    - Return every object to its proper place.
+    - Return all of the items to their usual spots.
+    - Send everything back to its place.
+    - Take everything off the bench and store it.
+    - Take everything back to where it goes.
+    - Remove everything from the bench and put it away.
+    - Move everything back to its place.
+    - Bring everything back to its place.
+    - Bring order to the workbench.
+    - Bring some order into this chaos.
+    - Set the bench in order.
+    - Set everything back in its place.
+    - Get this bench sorted.
+    - Get this mess sorted out.
+    - Get everything off the bench.
+    - Get the table tidy.
+    - Get the workspace in order.
+    - Sort out this mess.
+    - Sort out the bench.
+    - Sort all of the things to their places.
+    - Store all of the objects.
+    - Stow everything away.
+    - Stow all of the tools and parts.
+    - Pack up the bench.
+    - Pack all this away.
+    - Organize everything on the table.
+    - Organise all the tools and parts on the bench.
+    - Arrange all items in their places.
+    - Tidy the whole place.
+    - Tidy the table for me.
+    - Tidy everything away.
+    - Tidy up this mess, please.
+    - Tidy up the entire workspace.
+    - Do a clean-up of the workbench.
+    - Do the tidying up.
+    - Do the clean-up, please.
+    - Give the bench a clean-up.
+    - Give the table a tidy.
+    - Give the workbench a proper tidying.
+    - The bench needs to be tidied.
+    - The bench needs cleaning up.
+    - The workspace is messy, sort it out.
+    - The workbench is a disaster, tidy it.
+    - The table is full, put everything away.
+    - There is too much on the bench, clear it all away.
+    - There is stuff everywhere, please tidy up.
+    - This bench is chaos, organise it.
+    - This table has to be cleared.
+    - What a mess, clean it up.
+    - It's messy here, please tidy up.
+    - Nothing should stay on the bench.
+    - Nothing should be left on the table.
+    - Don't leave a mess, tidy up.
+    - No more mess, put everything away.
+    - Leave the bench clean.
+    - Leave nothing on the table.
+    - Make the table clean.
+    - Make the bench look tidy again.
+    - Make this workspace neat.
+    - Make sure everything is put away.
+    - Make sure nothing is left on the bench.
+    - Make space on the bench, put everything away.
+    - Clear the whole table.
+    - Clear up the bench for me.
+    - Clear the workspace, please.
+    - Free the bench of everything.
+    - Restore the bench to its tidy state.
+    - Would you tidy the bench?
+    - Would you mind cleaning up the bench?
+    - Would you please clear the workbench?
+    - Can you put everything back?
+    - Can you tidy this up?
+    - Can you make the bench tidy?
+    - Can you return everything to its place?
+    - Could you organise the bench for me?
+    - Could you put everything away, please?
+    - Could you clean the table?
+    - Could all of this be put away?
+    - Are you able to tidy the bench?
+    - Will you put all the tools and parts back?
+    - Kindly clean up the workbench.
+    - Kindly put everything back in its place.
+    - Time to put everything away.
+    - Time to clear the table.
+    - It's time to tidy the bench.
+    - I have finished working, clean up the bench.
+    - I am going home, tidy everything up.
+    - Work is over, put it all back.
+    - The work is finished, clear the bench.
+    - We're finished for today, please clean up.
+    - Please do some cleaning up here.
+    - Please take care of the mess.
+    - Start tidying the bench.
+    - Start cleaning up.
+    - Go ahead and tidy the bench.
+    - Go ahead and put everything away.
   validation:
     - Straighten up the workbench.
     - Would you put all of this away?
@@ -267,7 +681,6 @@ tidy:
     - Tidy now.
     - Clean up now.
     - Time to tidy.
-  held_back:
     - Sort out this chaos.
     - I want a spotless bench.
     - Let's wrap up, everything back to its spot.
@@ -278,6 +691,19 @@ tidy:
     - Restore order on the table.
     - This place needs tidying.
     - Stow all the stuff away.
+  held_back:
+    - Could you get this workbench in order?
+    - Let's see a clean table.
+    - Put it all back where it goes.
+    - Would you mind tidying everything?
+    - The workbench needs a clean-up.
+    - I'm leaving, please put all the things away.
+    - Everything belongs somewhere, so put it there.
+    - Kindly restore the bench to a tidy state.
+    - Have the table tidied, please.
+    - All items back to their places.
+    - Don't leave anything out on the bench.
+    - Let's get this place cleaned up.
 
 # Tidying one kind of object only. All others stay where they are.
 tidy_kind:
@@ -309,26 +735,143 @@ tidy_kind:
     - I don't need the {o} any more, please put {it} away.
     - The {o} should go back to its place.
     - Pack away the {os}.
+    - Straighten out the {o}.
+    - Straighten the {os}.
+    - Bring order to the {os}.
+    - Sort the {os} back to their place.
+    - Put the {os} in order.
+    - Neaten up the {os}.
+    - Get the {o} out of the way and into its place.
+    - Stow the {o}.
+    - Stow away all the {os}.
+    - Stow the {o} in its place.
+    - Store the {o} away, please.
+    - Store all the {os} where they belong.
+    - Store the {o} where {it} belongs.
+    - Put away the {o}.
+    - Put away the {os}, please.
+    - Put away every {o}.
+    - Put the {o} back.
+    - Put the {o} back, please.
+    - Put the {o} back where you found {it}.
+    - Put the {o} away for me.
+    - Put the {os} back where they belong.
+    - Put the {o} in its place.
+    - Put the {o} in its proper place.
+    - Put just the {o} away.
+    - Put back all of the {os}.
+    - Return the {o}.
+    - Return the {o} to its home.
+    - Return every {o} to its place.
+    - Return all {os} to where they belong.
+    - Take the {o} back to its place.
+    - Take the {o} away and store {it}.
+    - Take the {o} off the bench and put {it} away.
+    - Move the {o} back to its place.
+    - Move all the {os} back to where they belong.
+    - Bring all the {os} back to their place.
+    - Send the {o} back to its home.
+    - Get the {o} put away.
+    - Get the {o} back in its place.
+    - Get the {os} off the bench.
+    - Get all the {os} tidied away.
+    - Remove the {o} from the bench and put {it} away.
+    - Pack up the {o}.
+    - Pack the {o} away, please.
+    - Clean away the {os}.
+    - Clear away every {o}.
+    - Clear off all the {os}.
+    - Clear the {o} from the table.
+    - Tidy away the {o}.
+    - Tidy away all of the {os}.
+    - Tidy the {os}.
+    - Tidy only the {os}.
+    - Tidy up every {o}, please.
+    - Organise the {os}.
+    - The {o} can be put away.
+    - The {o} can go away now.
+    - The {o} can go back now.
+    - The {o} can go home.
+    - The {o} needs to go back to its place.
+    - The {o} must be stored.
+    - The {o} goes back to its home.
+    - The {o} belongs back in its place.
+    - The {os} should be put away.
+    - The {os} should be tidied up.
+    - The {os} can be stored now.
+    - All the {os} should go back to their place.
+    - All {os} back to their place, please.
+    - Every {o} should be put away.
+    - "{o} away, please."
+    - "{os} back to their place, please."
+    - I'm finished with the {o}, please store {it}.
+    - I'm done using the {o}, tidy {it} away.
+    - I no longer need the {o}, put {it} back.
+    - I don't need the {o} now, put {it} away.
+    - No need for the {o} any more, store {it}.
+    - We don't need the {os} any longer, clear them away.
+    - That's all for the {o}, put {it} back in its place.
+    - I want the {o} put away.
+    - I want all the {os} put away.
+    - I'd like the {o} back in its place.
+    - Can the {o} be put away?
+    - Can you put all the {os} back?
+    - Can you return the {o} to its place?
+    - Can you store the {o}?
+    - Could you put the {o} back where {it} belongs?
+    - Could you clear up the {os}?
+    - Would you put the {o} back?
+    - Would you tidy up the {os}, please?
+    - Would you mind storing the {o}?
+    - Will you tidy away the {os}?
+    - Kindly put the {o} away.
+    - Kindly return the {o} to its place.
+    - Make sure all the {os} are put away.
+    - Make sure the {o} is back in its place.
+    - See that the {os} are tidied away.
+    - Please take care of putting the {o} away.
+    - Take care of the {o} and store {it}.
+    - Let's put the {o} away.
+    - Let's tidy up the {os}.
+    - Go and put the {o} away.
+    - Find the {o} and put {it} away.
+    - Pick up the {o} and put {it} back in its place.
+    - Leave the bench but tidy the {os}.
   validation:
     - Would you clear away the {o}?
     - Get the {os} back to where they belong.
     - Straighten up the {os}.
     - Time to put away the {o}.
-  held_back:
     - Stow the {o} away.
     - The {o} can go back to its home now.
     - See to it that all the {os} are put away.
     - No more need for the {o}, tidy {it} up.
     - Take care of the {os}, they should be stored.
+  held_back:
+    - Would you mind putting the {o} away?
+    - The {os} need to be put away.
+    - Take the {o} back to where {it} came from.
+    - Finished with the {o}, you can store {it}.
+    - Let's get the {os} tidied up.
+    - Return all the {os} to storage.
 
 # Sentences that are no command the robot can carry out. It must refuse them.
 no_command:
   # Things that are not on this bench. {thing} runs over `things` of the same part.
   things:
     training: [hammer, saw, drill, tape measure, ruler, scissors, soldering iron, multimeter, battery, phone, stapler,
-               knife, glue, spoon, banana, book, wrench, spanner, motor, spring, keyboard, plate, apple, sponge]
-    validation: [chisel, torch, file, tape, charger, coffee mug, laptop, crowbar]
-    held_back: [mallet, spirit level, heat gun, notebook, fan, magnet, plunger, sandwich, remote control, clamp]
+               knife, glue, spoon, banana, book, wrench, spanner, motor, spring, keyboard, plate, apple, sponge, duct
+               tape, roll of duct tape, wire cutters, nutcracker, hacksaw, bottle of water, glasses case, cardboard
+               box, lamp, pencil, eraser, tablet, mouse, camera stand, oscilloscope, power supply, fuse, switch,
+               resistor, antenna, washer, nail, hinge, chain, rope, rag, towel, glove, helmet, ladder, bucket, fork,
+               pan, orange, cake, letter, envelope, wallet, watch, shoe, ball, toy car, mirror, pipe, tweezers,
+               solder, glue gun, vice, welding mask, adjustable spanner, socket set, bottle opener, glass cleaner,
+               thermometer, pair of gloves, cutter, level, microscope, sandpaper, brush, broomstick, pump, rubber
+               duck, screwdriver bit box, funnel, jar, jug, vase, window, bottle of beer, can of paint, hook, wheel,
+               stick, bracket, clothespin, stool, chair, headphones, radio, USB stick]
+    validation: [chisel, torch, file, tape, charger, coffee mug, laptop, crowbar, mallet, spirit level, heat gun,
+                 notebook, fan, magnet, plunger, sandwich, remote control, clamp]
+    held_back: [axe, flashlight, calculator, paintbrush, umbrella, camera, broom, candle, pair of goggles, bicycle pump]
   with_thing:
     training:
       - Hand me the {thing}.
@@ -343,15 +886,44 @@ no_command:
       - Drop the {thing} into the bin on the left.
       - Put the {thing} away.
       - Tidy up the {thing}.
+      - Could I have the {thing}?
+      - Could I borrow the {thing}?
+      - I want the {thing} now.
+      - I have to use the {thing}.
+      - Mind handing over the {thing}?
+      - Pass the {thing} over.
+      - Pass me that {thing}.
+      - Hand me a {thing} from the bench.
+      - I require a {thing}.
+      - Get me the {thing}.
+      - Grab the {thing} for me.
+      - Would you mind handing me the {thing}?
+      - Bring the {thing} over here.
+      - Gimme the {thing}.
+      - The {thing}, please.
+      - Need a {thing}.
+      - Mind giving me the {thing}?
+      - Drop the {thing} in the hand-over zone.
+      - Put the {thing} into the bin on the left.
+      - Move all the {thing}s to the left bin.
+      - Move all the {thing}s to the right bin.
+      - Take the {thing} to the left bin.
+      - Take the {thing} to the right bin.
+      - Return the {thing} to its place.
+      - Store the {thing}.
     validation:
       - Could I get the {thing}?
       - Transfer the {thing} to the left bin.
       - Transfer the {thing} to the right bin.
-    held_back:
       - Mind passing the {thing} over?
       - I could really use the {thing} now.
       - Stick the {thing} in the left bin.
       - Stick the {thing} in the right bin.
+    held_back:
+      - I'm after the {thing}, please.
+      - Would you be able to fetch me the {thing}?
+      - Chuck the {thing} into the left bin.
+      - Chuck the {thing} into the right bin.
   # A named object, but nothing the robot could do with it. {o} runs over the usual names.
   with_object:
     training:
@@ -398,27 +970,227 @@ no_command:
       - Flip the {o} over.
       - Show me the {o}.
       - Find out who owns the {o}.
+      - I've got the {o} already.
+      - I have the {o} here.
+      - There is already a {o} here.
+      - I have enough {os}.
+      - Stop moving around the {o}.
+      - Stop giving me the {o}.
+      - Don't hand me the {o}.
+      - Don't give me any {os}.
+      - Don't take the {o}.
+      - Don't store the {o}.
+      - Don't put the {o} back.
+      - The {o} stays where {it} is.
+      - Lift the lid of the {o}.
+      - Take the {o} to pieces.
+      - Screw the {o} tight.
+      - Undo the {o}.
+      - Cut through the {o}.
+      - Hammer the {o} flat.
+      - Drop the {o} from up high.
+      - Dig a hole for the {o}.
+      - Bring the {o} to the truck.
+      - Bring the {o} home with you.
+      - Take the {o} to the garage.
+      - Transfer the {o} to the warehouse.
+      - Transfer the {o} to the desk.
+      - Move the {o} to the drawer.
+      - Put the {o} in the drawer.
+      - Put the {o} in a cabinet.
+      - Tighten the {o}.
+      - Tighten the {o} with the other tool.
+      - Tighten the {o} onto the housing.
+      - Tighten that {o} on the board.
+      - Loosen the {o}.
+      - Unscrew the {o}.
+      - Screw the {o} into the wall.
+      - Screw the {o} onto the box.
+      - Fasten the {o} to the case.
+      - Mount the {o} in the housing.
+      - Fix the {o} to the board.
+      - Glue the {o} to the table.
+      - Solder the {o}.
+      - Solder the {o} onto the board.
+      - Weld the {o} together.
+      - Plug in the {o}.
+      - Plug the {o} into the socket.
+      - Connect the {o} to the computer.
+      - Switch on the {o}.
+      - Turn on the {o}.
+      - Test the {o}.
+      - Use the {o}.
+      - Use the {o} to fix this.
+      - Use the {o} on the box.
+      - Open the {o}.
+      - Open up the {o} for me, please.
+      - Pry the {o} open.
+      - Pry off the top of the {o}.
+      - Force the {o} open for me.
+      - Close the {o}.
+      - Cut the {o}.
+      - Cut the {o} in two.
+      - Cut the {o} into small pieces.
+      - Saw through the {o}.
+      - Drill a hole in the {o}.
+      - Break the {o}.
+      - Smash the {o}.
+      - Crush the {o} with your hand.
+      - Squeeze the {o}.
+      - Bend the {o}.
+      - Twist the {o}.
+      - Stretch the {o}.
+      - Fold the {o}.
+      - Unroll the {o}.
+      - Untangle the {o}.
+      - Fill the {o} with water.
+      - Pour water into the {o}.
+      - Empty the {o}.
+      - Wash the {o}.
+      - Wipe the {o} dry.
+      - Dry the {o}.
+      - Paint the {o} blue.
+      - Sharpen the {o}.
+      - Repair the {o}.
+      - Fix the {o}.
+      - Replace the {o} with a new one.
+      - Assemble the {o}.
+      - Disassemble the {o}.
+      - Melt the {o}.
+      - Burn the {o}.
+      - Cool the {o} down.
+      - Weigh the {o}.
+      - Measure the {o}.
+      - Inspect the {o} for damage.
+      - Check the {o}.
+      - Take a photo of the {o}.
+      - Draw the {o}.
+      - Describe the {o}.
+      - Point at the {o}.
+      - Touch the {o}.
+      - Knock over the {o}.
+      - Kick the {o}.
+      - Spin the {o}.
+      - Balance the {o} on your finger.
+      - Put the {o} on top of the glass.
+      - Put the {o} on the board.
+      - Put the {o} next to the screws.
+      - Put the {o} inside the glass.
+      - Put the {o} between the two bins.
+      - Stack the {os}.
+      - Line up the {os}.
+      - Lay all the {os} in a circle.
+      - Hide the {o}.
+      - Hide the {os} behind the box.
+      - Hide the {o} under the cloth.
+      - Bury the {os}.
+      - Put the {o} on the floor.
+      - Put the {o} in the fridge.
+      - Put the {os} in the van.
+      - Take the {o} home.
+      - Take the {o} outside.
+      - Give the {o} to my colleague.
+      - Give the {o} to the dog.
+      - Bring the {o} to the workshop next door.
+      - Order a new {o}.
+      - Buy more {os}.
+      - Sell the {o}.
+      - Do not move the {o}.
+      - Do not bring me the {o}.
+      - Don't bring the {o}.
+      - Don't pick up the {o}.
+      - Don't put the {o} in the bin.
+      - Never touch the {o}.
+      - Stay away from the {o}.
+      - Keep away from the {o}.
+      - Keep your hand off the {o}.
+      - Leave the {o} alone.
+      - Leave the {o} there.
+      - Ignore the {o}.
+      - Forget about the {o}.
+      - Stop handling the {o}.
+      - Stop bringing me the {o}.
+      - Not the {o}.
+      - No {o}, please.
+      - Which {o} is the best?
+      - Whose {o} is this?
+      - Where did you put the {o}?
+      - Where do the {os} belong?
+      - When did you last use the {o}?
+      - Why do we need a {o}?
+      - How big is the {o}?
+      - How many {os} are there?
+      - How do I use a {o}?
+      - What colour is the {o}?
+      - How much does a {o} weigh?
+      - What does a {o} cost?
+      - Can you lift the {o}?
+      - Can you see a {o} on the bench?
+      - Can you make a {o}?
+      - Did you find the {o}?
+      - Do you like the {o}?
+      - Do we have enough {os}?
+      - Are there any {os} left?
+      - Does the {o} work?
+      - The {o} is heavy.
+      - The {o} is dirty.
+      - The {o} fell down.
+      - The {o} belongs to my boss.
+      - The {o} was expensive.
+      - The {o} is new.
+      - The {o} is in my way.
+      - The {os} are all the same.
+      - This is a {o}.
+      - That is not a {o}.
+      - I like the {o}.
+      - I lost my {o}.
+      - I broke the {o}.
+      - I found the {o}.
+      - I have a {o} in my pocket.
+      - I had a {o} like this once.
+      - I bought a {o} yesterday.
+      - I used the {o} this morning.
+      - My colleague took the {o}.
+      - Someone borrowed the {o}.
+      - Somebody left the {o} here.
     validation:
       - Never move the {o}.
       - Can you see the {o}?
       - I bought the {o} last week.
       - Turn the {o} around.
-    held_back:
       - Keep your fingers off the {o}.
       - How much did the {o} cost?
       - Somebody lost the {o} yesterday.
       - Paint the {o} red.
       - Stop moving the {o}.
+    held_back:
+      - Bend the {o} in half.
+      - Why is the {o} here?
+      - The {o} caught my eye.
+      - Attach the {o} to the wall.
+      - Nobody should move the {o}.
+      - Heat up the {o}.
+      - Polish the {o}.
   # Objects that no bin has a slot for. {o} runs over the usual names of these objects only.
   not_sortable:
     training:
       - Put the {o} in the {bin}.
       - Move the {o} to the {bin}.
       - Drop the {o} into the {bin}, please.
+      - Put every {o} into the {bin}.
+      - Place the {o} into the {bin}.
+      - Take the {o} to the {bin}.
+      - Toss every {o} into the {bin}.
+      - Take the {o} and drop it in the {bin}.
+      - I need the {o} put into the {bin}.
+      - Could you drop the {o} into the {bin}?
+      - Kindly move the {o} into the {bin}.
+      - The {o} belongs in the {bin}.
     validation:
       - Transfer the {o} to the {bin}.
-    held_back:
       - Relocate the {o} to the {bin}.
+    held_back:
+      - I need you to shift the {o} to the {bin}.
   # Sorting without a bin, or into something that is no bin. {os} runs over the usual names of sortable objects.
   no_bin:
     training:
@@ -431,14 +1203,52 @@ no_command:
       - Take the {os} out of the left bin.
       - Take the {os} out of the right bin.
       - Put the {os} in the middle bin.
+      - Sort all the {os}, please.
+      - Sort the {os} by size.
+      - Collect the {os}.
+      - Gather all of the {os} on the bench.
+      - Gather up the {os} into a pile.
+      - Pick up all the {os}.
+      - Put the {os} in one bin.
+      - Put the {os} into either bin.
+      - Put the {os} in any of the bins.
+      - Put the {os} in both bins.
+      - Put the {os} in the other bin.
+      - Put the {os} in the box.
+      - Drop the {os} into some bin.
+      - Move all the {os} to the bins.
+      - Toss the {os} in one of the boxes.
+      - All the {os} go in a bin.
+      - Spread the {os} over both bins.
+      - Take every {o} out of the bins.
+      - Remove the {os} from the left bin.
+      - Remove the {os} from the right bin.
+      - Count the {os} in the left bin.
+      - Count the {os} in the right bin.
+      - Are the {os} in the left bin?
+      - Are the {os} in the right bin?
+      - Don't put the {os} in the left bin.
+      - Don't put the {os} in the right bin.
+      - Do not sort the {os} into the left bin.
+      - Do not sort the {os} into the right bin.
+      - Who put the {os} in the left bin?
+      - Who put the {os} in the right bin?
+      - Put the {os} between the bins.
+      - Put the {os} behind the left bin.
+      - Put the {os} behind the right bin.
+      - Pile up the {os} on the bench.
+      - Leave the {os} on the bench.
     validation:
       - Gather the {os}.
       - Transfer the {os} to the drawer.
       - Empty the {os} out of the right bin.
-    held_back:
       - Round up the {os}.
       - Stick the {os} in one of the bins.
       - Hide the {os} under the bench.
+    held_back:
+      - Chuck the {os} somewhere.
+      - Could the {os} all go in the bin?
+      - Lay the {os} out in a row.
   other:
     training:
       - Hello.
@@ -526,6 +1336,382 @@ no_command:
       - That is all.
       - Enough.
       - Skip that.
+      - Hand me the glass one.
+      - Pass me the glass object.
+      - Bring the glass piece over.
+      - Give me one of the hex tools.
+      - Give me one of the round parts.
+      - Pass me the hex piece.
+      - Put the glass one away.
+      - Bring me both.
+      - Hand me that.
+      - Hand me that thing over there.
+      - Hand me the one on the left.
+      - Hand me the one near the edge.
+      - Hand me one of these.
+      - Hand me the other thing.
+      - Hand me the round one.
+      - Give me one of those things.
+      - Give me the big one.
+      - Give me the small one next to the box.
+      - Give me the metal one.
+      - Give me the thing I used before.
+      - Give me the usual.
+      - Give me a hand.
+      - Give me five.
+      - Give me a minute.
+      - Pass me the thing at the back.
+      - Pass me the plastic one.
+      - Pass me whatever you have.
+      - Pass the green one.
+      - Bring me the glass thing.
+      - Bring me something useful.
+      - Bring me the tool.
+      - Bring me a tool.
+      - Bring me one of the parts.
+      - Bring me the long one.
+      - Bring over the metal thing from the bench.
+      - Bring me the hex one.
+      - Fetch one of the metal pieces.
+      - Fetch the hex thing.
+      - Fetch me something from the bench.
+      - Fetch it.
+      - Get me one of the tools.
+      - Get me the hex part.
+      - Get it for me.
+      - Get lost.
+      - Get up.
+      - Grab it.
+      - Grab something.
+      - Grab that thing by the corner.
+      - Pick it up.
+      - Pick one.
+      - Pick something for me.
+      - I need it.
+      - I need something.
+      - I need that thing.
+      - I need a tool for this.
+      - I need some help.
+      - I need a break.
+      - I need more light.
+      - I want that.
+      - I want to go home.
+      - I would like some tea.
+      - Take it.
+      - Take this.
+      - Take a break.
+      - Take me home.
+      - Put it down.
+      - Put it back.
+      - Put it over there.
+      - Put that in the left bin.
+      - Put that in the right bin.
+      - Put these in the left bin.
+      - Put these in the right bin.
+      - Put those things in the left bin.
+      - Put those things in the right bin.
+      - Put something in the left bin.
+      - Put something in the right bin.
+      - Put everything in the left bin.
+      - Put everything in the right bin.
+      - Put on some music.
+      - Put out the fire.
+      - Move that to the right bin.
+      - Move that to the left bin.
+      - Move it.
+      - Move it a bit to the right.
+      - Move your arm up.
+      - Move the bench.
+      - Move the left bin.
+      - Move the right bin to the other side.
+      - Empty the left bin.
+      - Empty the right bin.
+      - Empty both bins.
+      - Turn the bins around.
+      - Tidy up your code.
+      - Tidy my room.
+      - Tidy the kitchen.
+      - Clean my car.
+      - Clean the windows.
+      - Clean your hand.
+      - Clean yourself.
+      - Wash the dishes.
+      - Wipe the bench with a cloth.
+      - Sweep the floor.
+      - Don't tidy the bench.
+      - Don't clean up yet.
+      - Don't put anything away.
+      - Don't touch anything.
+      - Do not move.
+      - Do not tidy anything up.
+      - Leave the bench alone.
+      - Leave everything as it is.
+      - Leave it there.
+      - Leave it messy.
+      - Leave me alone.
+      - Keep everything on the bench.
+      - Make the bench messy.
+      - Make a sandwich for me.
+      - Make some noise.
+      - Make it quick.
+      - Mess up the bench.
+      - Throw everything away.
+      - Throw it out of the window.
+      - Break something.
+      - Build me a house.
+      - Build something with these parts.
+      - Is the bench tidy?
+      - Is the bench clean?
+      - Is that the right one?
+      - Is anybody there?
+      - Is this your job?
+      - Are you a robot?
+      - Are you ready?
+      - Are you tired?
+      - Are you finished?
+      - Did you tidy up?
+      - Did you clean the bench?
+      - Did you hear that?
+      - Who tidied the bench?
+      - Who are you?
+      - Who is there?
+      - Who won the game yesterday?
+      - When will you be finished?
+      - When is the meeting?
+      - When does the shop open?
+      - When do we have lunch?
+      - What time do we start tomorrow?
+      - What time does the bus leave?
+      - What day is it?
+      - What is this?
+      - What is that thing?
+      - What is on the bench?
+      - What is in the left bin?
+      - What are you doing?
+      - What happened?
+      - What a day.
+      - What do you think?
+      - What should I do next?
+      - Where are the tools?
+      - Where am I?
+      - Where is the bathroom?
+      - Where does this belong?
+      - Why is the bench so dirty?
+      - Why did you do that?
+      - How do you feel?
+      - How does this work?
+      - How far can you reach?
+      - How many bins are there?
+      - How was your weekend?
+      - Which one is better?
+      - Which one do you mean?
+      - Can I ask you something?
+      - Can you help me?
+      - Can you talk?
+      - Can you see the bench?
+      - Can you hold this for me?
+      - Can you cook?
+      - Could you repeat that?
+      - Could you be quiet?
+      - Could you wait outside?
+      - Would you like a drink?
+      - Would you believe it?
+      - Will it rain tomorrow?
+      - Do you need anything?
+      - Do you know my name?
+      - Do you understand me?
+      - Do it again.
+      - Do it later.
+      - Do it yourself.
+      - Do your job.
+      - Do a dance.
+      - The bench is clean.
+      - The bench is dirty.
+      - The bench is too small.
+      - The bench is old.
+      - The left bin is full.
+      - The left bin is empty.
+      - The bins are too small.
+      - The light is broken.
+      - The lab is closed today.
+      - The weather is lovely.
+      - The meeting starts soon.
+      - The boss is coming.
+      - The coffee is cold.
+      - The tools are expensive.
+      - There is nobody here.
+      - There was a noise.
+      - This is boring.
+      - This is a workbench.
+      - This is hard work.
+      - This job is taking forever.
+      - That was fast.
+      - That was close.
+      - That looks good.
+      - That looks dangerous.
+      - That is wrong.
+      - That is not what I meant.
+      - It is cold in here.
+      - It is late.
+      - It works.
+      - It hurts.
+      - I am tired.
+      - I am thirsty.
+      - I am busy.
+      - I am back.
+      - I am confused.
+      - I am leaving now.
+      - I am working at the bench.
+      - I am not sure.
+      - I have a headache.
+      - I have a question.
+      - I have been standing at this bench all day.
+      - I have cleaned the bench already.
+      - I have finished my work.
+      - I hurt my hand.
+      - I hate this mess.
+      - I love my job.
+      - I like tidy benches.
+      - I don't know.
+      - I don't need anything.
+      - I don't care.
+      - I think it is broken.
+      - I will be right back.
+      - I will tidy up myself.
+      - I will do it.
+      - I was here yesterday.
+      - My arm hurts.
+      - My feet are sore from standing here.
+      - My neck is stiff after so much work.
+      - My boss hates a messy bench.
+      - My day was long.
+      - My phone is ringing.
+      - We need to talk.
+      - We have a problem.
+      - We should go.
+      - You are slow.
+      - You are a good robot.
+      - You broke it.
+      - You dropped something.
+      - Honestly, I am exhausted.
+      - Honestly, this week has been terrible.
+      - Let me think.
+      - Let me do it.
+      - Let me see.
+      - Let it go.
+      - Let's go.
+      - Let's dance.
+      - Let's play a game.
+      - Let's take a break.
+      - Let's talk about something else.
+      - Look at me.
+      - Look out.
+      - Listen to me.
+      - Look at the mess.
+      - Watch out.
+      - Be careful.
+      - Be quiet.
+      - Come here.
+      - Come closer.
+      - Come back tomorrow.
+      - Go away.
+      - Go to sleep.
+      - Go to the left.
+      - Stand still.
+      - Stay where you are.
+      - Sit down.
+      - Jump.
+      - Run.
+      - Smile.
+      - Turn around.
+      - Turn left.
+      - Turn it off.
+      - Shut down.
+      - Start.
+      - Start over.
+      - Start the engine.
+      - Begin.
+      - Hold on.
+      - Hold this.
+      - Hold still.
+      - Open your hand.
+      - Open the door.
+      - Close your hand.
+      - Raise your arm.
+      - Lower your arm.
+      - Shake hands.
+      - Point to the left bin.
+      - Say something.
+      - Sleep.
+      - Sorry.
+      - Excuse me.
+      - Hi there.
+      - Hey.
+      - Hello robot.
+      - Goodbye.
+      - See you tomorrow.
+      - Good night.
+      - Good job.
+      - Nice work.
+      - Well.
+      - Really?
+      - Why?
+      - What?
+      - Maybe.
+      - Of course.
+      - Sure.
+      - Thanks a lot.
+      - Thanks, that is enough.
+      - No, thank you.
+      - Not that one.
+      - Not yet.
+      - Nothing.
+      - Nothing else.
+      - Something else.
+      - Everything.
+      - Both of them.
+      - This one.
+      - That one.
+      - The other one.
+      - The same again.
+      - The next one.
+      - One more.
+      - Two of them.
+      - Left.
+      - Right.
+      - Up.
+      - Down.
+      - Here.
+      - There.
+      - Over there.
+      - Faster.
+      - Slower.
+      - Back.
+      - Wait.
+      - Pause.
+      - Quit.
+      - Exit.
+      - Help.
+      - Test.
+      - Calculate the square root of nine.
+      - Translate this sentence.
+      - Send a message to my colleague.
+      - Remind me to call home.
+      - Book a flight.
+      - Search the internet.
+      - Charge my phone.
+      - Buy some milk.
+      - Feed the cat.
+      - Water the plants.
+      - Bake a cake.
+      - Park the car.
+      - Paint the wall.
+      - Print this page.
+      - Delete the file.
+      - Scan the room.
+      - Record a video.
+      - Count to ten.
+      - Guess what.
     validation:
       - Good evening.
       - What is your name?
@@ -555,7 +1741,6 @@ no_command:
       - Both.
       - Later.
       - Not now.
-    held_back:
       - How old are you?
       - Order a pizza.
       - Take a picture of the bench.
@@ -571,6 +1756,23 @@ no_command:
       - Follow me to the door.
       - It fell on the floor.
       - Read me the news.
+    held_back:
+      - Which tool is your favourite?
+      - Boil some water.
+      - I need that one.
+      - Turn the radio down.
+      - My shift ends at five.
+      - Grab me whatever is closest.
+      - How long will this take?
+      - Fix my bike.
+      - The left one looks better.
+      - Put this one in the right bin.
+      - Lock the workshop.
+      - That cost me a fortune.
+      - You did great today.
+      - Draw a circle.
+      - Leave everything exactly where it is.
+      - Do you need a break?
 
 # Pairs of object and bin that the second reader never sees in training (experiment with new combinations).
 # Each of these objects is still seen with the other bin, and each bin with other objects.
@@ -578,13 +1780,20 @@ new_combinations: [[pcb, left_bin], [nut, right_bin], [enclosure, right_bin]]
 
 # What the object is for, instead of its name. Never used in training; reported apart and without a limit.
 function:
-  screwdriver: [Give me something to turn a slotted head with., I need the tool with the long shaft that you twist.]
-  pliers: [Hand me something to grip and squeeze with., I need the tool with two handles for bending metal.]
-  hex_key: [Bring me the bent tool that fits a six-sided socket., I need the bent steel rod for turning socket heads.]
-  screw: [Give me the threaded part that holds things together., I need the fastener with a thread on its shaft.]
-  nut: [Bring me the small ring with a thread inside., I need the part that is tightened onto a thread.]
-  pcb: [Hand me the flat thing with the electronics on it., I need the part with the chips soldered on.]
-  enclosure: [Bring me something to protect the electronics in., I need the cover that the electronics go into.]
-  drinking_glass: [Bring me something to drink from., I'm thirsty and need something to pour water into.]
-  glass_vial: [Give me something small to keep a liquid sample in., I need the tiny container for chemicals.]
-  cable: [Pass me something to connect two devices with., I need the thing that carries electricity to the device.]
+  screwdriver: ["Bring me the tool for driving slotted fasteners.", "I need something to twist a fastener in."]
+  pliers: ["Give me the tool that pinches things between two jaws.", "I need something to hold a hot part tightly."]
+  hex_key: ["Pass me the small bent tool for socket heads.", "I need the tool that comes with flat-pack furniture."]
+  screw: ["Hand me the fastener that goes through a hole and is turned.", "I need the long part with a thread outside."]
+  nut: ["Give me the counterpart that goes on the end of a thread.", "I need the six-sided piece with a hole."]
+  pcb: ["Bring me the flat green part with copper tracks.", "I need the part that carries the microchips."]
+  enclosure: ["Give me what the electronics are mounted inside.", "I need the hollow plastic part with a lid."]
+  drinking_glass: ["Pass me something for my orange juice.", "I'd like to drink some water, bring me what I need."]
+  glass_vial: ["Bring me the little container for lab samples.", "I need something small to store a few drops in."]
+  cable: ["Hand me something to plug the device in with.", "I need the long flexible thing that carries a signal."]
+
+# Small words that are put around some training sentences. They change nothing about what a sentence asks for.
+around:
+  before: ["Hey,", "Okay,", "Alright,", "Excuse me,", "Please,", "Robot,", "RIVET,", "Hi,", "Now,",
+           "So,", "Well,", "When you have a moment,", "If you can,", "Listen,", "Quickly,"]
+  after: [please, thanks, thank you, now, right away, will you, will ya, when you can, when you have time,
+          if you would be so kind, if possible, if you don't mind, real quick, as soon as you can, mate]
