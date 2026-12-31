@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import io
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -30,9 +29,11 @@ class OutsideSentence:
 def read_table(text: str, language: Mapping[str, Any], layout: TaskLayout) -> list[OutsideSentence]:
     """Read a table with the columns `COLUMNS`. `language` is the content of `configs/language.yaml`.
 
-    Raises ValueError with all rows whose labels are unknown. Nothing is guessed.
+    A backslash at the end of a line, left over from copying out of a chat window, is ignored. Raises ValueError with
+    all rows whose labels are unknown. Nothing is guessed.
     """
-    reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
+    lines = [line.removesuffix("\\") for line in text.removeprefix("\ufeff").splitlines()]
+    reader = csv.DictReader(lines)
     if tuple(reader.fieldnames or ()) != COLUMNS:
         raise ValueError(f"expected the columns {COLUMNS}, found {reader.fieldnames}")
     kinds = {_plain(kind): kind for kind in layout.homes}

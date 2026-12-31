@@ -56,6 +56,13 @@ def test_unknown_labels_are_not_guessed(row):
         read(row)
 
 
+def test_backslashes_at_the_end_of_lines_are_ignored():
+    rows = ['1,"Hand me the nut, please.",fetch,nut,', "2,B,sort,screw,left_bin", '3,"C",refuse,']
+    copied = "\\\r\n".join([HEADER.strip(), *rows])
+    assert "place\\" in copied
+    assert read_table(copied, load("language"), LAYOUT) == read(*rows)
+
+
 def test_other_columns_are_refused():
     with pytest.raises(ValueError, match="columns"):
         read_table("sentence,task\nA,tidy", load("language"), LAYOUT)
