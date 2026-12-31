@@ -14,7 +14,7 @@ from rivet.envs import CONFIG_NAMES, BenchEnv, encode_action
 from rivet.grasping import ArmMover, load_grasps
 from rivet.planning import PathPlanner
 from rivet.sim import ARM_JOINTS
-from rivet.tasks import Command, ContactMonitor, TaskRunner, find_problems, load_layout, read_poses
+from rivet.tasks import Command, ContactMonitor, TaskRunner, TaskScene, find_problems, load_layout, read_poses
 
 DATA_CONFIG_NAMES = (*CONFIG_NAMES, "planning")
 
@@ -64,13 +64,17 @@ class Recorder:
         self._grasps = load_grasps(configs["grasping"])
         self._limits = ArmLimits.from_config(configs["motion"]["arm_limits"])
 
-    def record(self, seed: int, task: str | None = None, mode: str = "some") -> Recording:
+    def record(
+        self, seed: int, task: str | None = None, mode: str = "some", scene: TaskScene | None = None
+    ) -> Recording:
         """Reset the environment with a seed and record one command.
 
         `env.reset(seed=seed, options={"task": task, "mode": mode})` gives the same start again.
+        With `scene`, this scene is recorded instead of a random one.
         """
         env, configs = self._env, self._configs
-        env.reset(seed=seed, options={"task": task, "mode": mode} if task else {"mode": mode})
+        options = {"mode": mode, "scene": scene} | ({"task": task} if task else {})
+        env.reset(seed=seed, options=options)
         robot, scene = env.robot, env.scene
         before = read_poses(robot)
         monitor = ContactMonitor(robot, self._limits.speed_rad_s)

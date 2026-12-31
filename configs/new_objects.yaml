@@ -1,0 +1,23 @@
+# How the image policy deals with objects it has never seen (M7.1), see scripts/test_new_objects.py. Fixed before the
+# test and not changed afterwards. The policy is the one of configs/final_test.yaml; nothing is trained again.
+#
+# The commands and the object finders know only the ten training objects, so a new object cannot be asked for by name.
+# The policy is told the known object that is most alike instead. The pairs were chosen by shape before any run.
+
+pairs:                          # new object: the known one that the policy is told
+  marker_pen: screwdriver       # both long and round
+  bearing: nut                  # both small, flat and round
+  sensor_board: pcb             # both circuit boards on standoffs
+
+rehearsal_pairs:                # training objects only, to try the script itself
+  hex_key: screwdriver
+  nut: nut
+  enclosure: pcb
+
+scenes: 50                      # per object; the task is fetch, with nothing else on the bench
+first_seed: 3090000             # test range; the same seeds for all objects
+rehearsal_first_seed: 2050900   # validation range
+
+may_roll: [marker_pen]          # lies on its round side like the screwdriver, see `rest` in configs/tasks.yaml
+found_m: 0.02                   # the images show the object if the estimate is this close just before it first moves
+moved_m: 0.005                  # an object that is this far from its start has moved

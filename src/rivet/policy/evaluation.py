@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 import numpy as np
 
 from rivet.envs import BenchEnv
+from rivet.grasping import load_grasps
 from rivet.policy.execution import Policy
-from rivet.tasks import Command, TaskScene
+from rivet.tasks import Command, TaskScene, sample_scene
+from rivet.tasks.places import HAND_OVER_ZONE
 
 LIFTED_M = 0.02
 
@@ -33,6 +35,41 @@ def evaluation_seeds(
     if offset + count > entry["max_commands"]:
         raise ValueError(f"{split} has no room for {count} scenes after the first {offset}")
     return range(entry["first_seed"] + offset, entry["first_seed"] + offset + count)
+
+
+def admit_new_objects(configs: Mapping[str, Mapping[str, Any]], may_roll: Collection[str]) -> dict[str, Any]:
+    """Configs for a `BenchEnv` in which held-back objects can appear, one object at a time.
+
+    `may_roll` names new objects that lie on a round side. The policy must not be built from these configs.
+    """
+    objects, tasks = configs["objects"], configs["tasks"]
+    entries = {kind: {**entry, "set": "training"} for kind, entry in objects["objects"].items()}
+    return {
+        **configs,
+        "objects": {**objects, "objects": entries},
+        "tasks": {
+            **tasks,
+            "scenes": {**tasks["scenes"], "object_count": [1, 1]},
+            "rest": {**tasks["rest"], "may_roll": [*tasks["rest"]["may_roll"], *may_roll]},
+        },
+    }
+
+
+def draw_alone(configs: Mapping[str, Mapping[str, Any]], env: BenchEnv, kind: str, seed: int) -> TaskScene:
+    """A scene in which one object is to be fetched and nothing else is on the bench. For `admit_new_objects`."""
+    command, items = Command("fetch", kind, HAND_OVER_ZONE), {kind: env.items[kind]}
+    grasps, rng = load_grasps(configs["grasping"]), np.random.default_rng(seed)
+    return sample_scene("fetch", env.layout, items, grasps, configs["tasks"]["scenes"], rng, command=command)
+
+
+def error_before_touch(estimates_m: np.ndarray, positions_m: np.ndarray, moved_m: float) -> float:
+    """Distance along the bench from the object to where it seemed to be, just before it first moved.
+
+    Both arguments are steps x 3. If the object never moved, the last step counts.
+    """
+    moved = np.linalg.norm(positions_m - positions_m[0], axis=1) > moved_m
+    step = max(int(moved.argmax()) - 1, 0) if moved.any() else len(moved) - 1
+    return float(np.linalg.norm((estimates_m - positions_m)[step, :2]))
 
 
 def find_cause(info: Mapping[str, Any], lifted: bool) -> str:
