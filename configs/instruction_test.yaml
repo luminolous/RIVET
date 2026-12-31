@@ -11,11 +11,12 @@ sha256:
   second_reader: e6cca07217b28b1e92d73389bc063995a6228a9957eb9bdfe8b4e709320a57b0
   encoder: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db     # model.safetensors
 
-# Sentences by another AI, not by a human user. Copied into the repository when the test begins. The test does not start
-# without the checksum, which the owner gives while the file is still kept outside the repository.
+# Sentences by Claude Opus 5.5, an AI, not by a human user. The training sentences were written by a model of the same
+# family, so their style may be closer than that of the first test (Gemini). Copied into the repository when the test
+# begins. The checksum was given by the owner while the file was still kept outside the repository.
 outside:
   file: configs/instruction_test_sentences_second.csv
-  sha256: null
+  sha256: 0c946736bb99dc4408f9c32b110349beb897b6a21ff1ead5102394c5f576f370
   counts: {fetch: 50, sort: 40, tidy: 10, refuse: 40}
 
 scenes: 100                     # per task, each once with the sentence and once with the command as labels
