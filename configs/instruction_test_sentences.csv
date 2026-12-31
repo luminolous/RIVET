@@ -1,0 +1,51 @@
+id,sentence,task,object,place
+1,"screwdriver please",fetch,screwdriver,
+2,"Would you mind bringing over the screw driver sitting on the bench?",fetch,screwdriver,
+3,"Pass me that pair of pliers over there.",fetch,pliers,
+4,"I require the pliers at my station, if you would be so kind.",fetch,pliers,
+5,"Hey can you grab me the Allen wrench",fetch,hex_key,
+6,"Bring me the hex key form the workbench.",fetch,hex_key,
+7,"Need a hex bolt handed over here.",fetch,screw,
+8,"Could I get one of those hex-head screws brought to me?",fetch,screw,
+9,"gimmee a hex nut",fetch,nut,
+10,"Please fetch a single six-sided nut for me.",fetch,nut,
+11,"Mind handing me a PCB?",fetch,pcb,
+12,"Kindly retrieve one printed circuit board and deliver it to me.",fetch,pcb,
+13,"Hand over one of those closed plastic boxes, will ya?",fetch,enclosure,
+14,"Deliver an electronics enclosure to my hand, please.",fetch,enclosure,
+15,"Can you bring me the water glass?",fetch,drinking_glass,
+16,"Go ahead and fetch the drinking tumbler off the bench for me.",fetch,drinking_glass,
+17,"Fetch the tiny glass vial.",fetch,glass_vial,
+18,"Do you think you could pass me that little glass sample vial?",fetch,glass_vial,
+19,"grab me the coiled cord real quick",fetch,cable,
+20,"May I have the coiled wire brought over to me?",fetch,cable,
+21,"Put all the hex-head screws in the left bin.",sort,screw,left_bin
+22,"Collect every hex bolt on the bench and drop them into the bin on the left.",sort,screw,left_bin
+23,"Move all of the hex screws over to the right bin please",sort,screw,right_bin
+24,"Are you able to sort every hex-head screw into the right-hand bin?",sort,screw,right_bin
+25,"Stow all the hex nuts inside the bin on the left.",sort,nut,left_bin
+26,"all the six-sided nuts go in the left bin",sort,nut,left_bin
+27,"Gather up every nut on the table and place them in the right bin.",sort,nut,right_bin
+28,"Could you put all of those hex nuts into the bin on the right?",sort,nut,right_bin
+29,"Sort all the circuit boards into the left bin.",sort,pcb,left_bin
+30,"Every printed circuit board needs to go into the bin on the left, thanks.",sort,pcb,left_bin
+31,"Please transfer all PCBs on the workbench to the right-hand bin.",sort,pcb,right_bin
+32,"shift all the circuit boards over into the right bin",sort,pcb,right_bin
+33,"Round up all the closed plastic boxes and put them in the left bin.",sort,enclosure,left_bin
+34,"Would you place every electronics enclosure inside the bin on the left?",sort,enclosure,left_bin
+35,"Pack all the plastic project boxes into the right bin.",sort,enclosure,right_bin
+36,"Take every closed plastic box from the bench and sort them into the bin on the right.",sort,enclosure,right_bin
+37,"Clean up the workbench.",tidy,,
+38,"Will you please put everything back where it belongs?",tidy,,
+39,"tidy up the whole bench",tidy,,
+40,"Time to organize all the items on the table and return them to their proper spots.",tidy,,
+41,"Hand me that thing right next to the edge.",refuse,,
+42,"Bring over the glass one from the bench.",refuse,,
+43,"Fetch one of the hex pieces for me.",refuse,,
+44,"Tighten that hex-head screw onto the circuit board.",refuse,,
+45,"Cut the coiled cable right down the middle.",refuse,,
+46,"Pry open that closed plastic box for me, will you?",refuse,,
+47,"Pass me the soldering iron from the workbench.",refuse,,
+48,"Can you grab the roll of duct tape for me?",refuse,,
+49,"What time does the lab close tonight?",refuse,,
+50,"Honestly, my back is killing me after standing at this bench all afternoon.",refuse,,
