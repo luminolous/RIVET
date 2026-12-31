@@ -1,0 +1,141 @@
+id,sentence,task,object,place
+1,"Hand me the screwdriver, please.",fetch,screwdriver,
+2,"screwdriver",fetch,screwdriver,
+3,"Could you pass me the screwdriver?",fetch,screwdriver,
+4,"I need the screwdrver real quick",fetch,screwdriver,
+5,"When you get a moment, would you mind picking up the screwdriver and giving it to me?",fetch,screwdriver,
+6,"Give me the pliers.",fetch,pliers,
+7,"pliers pls",fetch,pliers,
+8,"Can I have the pliers, please?",fetch,pliers,
+9,"Pass the pliars over here.",fetch,pliers,
+10,"I'm trying to bend this wire, so please bring me the pliers.",fetch,pliers,
+11,"Hand me the Allen key.",fetch,hex_key,
+12,"hex key please",fetch,hex_key,
+13,"Could you give me the allen wrench?",fetch,hex_key,
+14,"I need the hex key to loosen this, can you pass it?",fetch,hex_key,
+15,"Get me the alen key",fetch,hex_key,
+16,"Give me a screw.",fetch,screw,
+17,"Pass me one of the big screws.",fetch,screw,
+18,"screw please",fetch,screw,
+19,"Could you hand me the hex-head screw?",fetch,screw,
+20,"I need a scerw for this bracket, hand one over.",fetch,screw,
+21,"Hand me a nut.",fetch,nut,
+22,"Can you pass me the hex nut?",fetch,nut,
+23,"nut, pls",fetch,nut,
+24,"I dropped mine, could you give me another nut please?",fetch,nut,
+25,"Bring me the hex nutt",fetch,nut,
+26,"Hand me the circuit board.",fetch,pcb,
+27,"Pass me the PCB, please.",fetch,pcb,
+28,"pcb",fetch,pcb,
+29,"Would you kindly give me the circuit board so I can check the solder joints?",fetch,pcb,
+30,"Gimme the circut board",fetch,pcb,
+31,"Hand me the enclosure.",fetch,enclosure,
+32,"Can you pass me the plastic box?",fetch,enclosure,
+33,"I need the electronics enclosure, please.",fetch,enclosure,
+34,"enclosure pls",fetch,enclosure,
+35,"Grab the project box and give it to me.",fetch,enclosure,
+36,"Hand me my drinking glass.",fetch,drinking_glass,
+37,"Could you pass me the water glass?",fetch,drinking_glass,
+38,"I'm thirsty, please bring me the drinking glass.",fetch,drinking_glass,
+39,"drinking glass please",fetch,drinking_glass,
+40,"Giv me the drinking glas",fetch,drinking_glass,
+41,"Hand me the glass vial.",fetch,glass_vial,
+42,"Pass me the vial, carefully please.",fetch,glass_vial,
+43,"vial",fetch,glass_vial,
+44,"Could you give me that small glass vial?",fetch,glass_vial,
+45,"Get me the glass vail please",fetch,glass_vial,
+46,"Hand me the cable.",fetch,cable,
+47,"Pass me the coiled cable, please.",fetch,cable,
+48,"cable pls",fetch,cable,
+49,"Could you grab that coil of cable and give it to me?",fetch,cable,
+50,"I need the cabel",fetch,cable,
+51,"Put all the screws in the left bin.",sort,screw,left_bin
+52,"screws to left bin",sort,screw,left_bin
+53,"Could you sort the screws into the left bin, please?",sort,screw,left_bin
+54,"Gather up every screw on the bench and drop them in the left bin.",sort,screw,left_bin
+55,"Put the scews in the left bin",sort,screw,left_bin
+56,"Put all screws into the right bin.",sort,screw,right_bin
+57,"Sort the screws into the right bin, please.",sort,screw,right_bin
+58,"all screws in right bin",sort,screw,right_bin
+59,"Would you mind collecting all the big screws and putting them in the right bin?",sort,screw,right_bin
+60,"Move the screws to the rigth bin.",sort,screw,right_bin
+61,"Put all the nuts in the left bin.",sort,nut,left_bin
+62,"Sort the nuts into the left bin.",sort,nut,left_bin
+63,"nuts in left bin pls",sort,nut,left_bin
+64,"Please collect every hex nut and put them in the left bin.",sort,nut,left_bin
+65,"Drop all the nuts into the lfet bin",sort,nut,left_bin
+66,"Put the nuts in the right bin.",sort,nut,right_bin
+67,"Could you sort all the hex nuts into the right bin?",sort,nut,right_bin
+68,"nuts right bin",sort,nut,right_bin
+69,"I'd like all the nuts on the bench to go in the right bin, please.",sort,nut,right_bin
+70,"Sort the nutts into the right bin",sort,nut,right_bin
+71,"Put all the circuit boards in the left bin.",sort,pcb,left_bin
+72,"Sort the PCBs into the left bin, please.",sort,pcb,left_bin
+73,"pcbs to the left bin",sort,pcb,left_bin
+74,"Could you take every circuit board on the bench and put them in the left bin?",sort,pcb,left_bin
+75,"Put the circiut boards in the left bin",sort,pcb,left_bin
+76,"Put the PCBs in the right bin.",sort,pcb,right_bin
+77,"Sort all circuit boards into the right bin.",sort,pcb,right_bin
+78,"circuit boards to the right bin",sort,pcb,right_bin
+79,"Please gather up all the circuit boards and place them in the right bin.",sort,pcb,right_bin
+80,"Move all the PCBs to the rihgt bin",sort,pcb,right_bin
+81,"Put all the enclosures in the left bin.",sort,enclosure,left_bin
+82,"Sort the plastic boxes into the left bin.",sort,enclosure,left_bin
+83,"enclosures to left bin",sort,enclosure,left_bin
+84,"Could you please collect every electronics enclosure and put them in the left bin?",sort,enclosure,left_bin
+85,"Put the enclosers in the left bin",sort,enclosure,left_bin
+86,"Put all enclosures in the right bin.",sort,enclosure,right_bin
+87,"Sort the project boxes into the right bin, please.",sort,enclosure,right_bin
+88,"enclosures right bin pls",sort,enclosure,right_bin
+89,"When you have a sec, put every enclosure from the bench into the right bin.",sort,enclosure,right_bin
+90,"Sort the enclosurs into the right bin",sort,enclosure,right_bin
+91,"Tidy up the bench.",tidy,,
+92,"Please put everything on the bench back where it belongs.",tidy,,
+93,"clean up the workbench",tidy,,
+94,"Could you tidy the whole bench, please?",tidy,,
+95,"Put all the stuff on the bench back in its place.",tidy,,
+96,"tidy up the bench pls",tidy,,
+97,"The bench is a mess, can you put everything on it away?",tidy,,
+98,"Return every item on the workbench to its spot.",tidy,,
+99,"Tidy the bnech please",tidy,,
+100,"Before I leave today, I'd like you to put everything on the bench back in its proper place.",tidy,,
+101,"Hand me the hammer.",refuse,,
+102,"Pass me the soldering iron, please.",refuse,,
+103,"Give me the tape measure.",refuse,,
+104,"Put all the washers in the left bin.",refuse,,
+105,"Can you bring me my coffee mug?",refuse,,
+106,"Grab the multimeter for me.",refuse,,
+107,"Sort the batteries into the right bin.",refuse,,
+108,"Hand me the scissors",refuse,,
+109,"Hand me that thing.",refuse,,
+110,"Put it in the bin.",refuse,,
+111,"Give me something to work with.",refuse,,
+112,"Sort the parts.",refuse,,
+113,"Put the screws in a bin.",refuse,,
+114,"Pass me the tool.",refuse,,
+115,"Move the nuts over there.",refuse,,
+116,"Put the screwdriver in the left bin.",refuse,,
+117,"Sort all the cables into the right bin.",refuse,,
+118,"Open the enclosure.",refuse,,
+119,"Solder the circuit board.",refuse,,
+120,"Fill the drinking glass with water.",refuse,,
+121,"Tighten the screw with the hex key.",refuse,,
+122,"Cut the cable with the pliers.",refuse,,
+123,"Shake the glass vial.",refuse,,
+124,"Where is the Allen key?",refuse,,
+125,"How many nuts are on the bench?",refuse,,
+126,"Is the circuit board broken?",refuse,,
+127,"What's in the left bin?",refuse,,
+128,"What can you do?",refuse,,
+129,"Did you already tidy the bench?",refuse,,
+130,"Don't hand me the pliers.",refuse,,
+131,"Do not sort the screws.",refuse,,
+132,"Don't tidy the bench yet.",refuse,,
+133,"Never mind, don't give me the vial.",refuse,,
+134,"Please don't put the nuts in the right bin.",refuse,,
+135,"Hi there!",refuse,,
+136,"How's your day going?",refuse,,
+137,"Thanks, that's all for now.",refuse,,
+138,"You're doing a great job.",refuse,,
+139,"lol nice",refuse,,
+140,"Good morning, robot.",refuse,,
