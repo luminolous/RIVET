@@ -9,7 +9,7 @@ import yaml
 
 from rivet.sim import Robot, load_objects
 from rivet.grasping import load_grasps
-from rivet.tasks import MODES, TASKS, load_layout, sample_scene
+from rivet.tasks import MODES, TASKS, Command, load_layout, sample_scene
 from rivet.tasks.scenes import _distance_m, _outline
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -190,3 +190,35 @@ def test_full_bins_come_to_rest():
 
 def test_task_scene_has_the_overhead_camera(bench):
     assert mujoco.mj_name2id(bench.model, mujoco.mjtObj.mjOBJ_CAMERA, "overhead_cam") >= 0
+
+
+def draw_for(command, seed=0, task=None):
+    rng = np.random.default_rng(seed)
+    return sample_scene(task or command.task, LAYOUT, ITEMS, GRASPS, CONFIG["scenes"], rng, command=command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        Command("fetch", "cable", "hand_over_zone"),
+        Command("sort", "screw", "right_bin"),
+        Command("tidy", "nut"),
+        Command("tidy"),
+    ],
+)
+def test_a_scene_can_be_drawn_for_a_command(command):
+    for seed in SEEDS:
+        drawn = draw_for(command, seed)
+        assert drawn.command == command
+        count = list(drawn.kinds.values()).count(command.kind)
+        assert 3 <= len(drawn.kinds) <= 5
+        if command.kind is not None:
+            assert count == 1 if command.task == "fetch" else count >= 1
+        assert drawn.kinds == draw_for(command, seed).kinds
+
+
+def test_a_scene_for_a_wrong_command_is_not_drawn():
+    with pytest.raises(ValueError):
+        draw_for(Command("tidy"), task="fetch")
+    with pytest.raises(ValueError):
+        draw_for(Command("fetch", "bearing", "hand_over_zone"))

@@ -63,14 +63,25 @@ def measure_jerk(speeds_rad_s: np.ndarray, timestep_s: float) -> tuple[float, fl
 
 
 def run_scene(
-    env: BenchEnv, policy: Policy, seed: int, task: str, mode: str = "some", scene: TaskScene | None = None
+    env: BenchEnv,
+    policy: Policy,
+    seed: int,
+    task: str,
+    mode: str = "some",
+    scene: TaskScene | None = None,
+    command: Command | None = None,
+    told: Command | None = None,
 ) -> dict[str, Any]:
     """Run one scene to its end. Returns one row for the result table and the course of the scene.
 
     With `scene`, this scene is run, and `seed` and `mode` only appear in the row.
+    With `command`, the scene is drawn for this command. The policy gets `told` instead, if it is given: what was
+    understood of a sentence. The scene is always judged by its own command.
     """
-    observation, _ = env.reset(seed=seed, options={"task": task, "mode": mode, "scene": scene})
-    policy.start(env.scene.command.task, env.scene.command.kind, env.scene.command.place)
+    options = {"task": task, "mode": mode, "scene": scene, "command": command}
+    observation, _ = env.reset(seed=seed, options=options)
+    told = told or env.scene.command
+    policy.start(told.task, told.kind, told.place)
     return _run(env, policy, observation, {"seed": seed, "mode": mode})
 
 

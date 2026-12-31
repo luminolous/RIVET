@@ -49,6 +49,7 @@ def sample_scene(
     config: Mapping[str, Any],
     rng: np.random.Generator,
     mode: str = "some",
+    command: Command | None = None,
 ) -> TaskScene:
     """Draw a random scene for one task.
 
@@ -56,7 +57,13 @@ def sample_scene(
     `scenes` section of `configs/tasks.yaml`. Mode `some` draws a few objects, some with copies.
     Mode `all` puts one of each on the bench. In a fetch scene the named object appears once and the hand-over zone is
     free. In a sort scene, all copies of the named kind must be sorted and the others stay.
+
+    With `command`, this command is used instead of a random one, and the object that it names is on the bench.
     """
+    if command is not None and command.task != task:
+        raise ValueError(f"{command} is no command for {task}")
+    if command is not None and command.kind is not None and command.kind not in items:
+        raise ValueError(f"unknown object {command.kind!r}")
     if task not in TASKS:
         raise ValueError(f"unknown task {task!r}; available: {TASKS}")
     if mode not in MODES:
@@ -68,14 +75,17 @@ def sample_scene(
         count = int(rng.integers(low, high + 1))
         copies = {kind: config["max_copies"].get(kind, 1) for kind in items}
 
-    if task == "tidy":
+    if task == "tidy" and (command is None or command.kind is None):
         command = Command(task)
         drawn = _draw([kind for kind in items for _ in range(copies[kind])], count, rng)
     else:
-        named = str(rng.choice([kind for kind in items if task == "fetch" or kind in layout.sortable]))
-        wanted = int(rng.integers(1, copies[named] + 1)) if task == "sort" else 1
-        place = str(rng.choice(layout.bins)) if task == "sort" else HAND_OVER_ZONE
-        command = Command(task, named, place)
+        if command is None:
+            named = str(rng.choice([kind for kind in items if task == "fetch" or kind in layout.sortable]))
+        else:
+            named = command.kind
+        wanted = int(rng.integers(1, copies[named] + 1)) if task != "fetch" else 1
+        if command is None:
+            command = Command(task, named, str(rng.choice(layout.bins)) if task == "sort" else HAND_OVER_ZONE)
         others = [kind for kind in items if kind != named for _ in range(copies[kind])]
         drawn = [named] * wanted + _draw(others, count - wanted, rng)
 

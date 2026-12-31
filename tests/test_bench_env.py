@@ -13,6 +13,7 @@ from gymnasium.utils.env_checker import check_env
 from rivet.control import downward_rotation
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, decode_rotation, encode_action
 from rivet.grasping import HandController, grasp_pose, load_grasps
+from rivet.policy.evaluation import run_scene
 from rivet.tasks import Command, load_layout, read_poses
 
 CONFIGS_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -169,6 +170,25 @@ def test_a_given_scene_is_used_with_another_command(blind_env):
     absent = next(kind for kind in blind_env.items if kind not in first.kinds.values())
     with pytest.raises(ValueError, match="cannot fetch"):
         blind_env.reset(options={"scene": replace(first, command=Command("fetch", absent, "hand_over_zone"))})
+
+
+def test_the_policy_gets_what_was_read_and_the_scene_keeps_the_right_command(blind_env):
+    class Listener:
+        uses_exact_poses = False
+
+        def start(self, *command):
+            self.command = command
+
+        def act(self, observation, object_pose):
+            raise StopIteration
+
+    policy, right = Listener(), Command("sort", "nut", "left_bin")
+    with pytest.raises(StopIteration):
+        run_scene(blind_env, policy, 3, "sort", command=right, told=Command("sort", "nut", "right_bin"))
+    assert policy.command == ("sort", "nut", "right_bin") and blind_env.scene.command == right
+    with pytest.raises(StopIteration):
+        run_scene(blind_env, policy, 3, "sort", command=right)
+    assert policy.command == ("sort", "nut", "left_bin")
 
 
 def test_a_scene_goes_on_with_the_next_command(blind_env):

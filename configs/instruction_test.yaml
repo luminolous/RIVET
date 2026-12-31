@@ -1,0 +1,30 @@
+# Final test of the English instructions (M6.4), see scripts/test_instructions.py. Fixed before the test and not
+# changed afterwards. The policy is the one of configs/final_test.yaml.
+
+reader: reader                               # run folder in outputs/runs/
+second_reader: reader_new_combinations       # never saw some pairs of object and bin; never moves the robot
+min_confidence: 0.7                          # must be the limit in configs/reader.yaml
+sha256:
+  reader: b850183758472c7e552a2c97e1aaeb84ffc890c5e0bc4112907d52ce41c7120f
+  second_reader: 215da0d81aa67eea6d1d0d909c92e2de4418d08ca5516402139716ccc546c1b3
+  encoder: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db     # model.safetensors
+
+# Sentences by Gemini, another AI, not by a human user. Copied into the repository when the test begins.
+outside:
+  file: configs/instruction_test_sentences.csv
+  sha256: d090d757a4cbcd698fbcfc2b289d8a7085b61d4188f0ab58f60ebe79b696f0ec
+  counts: {fetch: 20, sort: 16, tidy: 4, refuse: 10}
+
+scenes: 100                     # per task, each once with the sentence and once with the command as labels
+first_seed: 3060000
+rehearsal_first_seed: 2050850   # validation scenes, to try the script itself
+
+limits:
+  held_back: 0.95               # mean of fetch, sort and tidy
+  contrast_pairs: 0.95
+  outside_commands: 38          # of 40
+  outside_refused: 9            # of 10
+  solved: {fetch: 0.90, sort: 0.80, tidy: 0.70}
+  tidy_loss: 0.05               # share of scenes that tidy may lose against the labels
+  wrong_command: {fetch: 0.05, sort: 0.05}   # share of scenes in which the robot carried out another command
+  reading_time_s: 1.0           # one sentence on the CPU

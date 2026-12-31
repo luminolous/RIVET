@@ -96,6 +96,7 @@ class BenchEnv(gymnasium.Env):
     ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
         """Draw a new scene. `options` may hold `task` and `mode` for this episode only.
 
+        It may also hold `command`, a `Command` that is used instead of a random one of its task.
         Instead of these, it may hold `scene`, a `TaskScene` to start from. Then nothing is drawn. The same objects
         can so be used with another command.
         """
@@ -104,10 +105,14 @@ class BenchEnv(gymnasium.Env):
         task, mode = self._checked(options.get("task", self._task), options.get("mode", self._mode))
         self.scene = options.get("scene")
         if self.scene is None:
+            command = options.get("command")
+            if command is not None:
+                task = command.task
             if task is None:
                 task = TASKS[self.np_random.integers(len(TASKS))]
             self.scene = sample_scene(
-                task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
+                task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode,
+                command,
             )
         self.close()
         self.robot = robot = Robot(SCENE, self.scene.kinds)
