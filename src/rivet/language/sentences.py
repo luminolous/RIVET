@@ -42,10 +42,10 @@ class SentenceBook:
             raise ValueError("configs/language.yaml must name exactly the objects and bins of configs/tasks.yaml")
 
     def commands(self) -> list[Command]:
-        """Every command there is: fetch each kind, sort each sortable kind into each bin, tidy."""
+        """Every command there is: fetch each kind, sort each sortable kind into each bin, tidy one kind or all."""
         fetch = [Command("fetch", kind, HAND_OVER_ZONE) for kind in self._kinds]
         sort = [Command("sort", kind, place) for kind in self._sortable for place in self._bins]
-        return [*fetch, *sort, Command("tidy")]
+        return [*fetch, *sort, *(Command("tidy", kind) for kind in self._kinds), Command("tidy")]
 
     def sentences(self, part: str, without: Collection[Sequence[str]] = ()) -> list[Instruction]:
         """All sentences of a part. Those that sort a kind into a bin named in `without` are left out."""
@@ -100,6 +100,8 @@ class SentenceBook:
                 for template in config["fetch"][part]:
                     text = self._fill(template, one, several)
                     yield Instruction(text, Command("fetch", kind, HAND_OVER_ZONE), template)
+                for template in config["tidy_kind"][part]:
+                    yield Instruction(self._fill(template, one, several), Command("tidy", kind), template)
                 for place in self._bins if kind in self._sortable else ():
                     for name in self._bin_names(place, part):
                         for template in config["sort"][part]:
@@ -143,9 +145,10 @@ class SentenceBook:
     def _fill(self, template: str, one: str, several: str, bin_name: str = "") -> str:
         pronoun = "them" if one in self._config["several"] else "it"
         if pronoun == "them":
-            template = template.replace("{it} is", "they are")
+            template = template.replace("{it} is", "they are").replace("{it} belongs", "they belong")
             if not one.startswith("pair"):  # a pair of pliers is, but pliers are
                 template = template.replace(" a {o}", " some {o}").replace("{o} is", "{o} are")
+                template = template.replace("its place", "their place").replace("its home", "their home")
                 template = template.replace("Is the {o}", "Are the {o}").replace("is the {o}", "are the {o}")
         text = template.format(o=one, os=several, bin=bin_name, it=pronoun)
         return _with_article(text)

@@ -9,7 +9,7 @@ import numpy as np
 
 from rivet.envs import BenchEnv
 from rivet.policy.execution import Policy
-from rivet.tasks import TaskScene
+from rivet.tasks import Command, TaskScene
 
 LIFTED_M = 0.02
 
@@ -69,13 +69,32 @@ def run_scene(
 
     With `scene`, this scene is run, and `seed` and `mode` only appear in the row.
     """
-    observation, info = env.reset(seed=seed, options={"task": task, "mode": mode, "scene": scene})
-    command, robot = env.scene.command, env.robot
-    named = [number for number, name in enumerate(robot.objects) if command.kind in (None, env.scene.kinds[name])]
+    observation, _ = env.reset(seed=seed, options={"task": task, "mode": mode, "scene": scene})
+    policy.start(env.scene.command.task, env.scene.command.kind, env.scene.command.place)
+    return _run(env, policy, observation, {"seed": seed, "mode": mode})
+
+
+def go_on(env: BenchEnv, policy: Policy, command: Command, kinds: Mapping[str, str]) -> dict[str, Any]:
+    """Run a command in the scene as it is now, see `BenchEnv.resume`. Returns the row of `run_scene` without a seed.
+
+    Neither the robot nor the policy starts afresh: the policy remembers which slots it has filled.
+    """
+    observation, _ = env.resume(command, kinds)
+    policy.start(command.task, command.kind, command.place, resume=True)
+    row = _run(env, policy, observation, {})["row"]
+    if row["success"]:
+        policy.finish()
+    return row
+
+
+def _run(env: BenchEnv, policy: Policy, observation: Mapping[str, np.ndarray], about: Mapping[str, Any]) -> dict:
+    """The loop of `run_scene` and `go_on`, after both know the command. `about` is added to the row."""
+    command, robot, kinds = env.scene.command, env.robot, env.scene.kinds
+    names = list(robot.objects)
+    named = [i for i, name in enumerate(names) if name in kinds and command.kind in (None, kinds[name])]
     if policy.uses_exact_poses and command.task != "fetch":
         raise NotImplementedError("a policy with exact poses can only fetch")
     joints = [robot.data.joint(f"{name}_free") for name in robot.objects]
-    policy.start(command.task, command.kind, command.place)
     course: dict[str, list[np.ndarray]] = {"actions": [], "arm_positions_rad": [], "finger_touch_n": [], "objects": []}
     lifted = np.zeros(len(joints), bool)
     terminated = truncated = False
@@ -90,16 +109,15 @@ def run_scene(
         lifted |= [joint.qpos[2] > LIFTED_M for joint in joints]
     placed = 0
     for number in named:
-        kind = env.scene.kinds[list(robot.objects)[number]]
+        kind = kinds[names[number]]
         place = env.layout.places[command.place or env.layout.homes[kind]]
         placed += place.contains(joints[number].qpos[:2])
-    all_lifted = bool(lifted[named].all())
+    all_lifted = bool(lifted[named].any() if command.task == "fetch" else lifted[named].all())
     row = {
-        "seed": seed,
+        **about,
         "task": command.task,
         "kind": command.kind or "",
         "place": command.place or "",
-        "mode": mode,
         "objects": len(robot.objects),
         "named": len(named),
         "placed": placed,

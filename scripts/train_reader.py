@@ -44,7 +44,8 @@ def download(settings):
 
 
 def show(name, scores):
-    parts = "".join(f"{f'{right}/{total}':>12}" for right, total in scores.values())
+    widths = {"tidy one kind": 15}
+    parts = "".join(f"{f'{right}/{total}':>{widths.get(group, 12)}}" for group, (right, total) in scores.items())
     print(f"{name:<26}{parts}{100 * mean_share(scores):>9.1f}%")
 
 
@@ -78,7 +79,7 @@ def main():
         f"{args.name}: {config['vectors']}, {parameters:,} parameters, seed {config['training']['seed']}, "
         f"last loss {log[-1][1]:.4f}, {time.monotonic() - started:.0f} s\n"
     )
-    print(f"{'validation':<26}{'fetch':>12}{'sort':>12}{'tidy':>12}{'refuse':>12}{'mean':>10}")
+    print(f"{'validation':<26}{'fetch':>12}{'sort':>12}{'tidy':>12}{'tidy one kind':>15}{'refuse':>12}{'mean':>10}")
     validation = book.sentences("validation")
     texts, results = [i.text for i in validation], {}
     readings = reader.read(texts)

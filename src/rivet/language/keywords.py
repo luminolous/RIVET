@@ -41,4 +41,6 @@ class KeywordMatcher:
         if found["sort"]:
             clear = found["left"] != found["right"] and kinds[0] in self._sortable
             return Command("sort", kinds[0], "left_bin" if found["left"] else "right_bin") if clear else None
+        if found["tidy"]:
+            return Command("tidy", kinds[0])
         return Command("fetch", kinds[0], HAND_OVER_ZONE) if found["fetch"] else None

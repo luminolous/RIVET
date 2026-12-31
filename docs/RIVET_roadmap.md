@@ -99,5 +99,6 @@ Done when the robot picks the right object and bin for new phrasings. **Second p
 - Reinforcement learning for more robust grasps.
 - A policy that learns from the sentence itself.
 - A wider turning range of the last wrist joint (±270°), with a new dataset and a new training.
+- Picking objects up again from the tool rack, the shelf and the bins. The dataset has no such moves, so this also needs a new dataset and a new training.
 - Fine-tuning a small vision-language-action model on a cloud GPU.
 - Holding a workpiece, or inspecting a part with the wrist camera.

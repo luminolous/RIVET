@@ -61,11 +61,15 @@ class Eyes:
         self.is_done = False
         """Whether the last move is over and the images show nothing else to do."""
 
-    def start(self, task: str, kind: str | None, place: str | None) -> None:
-        """Forget everything and begin with a new command."""
-        self._planner.start(task, kind, place)
+    def start(self, task: str, kind: str | None, place: str | None, resume: bool = False) -> None:
+        """Begin with a new command. With `resume`, remember which slots are filled, else forget everything."""
+        self._planner.start(task, kind, place, resume)
         self.goal = None
         self._must_choose = True
+
+    def finish(self) -> None:
+        """Remember the last slot of a command that is done."""
+        self._planner.finish(self.goal)
 
     def look(self, observation: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
         """What the model reads about the object and its slot. It depends on images, joints and touch only."""
@@ -122,17 +126,22 @@ class Policy:
     def uses_exact_poses(self) -> bool:
         return self._model.uses_exact_poses
 
-    def start(self, task: str, kind: str | None, place: str | None) -> None:
-        """Set the command and forget all earlier predictions.
+    def start(self, task: str, kind: str | None, place: str | None, resume: bool = False) -> None:
+        """Set the command and forget all earlier predictions. `resume` tells that the scene goes on.
 
         A policy with eyes goes on to the next object by itself. Otherwise, call this for every move.
         """
         self._task = task
         self._command = self._encoder.encode(task, kind, place)
         if self._eyes is not None:
-            self._eyes.start(task, kind, place)
+            self._eyes.start(task, kind, place, resume)
         self._steps = 0
         self._chunks = []
+
+    def finish(self) -> None:
+        """Call after a command that succeeded, if the scene goes on afterwards."""
+        if self._eyes is not None:
+            self._eyes.finish()
 
     def act(self, observation: Mapping[str, np.ndarray], object_pose: np.ndarray | None = None) -> np.ndarray:
         """The next action for `BenchEnv.step`.

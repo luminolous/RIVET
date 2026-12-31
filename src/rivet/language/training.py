@@ -21,19 +21,30 @@ def with_variants(instructions: Sequence[Instruction]) -> list[Instruction]:
     return [*instructions, *bare]
 
 
+def group_of(command: Command | None) -> str:
+    """The group in which a sentence is counted: a task, `tidy one kind`, or `refuse`."""
+    if command is None:
+        return "refuse"
+    return "tidy one kind" if command.task == "tidy" and command.kind else command.task
+
+
 def sampling_weights(instructions: Sequence[Instruction], refused_share: float) -> np.ndarray:
     """How often each sentence is drawn, so that every command and every wording gets its share.
 
-    Without this, sort would fill most of a batch: it has far more combinations of names.
+    Without this, sort would fill most of a batch: it has far more combinations of names. Half of the share of
+    tidy goes to tidying everything, the other half to single kinds.
     """
     counts: dict[Any, dict[str, int]] = {}
     for i in instructions:
         wordings = counts.setdefault(i.command, {})
         wordings[i.wording] = wordings.get(i.wording, 0) + 1
-    per_task = {task: sum(c is not None and c.task == task for c in counts) for task in TASKS}
+    groups = [group_of(command) for command in counts]
     weights = []
     for i in instructions:
-        share = refused_share if i.command is None else (1 - refused_share) / len(TASKS) / per_task[i.command.task]
+        group = group_of(i.command)
+        share = refused_share if group == "refuse" else (1 - refused_share) / len(TASKS) / groups.count(group)
+        if group.startswith("tidy"):
+            share /= 2
         wordings = counts[i.command]
         weights.append(share / len(wordings) / wordings[i.wording])
     return np.array(weights) / np.sum(weights)
@@ -75,10 +86,10 @@ def train_reader(
 
 
 def score(instructions: Sequence[Instruction], commands: Sequence[Command | None]) -> dict[str, tuple[int, int]]:
-    """Right and all sentences per task, and for those that must be refused. Only a completely right command counts."""
+    """Right and all sentences per group of `group_of`. Only a completely right command counts."""
     result = {}
-    for name in (*TASKS, "refuse"):
-        rows = [k for k, i in enumerate(instructions) if (i.command.task if i.command else "refuse") == name]
+    for name in (*TASKS, "tidy one kind", "refuse"):
+        rows = [k for k, i in enumerate(instructions) if group_of(i.command) == name]
         result[name] = sum(commands[k] == instructions[k].command for k in rows), len(rows)
     return result
 

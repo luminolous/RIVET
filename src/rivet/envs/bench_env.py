@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 
 import gymnasium
 import mujoco
 import numpy as np
 
-from rivet.control import ArmLimits, IkSolver, TargetSmoother
-from rivet.envs.actions import ACTION_SIZE, HAND, POSITION, decode_rotation
+from rivet.control import ArmLimits, IkSolver, JointTrajectory, TargetSmoother
+from rivet.envs.actions import ACTION_SIZE, HAND, POSITION, decode_rotation, encode_action
 from rivet.envs.observation import STATE_SIZES, Observer
 from rivet.grasping import load_grasps
 from rivet.sim import HAND_JOINTS, Robot, load_objects
 from rivet.tasks import (
     MODES,
     TASKS,
+    Command,
     ContactMonitor,
     TaskLayout,
     TaskScene,
@@ -94,7 +97,7 @@ class BenchEnv(gymnasium.Env):
         """Draw a new scene. `options` may hold `task` and `mode` for this episode only.
 
         Instead of these, it may hold `scene`, a `TaskScene` to start from. Then nothing is drawn. The same objects
-        can so be used with another command. A kind to fetch must be there once, as in the drawn scenes.
+        can so be used with another command.
         """
         super().reset(seed=seed)
         options = options or {}
@@ -106,15 +109,53 @@ class BenchEnv(gymnasium.Env):
             self.scene = sample_scene(
                 task, self._layout, self.items, self._grasps, self._configs["tasks"]["scenes"], self.np_random, mode
             )
-        self._check_scene(self.scene)
         self.close()
         self.robot = robot = Robot(SCENE, self.scene.kinds)
         for name, start in self.scene.starts.items():
             robot.set_object_pose(name, *start)
         robot.step(round(self._config["settle_time_s"] / robot.model.opt.timestep))
         self._observer = Observer(robot, self._configs["observation"])
+        self._ready = robot.arm_targets_rad, robot.hand_targets_rad, robot.site_pose("grasp_tcp")[0][2]
+        self._begin()
+        return self.observe(), self._info(False, "")
 
-        command = self.scene.command
+    def resume(self, command: Command, kinds: Mapping[str, str]) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+        """Go on in the present scene with a new command. The robot must stand still with an empty hand.
+
+        `kinds` are the objects that the command deals with. All others must stay where they are now.
+        """
+        if self.robot is None:
+            raise RuntimeError("call reset before resume")
+        self.scene = replace(self.scene, command=command, kinds=dict(kinds))
+        self._begin()
+        return self.observe(), self._info(False, "")
+
+    def return_to_ready(self) -> None:
+        """Lift the empty hand and move the arm back to where every scene begins.
+
+        This is a fixed motion and not part of any policy. It uses no object poses.
+        """
+        arm, hand, height = self._ready
+        position, rotation = self._hand_pose
+        above = np.array([*position[:2], max(position[2], height)])
+        for _ in range(round(self._config["lift_time_s"] / self.period_s)):
+            self.step(encode_action(above, rotation, hand))
+        limits = self._limits.scaled(self._config["limit_share"])
+        way = JointTrajectory(self.robot.arm_targets_rad, arm, limits)
+        dt, steps = self.robot.model.opt.timestep, round(self.period_s / self.robot.model.opt.timestep)
+        for i in range(1, math.ceil((way.duration_s + self._config["settle_time_s"]) / dt) + 1):
+            self.robot.set_arm_targets(*way.sample(i * dt)[:2])
+            self.robot.step()
+            if self.on_step is not None:
+                self.on_step()
+            if i % steps == 0:
+                self.observe()  # keeps the camera images fresh for those who watch
+
+    def _begin(self) -> None:
+        """Start to count, judge and smooth afresh from the present state."""
+        robot, command = self.robot, self.scene.command
+        if command.kind is not None and command.kind not in self.scene.kinds.values():
+            raise ValueError(f"no {command.kind} in the scene, cannot {command.task}")
         self._named = [name for name, kind in self.scene.kinds.items() if command.kind in (None, kind)]
         self._before = read_poses(robot)
         self._monitor = ContactMonitor(robot, self._limits.speed_rad_s)
@@ -138,10 +179,8 @@ class BenchEnv(gymnasium.Env):
         self._hand_pose = robot.site_pose("grasp_tcp")
         self._unreachable = 0
         self._steps = 0
-        self._max_steps = round(
-            self._configs["tasks"]["run"]["time_limit_s"] * len(self._named) / self.period_s
-        )
-        return self.observe(), self._info(False, "")
+        count = 1 if command.task == "fetch" else len(self._named)
+        self._max_steps = round(self._configs["tasks"]["run"]["time_limit_s"] * count / self.period_s)
 
     def step(
         self, action: np.ndarray
@@ -199,12 +238,6 @@ class BenchEnv(gymnasium.Env):
             raise ValueError(f"unknown mode {mode!r}; available: {MODES}")
         return task, mode
 
-    @staticmethod
-    def _check_scene(scene: TaskScene) -> None:
-        command, count = scene.command, list(scene.kinds.values()).count(scene.command.kind)
-        if command.kind is not None and (count == 0 or command.task == "fetch" and count > 1):
-            raise ValueError(f"the scene holds {count} objects of the kind {command.kind!r}, cannot {command.task}")
-
     def _solve_arm(self, action: np.ndarray) -> None:
         """Follow the hand pose from the last one in small steps, so the arm never changes its posture."""
         begin, begin_rotation = self._hand_pose
@@ -246,9 +279,12 @@ class BenchEnv(gymnasium.Env):
         for name in robot.objects:
             if poses[name][0][2] < -config["judge"]["max_height_m"]:
                 return False, f"{name} fell off the bench"
+            shift_m = np.linalg.norm(poses[name][0] - self._before[name][0])
+            if name not in kinds and shift_m > config["judge"]["max_shift_m"]:
+                return False, f"{name} was moved, but not named"
         if not at_rest or self._monitor.held_object(robot.objects):
             return False, ""
-        for name in robot.objects:
+        for name in kinds:
             if has_tipped(kinds[name], poses[name][1], config["rest"]):
                 return False, f"{name} tipped over"
         problems = find_problems(

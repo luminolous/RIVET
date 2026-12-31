@@ -43,9 +43,13 @@ def find_problems(
 ) -> list[str]:
     """Compare the bench before and after a task. An empty list means success.
 
-    `items` gives the object data by kind, and `config` is the content of `configs/tasks.yaml`.
+    `items` gives the object data by kind, and `config` is the content of `configs/tasks.yaml`. If several
+    objects are of the kind to fetch, one of them is wanted and the others must stay.
     """
     problems = []
+    named = {name for name, kind in kinds.items() if command.kind in (None, kind)}
+    if command.task == "fetch" and len(named) > 1:
+        named = {max(named, key=lambda name: float(np.linalg.norm(after[name][0] - before[name][0])))}
     for name, kind in kinds.items():
         rotation = after[name][1]
         # The origin lies under the object, so it swings around when the object rolls. The middle does not.
@@ -55,7 +59,7 @@ def find_problems(
             problems.append(f"{name} tipped over")
         elif abs(position[2]) > config["judge"]["max_height_m"]:
             problems.append(f"{name} does not lie on the bench")
-        elif command.kind in (None, kind):
+        elif name in named:
             place = command.place or layout.homes[kind]
             is_round = kind in config["judge"]["round"]
             if not _lies_inside(layout.places[place], position, rotation, items[kind].size_m, is_round):

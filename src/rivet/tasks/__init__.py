@@ -4,14 +4,17 @@ from rivet.tasks.judge import ContactMonitor, find_problems, has_tipped, read_po
 from rivet.tasks.places import Place, TaskLayout, load_layout
 from rivet.tasks.runner import Move, TaskResult, TaskRunner
 from rivet.tasks.scenes import MODES, TASKS, Command, TaskScene, sample_scene
+from rivet.tasks.session import CannotDo, Session
 
 __all__ = [
     "MODES",
     "TASKS",
+    "CannotDo",
     "Command",
     "ContactMonitor",
     "Move",
     "Place",
+    "Session",
     "TaskLayout",
     "TaskResult",
     "TaskRunner",

@@ -26,9 +26,9 @@ class Command:
 
     task: str
     kind: str | None = None
-    """Kind of object to fetch or sort; None for tidy."""
+    """Kind of object to fetch, sort or tidy; None to tidy everything."""
     place: str | None = None
-    """Where the named objects go; None for tidy, which brings every object home."""
+    """Where the named objects go; None for tidy, which brings objects home."""
 
 
 @dataclass(frozen=True)

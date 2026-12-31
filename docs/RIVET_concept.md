@@ -448,7 +448,7 @@ Gains, damping, armature, friction and torque limits are estimates. They must be
 |---|---|---|
 | **Fetch** | "Hand me the screwdriver." | The named object rests in the hand-over zone |
 | **Sort** | "Put all the screws in the left bin." | Every named object is in the named bin |
-| **Tidy** | "Tidy up the bench." | Every loose object is at its home |
+| **Tidy** | "Tidy up the bench." or "Put the screws away." | Every loose object, or every one of the named kind, is at its home |
 
 Shared rules:
 
@@ -529,8 +529,11 @@ Smoothness is measured, not assumed: see Section 16.
 
 Training sentences come from templates and hand-written paraphrases. Some paraphrases are held back to test new phrasings. A second test set comes from another AI, not from a human user. A simple keyword matcher is tested on the same sentences for comparison.
 
+**One command after the other.** The scene goes on between commands. A fixed motion, which is not part of the policy, brings the arm back to its start. A fetched object stays in the hand-over zone until the next one is fetched; then the user takes it.
+
 Known limits:
 
+- The robot picks objects up from the work area only. It never learned to take them from the rack, the shelf or a bin.
 - The robot understands instructions about its tasks and objects, not open conversation.
 - Sentence encoders can confuse sentences that differ in one word, such as "left" and "right". This is tested directly. If it fails, the reader gets one vector per word instead of one per sentence.
 

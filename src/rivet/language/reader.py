@@ -33,6 +33,8 @@ class Reading:
 class ReaderNetwork(nn.Module):
     """Answers three questions about the vectors of a sentence: which task, which kind of object, which bin.
 
+    To the second question, there is one more answer than there are kinds: everything. It only counts for tidy.
+
     The questions are answered apart, so kinds and bins can be combined in ways that training did not show.
     """
 
@@ -44,10 +46,10 @@ class ReaderNetwork(nn.Module):
             nn.LayerNorm(VECTOR_SIZE), nn.Linear(VECTOR_SIZE, width), nn.GELU(), nn.Dropout(dropout)
         )
         self.look = nn.Linear(width, 3)  # how much each question looks at each word
-        self.answers = nn.ModuleList(nn.Linear(width, size) for size in (len(TASKS) + 1, kinds, bins))
+        self.answers = nn.ModuleList(nn.Linear(width, size) for size in (len(TASKS) + 1, kinds + 1, bins))
 
     def forward(self, vectors: torch.Tensor, real: torch.Tensor) -> list[torch.Tensor]:
-        """Scores for tasks and refusal, kinds, and bins; each is sentences x choices."""
+        """Scores for tasks and refusal, kinds and everything, and bins; each is sentences x choices."""
         words = self.enter(vectors)
         visible = real[..., None].repeat(1, 1, 3)
         if self._split:  # the first vector stands for the whole sentence
@@ -81,10 +83,10 @@ class CommandReader:
             number = int(task_share.argmax())
             confidence, command = float(task_share[number]), None
             if number != REFUSE:
-                kind = place = None
-                if TASKS[number] != "tidy":
-                    kind, place = self._kinds[int(kind_share.argmax())], HAND_OVER_ZONE
-                    confidence *= float(kind_share.max())
+                choices = kind_share if TASKS[number] == "tidy" else kind_share[: len(self._kinds)]
+                kind = [*self._kinds, None][int(choices.argmax())]
+                confidence *= float(choices.max())
+                place = HAND_OVER_ZONE if TASKS[number] == "fetch" else None
                 if TASKS[number] == "sort":
                     place = self._bins[int(bin_share.argmax())]
                     confidence *= float(bin_share.max())
@@ -98,7 +100,7 @@ def labels_of(command: Command | None, layout: TaskLayout) -> tuple[int, int, in
     """The right answers to the three questions. Questions that a sentence does not raise are left out."""
     if command is None:
         return REFUSE, _IGNORE, _IGNORE
-    kind = list(layout.homes).index(command.kind) if command.kind else _IGNORE
+    kind = list(layout.homes).index(command.kind) if command.kind else len(layout.homes)
     place = list(layout.bins).index(command.place) if command.task == "sort" else _IGNORE
     return TASKS.index(command.task), kind, place
 

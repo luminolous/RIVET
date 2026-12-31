@@ -17,6 +17,7 @@ from rivet.data import DemonstrationDataset
 from rivet.policy.images import Findings, ObjectFinder
 from rivet.policy.tracker import ObjectTracker, look
 from rivet.tasks import TaskLayout, load_layout
+from rivet.tasks.places import HAND_OVER_ZONE
 
 
 @dataclass(frozen=True)
@@ -37,16 +38,23 @@ class MovePlanner:
         self._config = config["moves"]
         self._layout: TaskLayout = load_layout(tasks)
         self._slot_radius_m = tasks["run"]["slot_radius_m"]
+        self._taken = []
         area, margin = tasks["scenes"]["area_m"], self._config["area_margin_m"]
         self._low, self._high = np.array([area["x"], area["y"]]).T + [[-margin], [margin]]
         self.start("tidy", None, None)
 
-    def start(self, task: str, kind: str | None, place: str | None) -> None:
-        """Begin with a new command. Tidy names neither a kind nor a place."""
+    def start(self, task: str, kind: str | None, place: str | None, resume: bool = False) -> None:
+        """Begin with a new command. Tidy names no place, and a kind only if just this kind is to be tidied.
+
+        With `resume`, the scene is still the same, and the slots that were filled before stay filled. Only the
+        hand-over zone is free again, because the user takes the objects from there.
+        """
         self._single = task == "fetch"
         self._kinds = [kind] if kind else list(self._layout.homes)
         self._place = place
-        self._taken: list[np.ndarray] = []
+        zone = self._layout.places[HAND_OVER_ZONE]
+        self._taken: list[np.ndarray] = [slot for slot in self._taken if not zone.contains(slot[:2])] if resume else []
+        self._several = False
         self._postponed: list[np.ndarray] = []
         self.chosen_spot = np.zeros(2)
         self._begin_move()
@@ -78,10 +86,15 @@ class MovePlanner:
     ) -> Goal | None:
         """Pick the nearest object that is not in its place yet, and let the tracker follow it.
 
-        Returns None if the images show no such object. A fetch command names a single object, so there
-        is nothing to choose, and the tracker may change its mind about where it is.
+        Returns None if the images show no such object. If a fetch command names a kind that is there once, there
+        is nothing to choose, and the tracker may change its mind about where it is. Of several copies, the
+        nearest one is fetched, and then the command is done.
         """
-        if self._single:
+        if self._single and not self._several:
+            self._several = len(tracker.candidates(observation, findings, self._kinds, row)) > 1
+        if self._several and self._taken_in_place():
+            return None
+        if self._single and not self._several:
             self._begin_move()
             tracker.start(self._kinds[0])
             return self.goal(self._kinds[0])
@@ -126,12 +139,20 @@ class MovePlanner:
             if self._search_steps >= self._config["max_search_steps"]:
                 self._postponed.append(tracker.position_m[:2].copy())
                 return True
-            return not self._single and tracker.unseen_steps >= self._config["max_unseen_steps"]
+            return (self._several or not self._single) and tracker.unseen_steps >= self._config["max_unseen_steps"]
         if self._released is None:
             self._released = self._last_height, self._last_place
         self._empty_steps += 1
         rise = height - self._released[0]
         return rise >= self._config["rise_m"] or self._empty_steps >= self._config["max_empty_steps"]
+
+    def _taken_in_place(self) -> bool:
+        return any(self._layout.places[self._place].contains(slot[:2]) for slot in self._taken)
+
+    def finish(self, goal: Goal) -> None:
+        """Call when the command is done. The last object may lie in its slot before `is_over` says so."""
+        if self._held_steps:
+            self.fill(goal)
 
     def close(self, goal: Goal) -> None:
         """After `is_over`: the slot is filled if the object was let go inside its place."""

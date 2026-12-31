@@ -250,6 +250,8 @@ tidy:
     - Get rid of the mess on the bench.
     - Tidy up my workbench now.
     - Will you clean this up, please?
+    - The table should be clean when you are done.
+    - Make sure the workbench is tidy.
   validation:
     - Straighten up the workbench.
     - Would you put all of this away?
@@ -268,6 +270,48 @@ tidy:
     - Restore order on the table.
     - This place needs tidying.
     - Stow all the stuff away.
+
+# Tidying one kind of object only. All others stay where they are.
+tidy_kind:
+  training:
+    - Tidy up the {o}.
+    - Tidy up the {os}.
+    - Tidy up all the {os}.
+    - Tidy the {o} away, please.
+    - Put the {o} away.
+    - Put the {os} away, please.
+    - Put all the {os} away.
+    - Clear up the {o}.
+    - Clear up all the {os}.
+    - Clear the {os} away.
+    - Clear all the {os} off the bench.
+    - Clean up the {os}.
+    - Clean up all the {os}, please.
+    - Put the {o} back where {it} belongs.
+    - Put the {o} back in its place.
+    - Put all the {os} back in their place.
+    - Return the {o} to its place.
+    - Bring the {o} back to its place.
+    - Store the {o}.
+    - Just tidy up the {os}.
+    - Only put the {o} away.
+    - Can you put the {o} away?
+    - Could you tidy up the {os}?
+    - I am done with the {o}, put {it} away.
+    - I don't need the {o} any more, please put {it} away.
+    - The {o} should go back to its place.
+    - Pack away the {os}.
+  validation:
+    - Would you clear away the {o}?
+    - Get the {os} back to where they belong.
+    - Straighten up the {os}.
+    - Time to put away the {o}.
+  held_back:
+    - Stow the {o} away.
+    - The {o} can go back to its home now.
+    - See to it that all the {os} are put away.
+    - No more need for the {o}, tidy {it} up.
+    - Take care of the {os}, they should be stored.
 
 # Sentences that are no command the robot can carry out. It must refuse them.
 no_command:
@@ -289,6 +333,8 @@ no_command:
       - Put the {thing} in the right bin.
       - Move the {thing} to the bin on the right.
       - Drop the {thing} into the bin on the left.
+      - Put the {thing} away.
+      - Tidy up the {thing}.
     validation:
       - Could I get the {thing}?
       - Transfer the {thing} to the left bin.
@@ -329,6 +375,21 @@ no_command:
       - Have you ever used a {o}?
       - Tell me about the {o}.
       - My brother has a {o} at home.
+      - Don't tidy up the {o}.
+      - Do not put the {o} away.
+      # Places that are not on this bench.
+      - Put the {o} in the cupboard.
+      - Move the {o} to the kitchen.
+      - Take the {os} to the other room.
+      - Store the {o} in the cabinet.
+      - Bring the {os} to the car.
+      - Put the {os} into my bag.
+      - Send the {o} to the office.
+      - Move the {os} to the window.
+      - Put the {o} under the table.
+      - Flip the {o} over.
+      - Show me the {o}.
+      - Find out who owns the {o}.
     validation:
       - Never move the {o}.
       - Can you see the {o}?

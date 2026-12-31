@@ -13,7 +13,7 @@ from gymnasium.utils.env_checker import check_env
 from rivet.control import downward_rotation
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, decode_rotation, encode_action
 from rivet.grasping import HandController, grasp_pose, load_grasps
-from rivet.tasks import Command, load_layout
+from rivet.tasks import Command, load_layout, read_poses
 
 CONFIGS_DIR = Path(__file__).resolve().parents[1] / "configs"
 CONFIGS = {
@@ -169,9 +169,27 @@ def test_a_given_scene_is_used_with_another_command(blind_env):
     absent = next(kind for kind in blind_env.items if kind not in first.kinds.values())
     with pytest.raises(ValueError, match="cannot fetch"):
         blind_env.reset(options={"scene": replace(first, command=Command("fetch", absent, "hand_over_zone"))})
-    twins = replace(scene, kinds=dict.fromkeys(first.kinds, other))
-    with pytest.raises(ValueError, match="cannot fetch"):
-        blind_env.reset(options={"scene": twins})
+
+
+def test_a_scene_goes_on_with_the_next_command(blind_env):
+    blind_env.reset(seed=3, options={"task": "fetch"})
+    robot, kinds = blind_env.robot, dict(blind_env.scene.kinds)
+    ready, start = robot.arm_positions_rad, read_poses(robot)
+    action = encode_action([0.1, 0.4, 0.3], downward_rotation(0.0), robot.hand_targets_rad)
+    for _ in range(15):
+        blind_env.step(action)
+    assert np.abs(robot.arm_positions_rad - ready).max() > 0.1
+    blind_env.return_to_ready()
+    np.testing.assert_allclose(robot.arm_positions_rad, ready, atol=0.01)
+    away, *others = kinds
+    _, info = blind_env.resume(Command("tidy"), {name: kinds[name] for name in others})
+    assert blind_env.robot is robot and info["command"]["task"] == "tidy"
+    for name, (position, _) in read_poses(robot).items():
+        np.testing.assert_allclose(position, start[name][0], atol=1e-3)
+    # An object that the command does not deal with must stay as well.
+    robot.set_object_pose(away, start[away][0] + [0.0, 0.02, 0.0])
+    *_, terminated, _, info = blind_env.step(action)
+    assert terminated and info["failure"] == f"{away} was moved, but not named"
 
 
 def hold_still(blind_env):

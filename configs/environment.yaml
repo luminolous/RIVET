@@ -4,6 +4,7 @@ policy_rate_hz: 10        # actions per second; the motors still get targets at 
 ik_steps_per_action: 5    # inverse kinematics solutions on the way to each action, so no joint jumps
 limit_share: 0.95         # of the arm speed and acceleration limits; the servos overshoot a little
 settle_time_s: 0.5        # after a reset, so all objects are at rest in the first image
+lift_time_s: 1.2          # to raise the hand between two commands, before the arm goes back to its start
 # The result is only judged after every object was slower than this for a whole period. A screw that
 # was just released rocks for a moment, and stands still at the turning points.
 rest_speed: {linear_m_s: 0.01, angular_rad_s: 0.2}

@@ -162,3 +162,30 @@ def test_touching_something_far_from_the_object_is_not_holding_it(parts):
         tracker.update(EMPTY, bench({"pcb": [hand + [away, 0.0]]}))
         tracker.update({**EMPTY, "finger_touch_n": np.full(3, 4.0)}, bench({"pcb": [hand + [away, 0.0]]}))
         assert tracker.is_holding == held
+
+
+def test_of_several_copies_the_nearest_is_fetched_and_no_other(parts):
+    planner, tracker = parts
+    hand = tracker.hand_position_m(EMPTY)[:2]
+    seen = bench({"nut": [hand - [0.12, 0.0], hand + [0.06, 0.0]]})
+    planner.start("fetch", "nut", "hand_over_zone")
+    goal = planner.choose(tracker, EMPTY, seen)
+    np.testing.assert_allclose(planner.chosen_spot, hand + [0.06, 0.0], atol=1e-3)
+    planner.fill(goal)
+    assert planner.choose(tracker, EMPTY, seen) is None
+    # The user takes it, so the next command can fetch the other one.
+    planner.start("fetch", "nut", "hand_over_zone", resume=True)
+    assert planner.choose(tracker, EMPTY, seen) is not None
+
+
+def test_slots_stay_filled_if_the_scene_goes_on(parts):
+    planner, _ = parts
+    planner.start("sort", "screw", "left_bin")
+    first = planner.goal("screw")
+    planner.finish(first)  # nothing was held, so nothing was put there
+    np.testing.assert_array_equal(planner.goal("screw").slot, first.slot)
+    planner.fill(first)
+    planner.start("tidy", None, None, resume=True)
+    assert np.linalg.norm(planner.goal("nut").slot[:2] - first.slot[:2]) > 0.05
+    planner.start("tidy", None, None)
+    np.testing.assert_array_equal(planner.goal("nut").slot, first.slot)

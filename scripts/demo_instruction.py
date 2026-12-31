@@ -5,8 +5,11 @@ not the sentence. Sentences that are unclear or ask for something impossible are
 Run from any folder:
 python scripts/demo_instruction.py [--seed 0] [--objects some|all] [--no-cameras]
 python scripts/demo_instruction.py --headless --say "Hand me the pliers." "Tidy up."
-The sentences are typed in the terminal. Other inputs: `new` for other objects, `quit` to end, Ctrl+C to stop a motion.
-Every sentence begins with the same objects at the same places, because the policy learned to start like this.
+The sentences are typed in the terminal. Other inputs: `reset` puts everything back to where it was at the beginning,
+`new` brings other objects, `quit` ends, and Ctrl+C stops a motion.
+The scene goes on from one sentence to the next. After each command, a fixed motion that is not part of the policy
+brings the arm back to its start. What was fetched stays in the hand-over zone until something else is fetched; then
+the user takes it. After a failure or a stop, the scene starts again from the beginning.
 The bottom left of the window shows what the cameras of the robot see.
 """
 
@@ -15,7 +18,7 @@ import queue
 import sys
 import threading
 import time
-from dataclasses import replace
+from contextlib import nullcontext
 
 import mujoco
 import torch
@@ -29,9 +32,9 @@ from rivet.envs import BenchEnv
 from rivet.envs.bench_env import SCENE
 from rivet.grasping import Stopped
 from rivet.language.reader import load_reader
-from rivet.policy.evaluation import run_scene
+from rivet.policy.evaluation import go_on
 from rivet.sim import Robot
-from rivet.tasks import MODES
+from rivet.tasks import MODES, CannotDo, Session, read_poses
 from train_policy import RUNS
 
 READER = RUNS / "reader" / "reader.pt"
@@ -154,49 +157,75 @@ class LiveEnv(BenchEnv):
 def in_words(command):
     """A command as English words, such as `sort: pcb to left bin`."""
     if command.kind is None:
-        return command.task
-    return f"{command.task}: {command.kind} to {command.place}".replace("_", " ")
+        return "tidy everything"
+    kind = command.kind.replace("_", " ")
+    return f"{command.task}: {kind}" + (f" to {command.place}".replace("_", " ") if command.place else "")
 
 
-def why_not(command, kinds):
-    """Why a command cannot be carried out in a scene with these objects, or an empty text."""
-    count = list(kinds.values()).count(command.kind)
-    if command.kind is None or count == 1 or count > 1 and command.task == "sort":
-        return ""
-    name = command.kind.replace("_", " ")
-    if count == 0:
-        return f"no {name} on the bench"
-    return f"more than one {name} on the bench, and I fetch only a single one"
+class Demo:
+    """One scene in which command follows command."""
 
+    def __init__(self, env, policy, reader, with_window):
+        self._env, self._policy, self._reader, self._with_window = env, policy, reader, with_window
 
-def follow(text, reader, env, policy, scene, seed):
-    """Read one sentence and carry it out. Returns the result row, or None if nothing was done."""
-    started = time.perf_counter()
-    reading = reader.read([text])[0]
-    took_ms = 1000 * (time.perf_counter() - started)
-    if reading.command is None:
-        guess = f"; closest: {in_words(reading.best)}, {reading.confidence:.0%} sure" if reading.best else ""
-        print(f"  refused: this is no clear task for me{guess}", flush=True)
-        return None
-    print(f"  understood: {in_words(reading.command)} ({reading.confidence:.0%} sure, {took_ms:.0f} ms)", flush=True)
-    problem = why_not(reading.command, scene.kinds)
-    if problem:
-        print(f"  not possible: {problem}", flush=True)
-        return None
-    scene = replace(scene, command=reading.command)
+    def begin(self, scene, new_window=True):
+        """Put the objects of a scene where they start."""
+        self._env.reset(options={"scene": scene})
+        self._scene = scene
+        self._session = Session(self._env.layout, scene.kinds)
+        self._policy.start("tidy", None, None)  # forgets the slots of the scene before
+        if self._with_window and new_window:
+            if self._env.view is not None:
+                self._env.view.close()
+            self._env.view = LiveView(scene.kinds)
+        self._show("Type an instruction in the terminal.")
 
-    def run():
-        return run_scene(env, policy, seed, scene.command.task, scene=scene)["row"]
+    def restart(self):
+        self.begin(self._scene, new_window=False)
 
-    if env.view is None:
-        row = run()
-    else:
-        env.view.show_text(f"{text}\n{in_words(reading.command)}")
-        with env.view:
-            row = run()
-    end = "done" if row["success"] else f"FAILED, {row['cause']} ({row['details']})"
-    print(f"  {end} after {row['steps'] * env.period_s:.0f} s", flush=True)
-    return row
+    def _show(self, text):
+        view = self._env.view
+        if view is not None:
+            view.show_text(text)
+            view.show(self._env.robot.data.qpos.copy(), self._env.camera_images())
+
+    def follow(self, text):
+        """Read one sentence and carry it out. Returns the result row, or None if nothing was done."""
+        started = time.perf_counter()
+        reading = self._reader.read([text])[0]
+        took_ms = 1000 * (time.perf_counter() - started)
+        command = reading.command
+        if command is None:
+            guess = f"; closest: {in_words(reading.best)}, {reading.confidence:.0%} sure" if reading.best else ""
+            print(f"  refused: this is no clear task for me{guess}", flush=True)
+            return None
+        print(f"  understood: {in_words(command)} ({reading.confidence:.0%} sure, {took_ms:.0f} ms)", flush=True)
+        env = self._env
+        try:
+            positions = {name: pose[0] for name, pose in read_poses(env.robot).items()}
+            kinds, moves = self._session.prepare(command, positions)
+        except CannotDo as problem:
+            print(f"  not possible: {problem}", flush=True)
+            return None
+        for name, (x, y, yaw) in moves.items():
+            print(f"  you take the {self._scene.kinds[name].replace('_', ' ')} from the hand-over zone", flush=True)
+            env.robot.set_object_pose(name, [x, y, 0.0], yaw)
+        self._show(f"{text}\n{in_words(command)}")
+        try:
+            with env.view or nullcontext():
+                row = go_on(env, self._policy, command, kinds)
+                if row["success"]:
+                    env.return_to_ready()
+        except (KeyboardInterrupt, Stopped):
+            print("  stopped", flush=True)
+            row = None
+        else:
+            end = "done" if row["success"] else f"FAILED, {row['cause']} ({row['details']})"
+            print(f"  {end} after {row['steps'] * env.period_s:.0f} s", flush=True)
+        if (row is None or not row["success"]) and (env.view is None or env.view.is_open()):
+            print("  everything goes back to where it was at the beginning", flush=True)
+            self.restart()
+        return row
 
 
 def draw_scene(env, seed, mode):
@@ -232,17 +261,11 @@ def main():
     env.with_cameras = not args.no_cameras
     reader = load_reader(READER, load_config("reader"), REPOSITORY, env.layout)
 
-    waiting, seed, scene = list(args.say or []), args.seed, None
+    demo = Demo(env, policy, reader, with_window=not args.headless)
+    waiting, seed = list(args.say or []), args.seed
     try:
+        demo.begin(draw_scene(env, seed, args.objects))
         while True:
-            if scene is None:
-                scene = draw_scene(env, seed, args.objects)
-                if env.view is not None:
-                    env.view.close()
-                if not args.headless:
-                    env.view = LiveView(scene.kinds)
-                    env.view.show_text("Type an instruction in the terminal.")
-                    env.view.show(env.robot.data.qpos.copy(), env.camera_images())
             if waiting:
                 text = waiting.pop(0)
                 print(f"> {text}", flush=True)
@@ -256,12 +279,12 @@ def main():
                 print("The window was closed.")
                 break
             if text.lower() == "new":
-                seed, scene = seed + 1, None
+                seed += 1
+                demo.begin(draw_scene(env, seed, args.objects))
+            elif text.lower() == "reset":
+                demo.restart()
             elif text:
-                try:
-                    follow(text, reader, env, policy, scene, seed)
-                except (KeyboardInterrupt, Stopped):
-                    print("  stopped", flush=True)
+                demo.follow(text)
     except (KeyboardInterrupt, EOFError):
         pass
     finally:
