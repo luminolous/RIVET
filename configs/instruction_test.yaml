@@ -12,11 +12,11 @@ sha256:
   second_reader: 2124d622d23c0c8dc921c01799fd1cae683b88addbc497dfd3d940a2c1d9c122
   encoder: 53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db     # model.safetensors
 
-# Sentences by another AI, not by a human user. Copied into the repository when the test begins. The checksum is given
-# by the owner while the file is still kept outside the repository; the test does not start without it.
+# Sentences by ChatGPT in its thinking mode (the exact model is not known), an AI, not by a human user. Copied into the
+# repository when the test begins. The checksum was given by the owner while the file was still kept outside it.
 outside:
   file: configs/instruction_test_sentences_third.csv
-  sha256: ""
+  sha256: 25c8a774dc7371771c40d5093dd67f620edfebca2a3e1f229295eb8676e647ed
   counts: {fetch: 50, sort: 40, tidy: 10, refuse: 40}
 
 scenes: 100                     # per task, each once with the sentence and once with the command as labels
