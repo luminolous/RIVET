@@ -28,15 +28,9 @@
 
 ---
 
-<p align="center">
-  <img width="100%" alt="The robot hands over pliers, sorts nuts into the right bin and tidies the bench after typed sentences, then refuses to pour a liquid" src="docs/images/banner.gif">
-</p>
-
-<p align="center"><sub>Four sentences from our last test, with the images the policy gets on the right. We picked these scenes. The card at the lower right shows the playback speed.</sub></p>
-
-The full demo takes 78 seconds and includes a scene that fails.
-
 https://github.com/user-attachments/assets/da75de51-d5c0-4388-a1a1-6f4f0284c689
+
+<p align="center"><sub>Scenes from our last test, one of them a failure, with the images the policy gets on the right. We picked these scenes. The card at the lower right shows the playback speed.</sub></p>
 
 RIVET is a 7-joint arm with a three-finger hand on a fixed base. You type *"Put all the screws in the left bin"*, and a small reader turns the sentence into a command. A learned policy then moves the arm, ten decisions per second, from two camera images and the state of its own joints. If you ask for something the robot cannot do, it stays still and tells you so.
 
