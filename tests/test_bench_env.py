@@ -13,7 +13,6 @@ from gymnasium.utils.env_checker import check_env
 from rivet.control import downward_rotation
 from rivet.envs import ACTION_SIZE, CONFIG_NAMES, STATE_SIZES, BenchEnv, decode_rotation, encode_action
 from rivet.grasping import HandController, grasp_pose, load_grasps
-from rivet.policy.evaluation import run_scene
 from rivet.tasks import Command, load_layout, read_poses
 
 CONFIGS_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -182,6 +181,7 @@ def test_the_policy_gets_what_was_read_and_the_scene_keeps_the_right_command(bli
         def act(self, observation, object_pose):
             raise StopIteration
 
+    run_scene = pytest.importorskip("rivet.policy.evaluation", exc_type=ImportError).run_scene
     policy, right = Listener(), Command("sort", "nut", "left_bin")
     with pytest.raises(StopIteration):
         run_scene(blind_env, policy, 3, "sort", command=right, told=Command("sort", "nut", "right_bin"))

@@ -4,8 +4,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import torch
 import yaml
+
+torch = pytest.importorskip("torch")
 
 from rivet.policy.images import SPOTS, Cameras, Findings
 from rivet.policy.moves import MovePlanner

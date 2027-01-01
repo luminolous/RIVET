@@ -4,8 +4,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import torch
 import yaml
+
+torch = pytest.importorskip("torch")
 
 from rivet.data import Episode, EpisodeWriter
 from rivet.data.episodes import encode_image

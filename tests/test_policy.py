@@ -8,8 +8,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 import pytest
-import torch
 import yaml
+
+torch = pytest.importorskip("torch")
 
 from rivet.control import HandKinematics
 from rivet.data import DemonstrationDataset, Episode, EpisodeWriter

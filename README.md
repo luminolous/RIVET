@@ -202,23 +202,28 @@ Known limitations:
 
 ## Quick start
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer. Tested on Windows 11 with Python 3.12; other systems were not tried.
 
 ```bash
+git clone https://github.com/luminolous/RIVET.git
+cd RIVET
+python -m venv .venv
+.venv\Scripts\activate          # on Linux and macOS: source .venv/bin/activate
 pip install -e ".[dev,plot]"
 pytest
 python scripts/demo_planning.py
 ```
 
-The demo opens a window and moves the arm around a box on the bench. A warning about an empty attach prefix is harmless.
+The demo opens a window and moves the arm around a box on the bench. A warning about an empty attach prefix is harmless. Tests of the learned policy are skipped as long as PyTorch is not installed.
 
 | Command | What it does |
 |---|---|
 | `python scripts/demo_tasks.py` | Fetches, sorts and tidies in one random scene each, in a window |
 | `python scripts/demo_tasks.py --task tidy --objects all` | Tidies all ten objects, in a window |
-| `python scripts/test_tasks.py` | Runs the task test above, without a window (about 6 minutes on 13 processes) |
+| `python scripts/test_tasks.py` | Runs the task test above, without a window (6 to 17 minutes on 13 processes of a laptop) |
 | `python scripts/test_replay.py` | Records 50 commands and replays their actions |
 | `python scripts/record_dataset.py --split train --count 600` | Records the training data; can be stopped and continued |
+| `python scripts/record_dataset.py --split validation --count 60` | Records the validation data |
 | `python scripts/check_dataset.py` | Checks the dataset and measures how fast it can be read |
 | `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
 | `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
@@ -228,28 +233,36 @@ The demo opens a window and moves the arm around a box on the bench. A warning a
 | `python scripts/check_model.py` | Checks kinematics, mass, contacts and joint motion of the model |
 | `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene |
 
-To train and test the policy, record the training and validation data first. Then:
-
-```bash
-pip install -e ".[plot,train]"
-python scripts/train_finder.py --camera wrist_cam
-python scripts/train_finder.py --camera overhead_cam
-python scripts/find_objects.py --config policy_images
-python scripts/train_policy.py --config policy_images --name all_images
-python scripts/evaluate_policy.py --run all_images --config policy_images
-```
-
-The camera networks train on the CPU, about 50 minutes each; the policy trains on the GPU. The trained weights are not in the repository. `scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` is the final test of the policy; it accepts only the tested weights.
-
-To give the trained policy instructions in English:
+### English instructions
 
 ```bash
 pip install -e ".[plot,train,language]"
-python scripts/train_reader.py
+python scripts/download_weights.py
 python scripts/demo_instruction.py
 ```
 
-The first run downloads the sentence encoder (91 MB). Training the reader takes about 12 minutes on the CPU. The demo opens a window and asks for sentences in the terminal; `new` brings other objects and `quit` ends it. `scripts/test_instructions.py` is the test above, and `configs/` holds the three sets of outside sentences.
+The second command gets the trained weights (33 MB) and the sentence encoder (91 MB) and checks them. The demo opens a window and asks for sentences in the terminal; `new` brings other objects and `quit` ends it. It runs on the CPU.
+
+### Training
+
+With downloaded weights, none of this is needed. The names below keep own results apart from them. Record the training and the validation data first. Then:
+
+```bash
+python scripts/train_finder.py --camera wrist_cam
+python scripts/train_finder.py --camera overhead_cam
+python scripts/find_objects.py --config policy_images
+python scripts/train_policy.py --config policy_images --name my_policy
+python scripts/evaluate_policy.py --run my_policy --config policy_images
+python scripts/train_reader.py --name my_reader
+```
+
+The camera networks train on the CPU, about 50 minutes each, and the reader in 12 to 30 minutes. The policy trains on the GPU. On Windows, `pip` installs PyTorch without GPU support; get the other version first, as [pytorch.org](https://pytorch.org/get-started/locally/) describes, for example:
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cu130
+```
+
+`scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` and `scripts/test_instructions.py` are the final tests. They accept only the tested weights; `configs/` holds the three sets of outside sentences.
 
 ## Repository
 

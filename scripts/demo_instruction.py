@@ -319,11 +319,11 @@ def main():
         parser.error("--record needs --say, a --speed of at least 1 and no --headless")
     if not 0 <= args.seed < load_config("dataset")["splits"]["validation"]["first_seed"]:
         parser.error("the seed is reserved for the evaluation; use a small number")
-    if not READER.exists():
-        parser.error("no reader yet; run scripts/train_reader.py first")
     final = load_config("final_test")
-    path = RUNS / final["run"] / "checkpoints" / f"step_{final['step']:06d}.pt"
-    env, policy = prepare(path, load_config(final["config"])["execution"], LiveEnv)
+    checkpoint = RUNS / final["run"] / "checkpoints" / f"step_{final['step']:06d}.pt"
+    if not READER.exists() or not checkpoint.exists():
+        parser.error("no trained weights yet; run scripts/download_weights.py first")
+    env, policy = prepare(checkpoint, load_config(final["config"])["execution"], LiveEnv)
     torch.set_num_threads(POLICY_THREADS)
     env.with_cameras = not args.no_cameras
     reader = load_reader(READER, load_config("reader"), REPOSITORY, env.layout)
