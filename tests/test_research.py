@@ -480,6 +480,9 @@ def test_the_blocked_analysis_takes_out_what_a_seed_does_to_all_conditions():
     assert inside / 2000 == pytest.approx(0.95, abs=0.02)
 
 
+CHECK_2 = {"may_be_called_weak_sight": True, "harm_can_show": True}
+
+
 def made_up_policies(responses, corrected, ordinary=(0.9, 0.9, 0.7, 0.7), spread=0.01, possible=0.85):
     """Numbers of 20 policies, in the order of `CONDITIONS`."""
     policies, rng = {}, np.random.default_rng(1)
@@ -506,7 +509,7 @@ def made_up_policies(responses, corrected, ordinary=(0.9, 0.9, 0.7, 0.7), spread
     ],
 )
 def test_known_effects_get_the_reading_of_the_plan(responses, corrected, expected):
-    result = analysis.analyse(made_up_policies(responses, corrected), STUDY, weak_sight=True)
+    result = analysis.analyse(made_up_policies(responses, corrected), STUDY, CHECK_2)
     assert len(result["reading"]) == len(expected)
     for line, begin in zip(result["reading"], expected):
         assert line.startswith(begin)
@@ -515,17 +518,59 @@ def test_known_effects_get_the_reading_of_the_plan(responses, corrected, expecte
 
 def test_large_spread_is_undecided_and_mild_sight_is_not_called_weak():
     noisy = made_up_policies((0.8, 0.8, 0.8, 0.6), (0.8, 0.8, 0.7, 0.6), spread=0.3)
-    assert analysis.analyse(noisy, STUDY, True)["reading"] == ["Undecided"]
+    assert analysis.analyse(noisy, STUDY, CHECK_2)["reading"] == ["Undecided"]
     policies = made_up_policies((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.5))
-    line = next(x for x in analysis.analyse(policies, STUDY, False)["reading"] if x.startswith("H4"))
+    mild = CHECK_2 | {"may_be_called_weak_sight": False}
+    line = next(x for x in analysis.analyse(policies, STUDY, mild)["reading"] if x.startswith("H4"))
     assert "must not be called weak sight" in line
 
 
 def test_an_invalid_stage_is_named():
-    fine = analysis.analyse(made_up_policies((0.8,) * 4, (0.8, 0.8, 0.7, 0.7)), STUDY, True)["validity"]
+    fine = analysis.analyse(made_up_policies((0.8,) * 4, (0.8, 0.8, 0.7, 0.7)), STUDY, CHECK_2)["validity"]
     assert all(fine.values())
     weak = made_up_policies((0.8,) * 4, (0.5, 0.5, 0.05, 0.05), (0.5, 0.5, 0.3, 0.3), possible=0.5)
-    assert not any(analysis.analyse(weak, STUDY, True)["validity"].values())
+    assert not any(analysis.analyse(weak, STUDY, CHECK_2)["validity"].values())
+
+
+LARGE = {"responses": (0.8, 0.8, 0.8, 0.3), "corrected": (0.8, 0.8, 0.7, 0.3)}
+VERDICTS = ("supported", "refuted", "undecided", "harm", "slow")
+
+
+@pytest.mark.parametrize(
+    "changes, failed",
+    [
+        ({"ordinary": (0.5, 0.5, 0.4, 0.4)}, ["exact policies work"]),
+        ({"possible": 0.5}, ["correction can be followed"]),
+        ({"ordinary": (0.5, 0.5, 0.4, 0.4), "possible": 0.5}, ["exact policies work", "correction can be followed"]),
+    ],
+)
+def test_a_large_effect_is_not_read_if_the_stage_is_invalid(changes, failed):
+    assert len(analysis.analyse(made_up_policies(**LARGE), STUDY, CHECK_2)["reading"]) == 3
+    for check in (CHECK_2, CHECK_2 | {"harm_can_show": False}):
+        result = analysis.analyse(made_up_policies(**LARGE, **changes), STUDY, check)
+        assert result["reading"] == [f"Stage A is invalid. Not met: {'; '.join(failed)}"]
+        assert not any(word in result["reading"][0].lower() for word in VERDICTS)
+        assert result["response"]["at_40"]["mean"] == pytest.approx(-0.5, abs=0.02)  # the numbers stay
+
+
+@pytest.mark.parametrize("corrected", [(0.8, 0.8, 0.14, 0.02), (0.99, 0.99, 0.99, 0.97)])
+def test_harm_is_never_read_from_unreadable_success(corrected):
+    policies = made_up_policies(LARGE["responses"], corrected, ordinary=(0.9, 0.9, 0.7, 0.3), spread=0.001)
+    reading = analysis.analyse(policies, STUDY, CHECK_2)["reading"]
+    assert reading[0].startswith("H1 supported") and reading[-1].startswith("Success cannot be read")
+    assert not any(line.startswith(("Harm", "H4", "Speeds lower")) for line in reading)
+    same = made_up_policies((0.8,) * 4, corrected, ordinary=(0.9, 0.9, 0.7, 0.3), spread=0.001)
+    reading = analysis.analyse(same, STUDY, CHECK_2)["reading"]
+    assert [line[:10] for line in reading] == ["H1 refuted", "Success ca"]
+
+
+def test_missing_room_for_harm_is_named_unless_harm_was_found():
+    no_room, note = CHECK_2 | {"harm_can_show": False}, "Check 2 left no room"
+    slowed = made_up_policies(LARGE["responses"], (0.8, 0.8, 0.7, 0.7))
+    assert analysis.analyse(slowed, STUDY, no_room)["reading"][-1].startswith(note)
+    assert not any(line.startswith(note) for line in analysis.analyse(slowed, STUDY, CHECK_2)["reading"])
+    harmed = analysis.analyse(made_up_policies(**LARGE), STUDY, no_room)["reading"]
+    assert any(line.startswith("Harm") for line in harmed) and not any(line.startswith(note) for line in harmed)
 
 
 def test_mcnemar_counts_scenes_that_differ():
@@ -542,8 +587,7 @@ def stage_a(tmp_path, monkeypatch):
     monkeypatch.setattr(analysis, "write_provenance", lambda *_: None)
     monkeypatch.setattr(sys, "argv", ["analyse_stage_a.py"])
     (tmp_path / "verdict_check_2").mkdir()
-    verdict = {"may_be_called_weak_sight": True, "harm_can_show": True}
-    (tmp_path / "verdict_check_2" / "verdict.json").write_text(json.dumps(verdict))
+    (tmp_path / "verdict_check_2" / "verdict.json").write_text(json.dumps(CHECK_2))
     for number, (condition, seed) in enumerate(product(analysis.CONDITIONS, STUDY["conditions"]["seeds"])):
         folder = tmp_path / "a" / rules.run_name(*condition, seed)
         for part in (folder, folder / "stage_a", folder / "offline"):
@@ -574,6 +618,25 @@ def test_the_whole_analysis_finds_a_known_effect(stage_a):
     assert sum(line.startswith(("| 0 |", "| 40 |")) for line in report.splitlines()) == 20
     with pytest.raises(SystemExit, match="exists already"):
         analysis.main()
+
+
+def test_the_report_names_missing_room_for_harm(stage_a):
+    verdict = CHECK_2 | {"harm_can_show": False}
+    (stage_a / "verdict_check_2" / "verdict.json").write_text(json.dumps(verdict))
+    assert analysis.main() == 0
+    report = (stage_a / "analysis" / "report.md").read_text(encoding="utf-8")
+    assert "H1 supported" in report and "- Check 2 left no room for harm to show" in report
+
+
+def test_the_report_of_an_invalid_stage_has_numbers_but_no_reading(stage_a):
+    for folder in (stage_a / "a").iterdir():
+        path = folder / "stage_a" / "scenes.csv"
+        path.write_text(path.read_text().replace("True,True", "True,False"))
+    assert analysis.main() == 0
+    report = (stage_a / "analysis" / "report.md").read_text(encoding="utf-8")
+    assert "- Stage A is invalid. Not met: exact policies work" in report
+    assert not any(word in report.lower() for word in VERDICTS)
+    assert sum(line.startswith(("| 0 |", "| 40 |")) for line in report.splitlines()) == 20
 
 
 def test_the_analysis_refuses_incomplete_and_uncommitted_runs(stage_a):

@@ -466,3 +466,20 @@ Every run folder holds the commit, the full configuration, training seed, scene 
 
 - Update `.agents/status.md`. The public README and results page do not change because of a pilot.
 - Draft the plan of the main study only if Section 6 allows it. Zhao et al. 2025 and Lu et al. 2026 have been read in full for it (Section 1).
+
+## Changes after locking
+
+**2027-01-01, before R1.3.** Known at this time: the result of check 1, which passed. It concerns two policies of M5. No data of stage A existed, and check 2 had not been run. No limit, interval or measure was changed.
+
+Corrections of `scripts/research/analyse_stage_a.py`. The script read results that Sections 3 and 6 do not allow to be read:
+
+1. If one of the two conditions for a valid stage fails, the reading is only "Stage A is invalid", with the conditions that were not met. The numbers are still reported. Before, the script also wrote "supported", "refuted" or "undecided".
+2. If success cannot be read at 40 mm, the script says so and writes nothing about harm or H4. R is still read. Before, it could report harm.
+3. If check 2 found no room for harm and no harm was found, `report.md` says that this does not mean that there is none. Before, this was in `result.json` only.
+
+Four details that the plan did not name:
+
+1. Scenes 2079000 to 2079009 are used only to try the scripts out, so that no scene of a check or result is seen early. They count for nothing.
+2. The place that the object pretends to have before the correction (Section 2.4) must also lie 0.28 to 0.57 m from the base axis of the arm, not only inside the area on the bench. The simulator has the same rule when it places objects.
+3. The interval of D(40) - D(0), for H4, is 97.5%, like the other intervals of success.
+4. `ruff` 0.17.8 was installed in `.venv` for the style check named in R1.1.

@@ -26,6 +26,8 @@ CONTRASTS = {
     "difference": np.array([1, -1, -1, 1]),
 }
 """With speeds minus without, at each level, and the level of 40 mm minus that of 0 mm."""
+REQUIRED = ("exact_policies_work", "correction_can_be_followed")
+"""Without these, stage A is invalid. The third finding of `judge_validity` only concerns success."""
 
 
 def interval(values, level):
@@ -65,12 +67,15 @@ def wilson(solved, count, level=0.95):
     return float(found.low), float(found.high)
 
 
-def read_results(response_contrasts, corrected, ordinary, limits, weak_sight):
-    """All rows of the table in Section 3 that apply.
+def read_results(response_contrasts, corrected, ordinary, limits, validity, check):
+    """All rows of the table in Section 3 that apply, as far as Section 6 allows them to be read.
 
     `corrected` and `ordinary` are the contrasts of success in points, in runs C and O.
-    `weak_sight` is the finding of check 2 on the loss of 10 points.
+    `validity` comes from `judge_validity`, `check` is the verdict of check 2.
     """
+    failed = [name.replace("_", " ") for name in REQUIRED if not validity[name]]
+    if failed:
+        return [f"Stage A is invalid. Not met: {'; '.join(failed)}"]
     small, points = limits["relevant_response"], limits["relevant_points"]
     zero, forty, more = (response_contrasts[name] for name in ("at_0", "at_40", "difference"))
     found = []
@@ -85,20 +90,27 @@ def read_results(response_contrasts, corrected, ordinary, limits, weak_sight):
         found.append("H2 refuted: speeds slow the reaction with exact places too")
     if forty["low"] > 0:
         found.append("Wrong direction: speeds speed the reaction up")
+    readable = validity["success_can_be_read"]
     harmed = [
         run for run, part in (("C", corrected), ("O", ordinary))
-        if part["at_40"]["high"] < 0 and part["at_40"]["mean"] <= -points
+        if readable and part["at_40"]["high"] < 0 and part["at_40"]["mean"] <= -points
     ]  # fmt: skip
     if harmed:
         found.append(f"Harm at 40 mm, in run {' and '.join(harmed)}")
         if corrected["difference"]["high"] < 0 and corrected["at_0"]["low"] > -points:
-            words = "'only when sight is weak' may be said" if weak_sight else "but 40 mm must not be called weak sight"
+            weak = check["may_be_called_weak_sight"]
+            words = "'only when sight is weak' may be said" if weak else "but 40 mm must not be called weak sight"
             found.append(f"H4 supported: {words}")
         if not supported:
             found.append("Speeds lower success for another reason; our explanation is not supported")
     elif supported:
         found.append("Speeds slow the reaction. Nothing is said about harm")
-    return found or ["Undecided"]
+    found = found or ["Undecided"]
+    if not readable:
+        found.append("Success cannot be read: at 40 mm, both groups lie outside the readable range in run C")
+    if not harmed and not check["harm_can_show"]:
+        found.append("Check 2 left no room for harm to show. That no harm was found does not mean that there is none")
+    return found
 
 
 def judge_validity(table, limits, reach):
@@ -154,8 +166,8 @@ def compare_scenes(first, second):
     return {"only_first": only_first, "only_second": only_second, "p": float(p)}
 
 
-def analyse(policies, settings, weak_sight):
-    """Everything from Section 4. `policies` holds the numbers by (condition, seed)."""
+def analyse(policies, settings, check):
+    """Everything from Section 4. `policies` holds the numbers by (condition, seed), `check` the verdict of check 2."""
     limits, seeds = settings["analysis"], settings["conditions"]["seeds"]
 
     def grid(name):
@@ -170,9 +182,10 @@ def analyse(policies, settings, weak_sight):
         run: contrasts(log_odds(table[f"solved_{run}"] * table[f"scenes_{run}"], table[f"scenes_{run}"]), wide)
         for run in "CO"
     }
+    validity = judge_validity(table, limits, settings["checks"]["reach"])
     return {
-        "validity": judge_validity(table, limits, settings["checks"]["reach"]),
-        "reading": read_results(main, success["C"], success["O"], limits, weak_sight),
+        "validity": validity,
+        "reading": read_results(main, success["C"], success["O"], limits, validity, check),
         "response": main,
         "success_points": success,
         "spread_between_trainings": {
@@ -259,7 +272,7 @@ def main():
         raise SystemExit(f"not complete: {', '.join(missing)}")
     read = {key: read_policy(folder, settings) for key, folder in folders.items()}
     policies = {key: numbers for key, (numbers, _) in read.items()}
-    result = analyse(policies, settings, check["may_be_called_weak_sight"])
+    result = analyse(policies, settings, check)
     result["harm_could_show_in_check_2"] = check["harm_can_show"]
     result["rank_correlations"] = rank_correlations(policies, seeds)
     result["scene_by_scene"] = {
