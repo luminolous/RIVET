@@ -508,3 +508,10 @@ Changes of `scripts/research/analyse_stage_a.py`, so that `report.md` shows what
    - `report.md` also shows what stood only in other files: the spread between trainings, the course of R, speed and way at step 5, offline measures, rank correlations and McNemar tests.
 
 Order of work: the owner replaced "The agent stops and reports after each step" (Section 9) by three packages with one stop after each. Package 1 is this change, package 2 is R1.3 and R1.6, package 3 is R1.4, R1.5 and the evaluation in R1.7. What is done and how results are read does not change.
+
+**2027-01-02, with the code of stage B (R1.6).** Known at this time: the results of check 1 and of check 2. Check 2 failed at 40 mm: 6 of 100 solved (limit 15), and O - N was 0.573 of 40 mm (limit 0.6). Stage A is therefore not started (Sections 2.6 and 6). No policy of stage B had been trained. No limit, interval or measure was changed. Section 5 leaves these points open, and they were settled as follows:
+
+- **Swapped images.** The other scene is the next one in which the named object is of the same kind and lies at least 150 mm away. With another kind, the other images might not show the named object at all. Moves without such a scene are left out of this measure and counted: 1 of 100. Stage A takes any kind, because there the pose itself is swapped.
+- **Loss of version b.** The place loss is the mean of the two cameras, not the sum. One head per camera reads the image tokens before they enter the transformer.
+- **A break in a training.** The training goes on from the last checkpoint, and from there on with other random batches than the other versions. `starts.csv` in the folder of the run shows every break, and the report names it.
+- **Comparison with the earlier 0 of 50.** The rules of the judge changed after `d51faed`: round objects are measured as circles, and moving an object that was not named ends the scene. So version (a) differs from that run in more than the two things that Section 5 names. Its result must not be read as the effect of these two alone.

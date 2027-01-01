@@ -1,0 +1,53 @@
+# Pilot study R1, stage B: three versions of an image policy. The plan is docs/research/R1_pilot.md;
+# numbers in brackets are its sections. Apart from the images, only what Section 5 names differs from
+# configs/policy_fetch.yaml at d51faed. Nothing here is read by the scripts of stage A.
+
+scenes: {first_seed: 2070300, count: 100}   # the same for all versions [2.7]
+enough_solved: 0.2                          # the main study needs one version that solves this share [5, 6]
+
+# What a version adds to `policy` below.
+versions:
+  a: {}
+  # An extra output, in training only: for each kind of object, in which image square it lies and where there.
+  b:
+    places: {loss_weight: 1.0, offset_weight: 0.5}
+  # A frozen encoder instead of one that learns from scratch.
+  c:
+    pretrained:
+      folder: outputs/research/models/dinov2-small
+      source: facebook/dinov2-small
+      revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+      sha256: ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1   # of model.safetensors
+      # As [width, height] in pixels; with squares of 14 pixels, the same number of tokens as in a and b.
+      image_sizes: {wrist_cam: [112, 112], overhead_cam: [168, 112]}
+
+timing: {steps: 200, skipped: 50}           # measured before the trainings; the first steps are slower
+
+policy:
+  tasks: [fetch, sort, tidy]
+  exact_poses: false
+  use_speeds: false
+  cameras:                                  # [width, height] in pixels, as in configs/observation.yaml
+    wrist_cam: [128, 128]
+    overhead_cam: [192, 128]
+  action_count: 16
+  model: {width: 256, heads: 4, encoder_layers: 3, decoder_layers: 3, dropout: 0.0}
+  training:
+    seed: 0
+    steps: 40000
+    batch_size: 64
+    learning_rate: 2.0e-4
+    warmup_steps: 1000
+    weight_decay: 1.0e-4
+    gradient_limit: 1.0
+    average_decay: 0.999
+    joint_noise_rad: 0.0
+    first_steps: {count: 10, weight: 3.0}
+    image_changes:
+      shift_pixels: {wrist_cam: 3, overhead_cam: 1}
+      brightness: 0.2
+      contrast: 0.2
+    log_every: 50
+    validate_every: 1000
+    save_every: 5000
+  execution: {older_weight: 0.7, min_hand_height_m: 0.0215}
