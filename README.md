@@ -27,7 +27,7 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M6 | English instructions | Done, one of 12 limits missed |
 | M7 | Evaluation, demo video and release | |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md). All test results, with pictures of failures and the limits that were missed: [docs/results.md](docs/results.md).
 
 ## Robot
 
@@ -155,6 +155,7 @@ The rules are the same as in the [task test](#tasks). The range shows which true
 
 Known limitations:
 
+- **New objects.** The policy knows ten kinds of objects. Told the name of the most similar one, it placed a ball bearing in 48 of 50 scenes, but never found a marker pen or a sensor board (0 of 50 each). See [the results page](docs/results.md#new-objects).
 - **Tidy.** The policy is told about one object at a time and does not know where the others are, so it cannot avoid them. Of the 28 failed scenes, 14 ended with an object tipped over or fallen, 6 with a collision, and 8 ran out of time.
 - **Wrist limit.** The policy always turns the hand the short way, even when the wrist has no room left. The arm then jerks or stops, and sometimes the object slips out of the fingers. The wrist reached its limit in 29 of the 100 tidy scenes, and 17 of those were solved.
 - **Screws.** All 5 failed sort scenes were with screws; 18 of 23 screw scenes were solved.
@@ -261,7 +262,7 @@ The first run downloads the sentence encoder (91 MB). Training the reader takes 
 | `scripts/` | Checks, tests, training and demos |
 | `notebooks/` | Training notebook, saved with its results |
 | `tests/` | Unit tests |
-| `docs/` | [Concept](docs/RIVET_concept.md) and [roadmap](docs/RIVET_roadmap.md) |
+| `docs/` | [Concept](docs/RIVET_concept.md), [roadmap](docs/RIVET_roadmap.md) and [results](docs/results.md) |
 
 ## License
 
