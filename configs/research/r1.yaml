@@ -1,0 +1,96 @@
+# Pilot study R1, stage A. The plan is docs/research/R1_pilot.md; numbers in brackets are its sections.
+# Locked with the plan: a change needs a dated note there.
+
+branch: study/proprioception-shortcut
+folder: outputs/research/r1       # all results
+
+# What a policy reads instead of the exact pose, while the hand is far from the object [2.3].
+sight:
+  near_m: 0.12                    # closer than this, hand to true object in 3D, the exact pose is given
+  directions: 64                  # per recorded move; each use of a sample takes one of them
+
+conditions:
+  error_m: [0.0, 0.04]
+  use_speeds: [false, true]
+  seeds: [0, 1, 2, 3, 4]
+
+# The reading improves by size_m while the hand moves [2.4, 2.5].
+correction:
+  size_m: 0.04
+  step: 5                         # first observation with the better reading; 10 steps per second
+  measured_step: 10
+  course_steps: [6, 13]           # reported, not tested
+  last_step: 14                   # where short runs stop
+
+# O: ordinary, C: correction, N: no correction. A short run stops after last_step.
+scene_sets:
+  stage_a: {first_seed: 2070000, count: 200, runs: {O: full, C: full, N: short}}
+  check_2: {first_seed: 2070200, count: 100, runs: {O: full, C: full, N: full}}
+  check_1: {first_seed: 2070400, count: 60, runs: {O: short, C: short, N: short, N_again: short}}
+  # Only to try the scripts out, so that no scene of a check or result is seen early.
+  trial: {first_seed: 2079000, count: 10, runs: {O: full, C: full, N: short}}
+recordings: {first_seed: 2071000, count: 100}
+
+# Scenes that were used before, both ends included: Section 5 of the research handoff.
+used_seeds:
+  - [1000000, 1000599]
+  - [2000000, 2000059]
+  - [2050000, 2050904]
+  - [2060000, 2060102]
+  - [3000000, 3000059]
+  - [3050000, 3050099]
+  - [3060000, 3060099]
+  - [3070000, 3070099]
+  - [3080000, 3080099]
+  - [3090000, 3090049]
+
+offline:
+  ahead: 12                       # action 13 of 16, 1.3 s ahead
+  steps: [0, 7]                   # arm at rest; highest joint speeds
+  min_swap_m: 0.15
+
+# Checks before the 20 trainings [2.6].
+checks:
+  same_before_m: 0.0005           # C against N at the step of the correction
+  repeat_m: 0.001                 # a repeated run at the measured step
+  moving_rad_s: 0.4               # fastest joint at the step of the correction
+  moving_share: 0.9
+  far_share: 0.95                 # runs that stay beyond near_m until the measured step
+  reach: 0.6                      # O - N as a share of the correction
+  response_error: 0.05            # standard error of R over the scenes
+  solved_exact: 0.6               # at least one policy trained without error
+  solved_wrong: 0.15              # the policy trained with error
+  weak_points: 10                 # below this loss, the text must not say "weak sight"
+  technical_seed: 100
+  fallback_joint_noise_rad: 0.02
+
+# Rules for reading the results [3, 4, 6].
+analysis:
+  relevant_response: 0.15
+  relevant_points: 10
+  interval: 0.95
+  success_interval: 0.975
+  resamples: 10000
+  valid_solved: 0.6
+  readable_solved: [0.15, 0.95]
+
+# The policy. Everything except error, speeds and seed is the same in all trainings [2.2].
+policy:
+  tasks: [fetch]
+  exact_poses: true               # diagnosis only, allowed by the owner for this study
+  action_count: 16
+  model: {width: 128, heads: 4, encoder_layers: 2, decoder_layers: 2, dropout: 0.0}
+  training:
+    steps: 12000
+    batch_size: 128
+    learning_rate: 3.0e-4
+    warmup_steps: 500
+    weight_decay: 1.0e-4
+    gradient_limit: 1.0
+    average_decay: 0.999
+    joint_noise_rad: 0.0          # 0.02 only by the rule of check 2
+    first_steps: {count: 10, weight: 3.0}
+    log_every: 50
+    validate_every: 500
+    save_every: 12000             # only the last checkpoint is used
+  execution: {older_weight: 0.7, min_hand_height_m: 0.0215}   # as in policy_fetch_exact.yaml
