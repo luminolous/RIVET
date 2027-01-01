@@ -15,3 +15,14 @@ checkpoints/
 .agents/
 CLAUDE.md
 .claude/
+
+# Tools for development, kept on the author's computer
+/scripts/check_cameras.py
+/scripts/check_dataset.py
+/scripts/check_finder.py
+/scripts/check_grasp.py
+/scripts/check_objects.py
+/scripts/demo_planning.py
+/scripts/make_video.py
+/scripts/test_replay.py
+/tests/test_video.py

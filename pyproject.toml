@@ -25,7 +25,6 @@ notebook = ["ipykernel", "nbconvert"]
 plot = ["matplotlib"]
 language = ["sentence-transformers", "torch"]
 train = ["torch"]
-video = ["imageio-ffmpeg"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
