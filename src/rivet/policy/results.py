@@ -80,9 +80,9 @@ class ResultsPage:
 
     def __init__(self, repository: Path) -> None:
         self._outputs = repository / "outputs"
-        self._final = self._summary("final_test/test")
-        self._language = [self._summary(f"instruction_test/{name}") for name in LANGUAGE_TESTS]
-        self._new = self._summary("new_objects/test")
+        self.final = self._summary("final_test/test")
+        self.language = [self._summary(f"instruction_test/{name}") for name in LANGUAGE_TESTS]
+        self.new = self._summary("new_objects/test")
 
     def _summary(self, folder: str) -> dict[str, Any]:
         return json.loads((self._outputs / folder / "summary.json").read_text(encoding="utf-8"))
@@ -92,7 +92,7 @@ class ResultsPage:
 
     def _policy_results(self, task: str) -> list[Mapping[str, Any]]:
         """The same frozen policy, told the right command, in four sets of new scenes."""
-        return [self._final["methods"]["policy"][task], *(s["scenes"]["labels"][task] for s in self._language)]
+        return [self.final["methods"]["policy"][task], *(s["scenes"]["labels"][task] for s in self.language)]
 
     # Tables
 
@@ -124,7 +124,7 @@ class ResultsPage:
         return table(["Task", "Scenes solved", "Mean time"], rows)
 
     def comparison_table(self) -> str:
-        policy, controller = self._final["methods"]["policy"], self._final["methods"]["controller"]
+        policy, controller = self.final["methods"]["policy"], self.final["methods"]["controller"]
         rows = []
         for task in TASKS:
             ours, theirs = policy[task], controller[task]
@@ -163,7 +163,7 @@ class ResultsPage:
             *(f"{task.capitalize()} solved, by sentence / by label" for task in TASKS),
             "Scenes with another command than meant, fetch / sort",
         ]
-        for summary in self._language:
+        for summary in self.language:
             read, scenes, met = summary["reading"]["reader"], summary["scenes"], list(summary["checks"].values())
             right, asked = np.sum([read[f"outside, {task}"] for task in TASKS], axis=0)
             own = np.mean([read[f"own, {task}"][0] / read[f"own, {task}"][1] for task in TASKS])
@@ -185,7 +185,7 @@ class ResultsPage:
         return table(header, zip(names, *rows, limits))
 
     def keyword_table(self) -> str:
-        reading = self._language[-1]["reading"]
+        reading = self.language[-1]["reading"]
         names = {
             "outside, fetch": "Sentences by another AI, fetch", "outside, sort": "Sentences by another AI, sort",
             "outside, tidy": "Sentences by another AI, tidy", "outside, refuse": "Sentences by another AI, to refuse",
@@ -200,9 +200,9 @@ class ResultsPage:
         return table(["Third test", "Reader", "Keyword matcher"], rows)
 
     def new_object_table(self) -> str:
-        policy, controller, known = (self._new["methods"][k] for k in ("policy", "controller", "policy, known object"))
+        policy, controller, known = (self.new["methods"][k] for k in ("policy", "controller", "policy, known object"))
         rows = []
-        for kind, told in self._new["pairs"].items():
+        for kind, told in self.new["pairs"].items():
             new = policy[kind]
             others = (of(group[kind]["solved"], group[kind]["scenes"]) for group in (controller, known))
             solved = f"**{of(new['solved'], new['scenes'])}**"
@@ -214,9 +214,9 @@ class ResultsPage:
         """Every check that a test missed, as a list."""
         lines = [
             f"- Language test {i}: {text}"
-            for i, summary in enumerate(self._language, 1) for text, met in summary["checks"].items() if not met
+            for i, summary in enumerate(self.language, 1) for text, met in summary["checks"].items() if not met
         ]
-        lines += [f"- Policy test: {text}" for text, met in self._final["checks"].items() if not met]
+        lines += [f"- Policy test: {text}" for text, met in self.final["checks"].items() if not met]
         return "\n".join(lines)
 
     # Pictures
@@ -228,7 +228,7 @@ class ResultsPage:
         labels = ["policy test", "language test 1", "language test 2", "language test 3"]
         ticks, row = [], 0
         for task in TASKS:
-            goal = 100 * self._final["methods"]["policy"][task]["target"]
+            goal = 100 * self.final["methods"]["policy"][task]["target"]
             axes.plot([goal, goal], [row - 0.5, row + len(labels) - 0.5], color=INK, lw=1.2, ls=":")
             axes.text(40.5, row - 0.75, task.capitalize(), fontsize=10, fontweight="bold", va="center")
             for label, result in zip(labels, self._policy_results(task)):
@@ -296,7 +296,7 @@ class ResultsPage:
 
     def facts(self) -> dict[str, str]:
         """Single numbers for the text of the page."""
-        final, third = self._final, self._language[-1]
+        final, third = self.final, self.language[-1]
         second = self._outputs / "instruction_test" / LANGUAGE_TESTS[1] / "scenes.csv"
         with second.open(encoding="utf-8", newline="") as file:
             misread = next(
@@ -304,7 +304,7 @@ class ResultsPage:
                 if (row["method"], row["task"], row["cause"]) == ("sentence", "fetch", "sentence misread")
             )
         step, slowest = (1e3 * value for value in final["times_s"]["step"])
-        new = self._new["methods"]["policy"]
+        new = self.new["methods"]["policy"]
         never = [kind.replace("_", " ") for kind, r in new.items() if not r["found"]]
         return {
             "step_ms": f"{step:.0f}", "slowest_ms": f"{slowest:.0f}",
@@ -313,8 +313,8 @@ class ResultsPage:
             "checks": str(len(third["checks"])), "misread": misread["sentence"],
             "misread_kind": misread["told"].split()[1].replace("_", " "),
             "never_found": " and the ".join(never), "commit_policy": final["frozen"]["commit"][:7],
-            "commits_language": ", ".join(s["frozen"]["commit"][:7] for s in self._language),
-            "commit_new": self._new["frozen"]["commit"][:7],
+            "commits_language": ", ".join(s["frozen"]["commit"][:7] for s in self.language),
+            "commit_new": self.new["frozen"]["commit"][:7],
         }
 
     def write(self, template: str) -> str:
