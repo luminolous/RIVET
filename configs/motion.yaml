@@ -1,7 +1,7 @@
 # Motion limits of the arm, straight hand lines, the reach map and the poses used by scripts/demo_trajectory.py.
 
 arm_limits:
-  # speed_rad_s: design limits from docs/RIVET_concept.md, Section 6.2 (60, 90 and 120 deg/s).
+  # speed_rad_s: design limits from docs/design.md (60, 90 and 120 deg/s).
   # acceleration_rad_s2: first estimate, twice the speed limit per second. Not a design value.
   shoulder_yaw: {speed_rad_s: 1.5708, acceleration_rad_s2: 3.1416}
   shoulder_pitch: {speed_rad_s: 1.0472, acceleration_rad_s2: 2.0944}

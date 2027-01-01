@@ -47,10 +47,10 @@ def test_every_picture_of_the_page_exists():
     text = PAGE.read_text(encoding="utf-8")
     pictures = [part.split(")")[0] for part in text.split("](images/")[1:]]
     assert len(pictures) == 6 and all((PAGE.parent / "images" / name).exists() for name in pictures)
-    assert "{{" not in text
 
 
 @pytest.mark.skipif(not (REPOSITORY / "outputs" / "new_objects" / "test").exists(), reason="no saved results")
 def test_the_page_matches_the_saved_results():
-    template = (PAGE.parent / "results.template.md").read_text(encoding="utf-8")
-    assert ResultsPage(REPOSITORY).write(template) == PAGE.read_text(encoding="utf-8")
+    results, text = ResultsPage(REPOSITORY), PAGE.read_text(encoding="utf-8")
+    assert results.refresh(text) == text and text.count("<!-- table: ") == 10
+    assert not [name for name, value in results.facts().items() if value not in text]

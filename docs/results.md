@@ -1,24 +1,20 @@
-# RIVET — Results
+# RIVET: results
 
-All results of the project on one page, including the limits that were missed. Everything is simulation; nothing was tried on real hardware.
+This page holds all measurements, with the limits that we missed and pictures of typical failures. Everything is simulation. `scripts/make_results.py` fills the tables from the saved test results.
 
-`scripts/make_results.py` writes this page from `docs/results.template.md` and the saved test results. The numbers in the tables are not typed by hand.
+The classical controller, which reads exact object poses, solved each scene of the tests below. The learned policy sees camera images instead. It met its goals, fetches and sorts with few failures, and fails at about one tidy scene in five. With English sentences, the system passed 11 of 12 checks in our last test. Of three objects it had never seen, it could handle one.
 
-## In short
+## How we tested
 
-- **The classical controller**, which reads exact object poses from the simulator, solved every scene of its tests.
-- **The learned policy**, which sees only camera images, met all goals of its test. Fetching and sorting work almost always. Tidying fails in about one scene of five.
-- **English instructions** passed 11 of 12 checks in the third and last test. Two earlier tests missed more.
-- **New objects** are mostly beyond the policy: it could handle one of three.
+Before each test of the policy and of the instructions we committed the code, the weights, the scenes and the limits. Each test ran once, and we did not use its scenes or sentences for another test.
 
-## How the tests were done
-
-- The policy, the code, the scenes and the limits were fixed and committed before each test of the policy and the instructions, and each test ran once. Afterwards, its scenes and sentences were not used for another test.
-- A scene counts as solved only if every named object ends in its place, no other object moves, nothing collides, nothing tips over, and joint speeds stay within the limits. This is judged from the final object poses and all contacts, not from what the robot reports.
-- The 95% range shows which true success rates fit a result (Wilson interval).
-- The objects are simplified, rigid shapes, and the joint sensors are ideal.
+A scene counts as solved when each named object ends in its place, no other object moves, nothing collides or tips over, and the joints stay within their speed limits. We judge this from the final object poses and all contacts, and ignore what the robot reports. A dropped object that lands in its place would count as solved; we found no such scene among the solved ones of the policy test. The 95% range gives the true success rates that fit a result (Wilson interval).
 
 ## Classical controller
+
+The first test sends the hand to random targets on an empty bench.
+
+<!-- table: motion -->
 
 | Motion on an empty bench | Result | Goal |
 | --- | --- | --- |
@@ -26,6 +22,10 @@ All results of the project on one page, including the limits that were missed. E
 | Largest final hand error | 0.010 mm, 0.003° | 2 mm, 1° |
 | Largest distance from the straight line | 0.28 mm | 2 mm |
 | Highest joint speed, share of the design limit | 91% | 100% |
+
+Next, the controller picks one object from a random pose and places it at a random goal, 50 times per object. We set the grasps of the three held-back objects from their size and never tuned them.
+
+<!-- table: grasp -->
 
 | Object | Placed | Largest distance from the goal (mm) |
 | --- | --- | --- |
@@ -43,7 +43,9 @@ All results of the project on one page, including the limits that were missed. E
 | Bearing, held back | 50 of 50 | 3.2 |
 | Sensor board, held back | 50 of 50 | 0.7 |
 
-One object was on the bench at a time, 50 random trials each. The held-back objects were never used for tuning.
+The task test uses 3 to 5 objects, or all ten in the last row. In two earlier runs with ten objects the controller solved 99 of 100 scenes each. It failed when it found no collision-free way to carry the pliers.
+
+<!-- table: task -->
 
 | Task | Scenes solved | Mean time |
 | --- | --- | --- |
@@ -52,11 +54,11 @@ One object was on the bench at a time, 50 random trials each. The held-back obje
 | Tidy | 50 of 50 | 43 s |
 | Tidy, all objects | 50 of 50 | 103 s |
 
-There were 3 to 5 objects on the bench, or all ten in the last row. Two earlier runs with all ten objects solved 99 of 100 scenes each; in the failed ones, no collision-free way to carry the pliers was found.
-
 ## Learned policy
 
-The policy and the classical controller started from the same 100 new scenes per task:
+The policy and the controller started from the same 100 new scenes per task.
+
+<!-- table: comparison -->
 
 | Task | Policy | Goal | 95% range | Controller | Time per object | Joint jerk (rad/s³) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -64,13 +66,15 @@ The policy and the classical controller started from the same 100 new scenes per
 | Sort | **95 of 100** | 80% | 89 to 98% | 100 of 100 | 10.0 / 10.4 s | 191 / 75 |
 | Tidy | **72 of 100** | 70% | 63 to 80% | 100 of 100 | 10.5 / 10.3 s | 209 / 72 |
 
-Time and jerk are given as policy / controller. The time per object counts only scenes that both solved. The comparison is not even: the controller knows exact object poses, and the policy has to find the objects in the images. In training, recorded object poses were used as labels for the two networks that find them; they are never an input of the policy. One policy step takes 18 ms in the median and at most 81 ms on the CPU.
+The range for tidying reaches below the goal, so another 100 scenes could miss it. Time and jerk appear as policy / controller. The time per object covers the scenes that both solved. The controller knows exact object poses, while the policy has to find the objects in its images. In training we used recorded object poses as labels for the two networks that find them; they are never an input of the policy. One decision takes 18 ms in the median and at most 81 ms on the CPU.
 
-### The same policy in four tests
+### The same weights in four tests
 
-The policy never changed after its test. In the three language tests, it ran again in new scenes with the right command as a label, which gives four results for the same policy:
+We did not change the policy after its test. It ran again in the three language tests, in new scenes, with the right command given as a label. Together that makes 400 scenes per task.
 
 ![Solved scenes of the policy in four tests with 95% ranges: fetch 98 to 100, sort 94 to 95, tidy 72 to 89](images/success.png)
+
+<!-- table: repeated -->
 
 | Task | Policy test | Language test 1 | Language test 2 | Language test 3 | Together | 95% range |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -78,9 +82,11 @@ The policy never changed after its test. In the three language tests, it ran aga
 | Sort | 95 | 94 | 94 | 95 | **378 of 400** | 92 to 96% |
 | Tidy | 72 | 89 | 78 | 82 | **321 of 400** | 76 to 84% |
 
-One test of 100 scenes is a rough measure, above all for tidying. All four tests together are the best estimate.
+A single test of 100 scenes is a rough measure. Tidying ranged from 72 to 89 with identical weights, so trust the combined number more than any one of them.
 
 ### Why scenes fail
+
+<!-- table: cause -->
 
 | Cause, 400 scenes per task | Fetch | Sort | Tidy |
 | --- | --- | --- | --- |
@@ -90,13 +96,13 @@ One test of 100 scenes is a rough measure, above all for tidying. All four tests
 | Not picked up | 1 | 2 | 12 |
 | **All failures** | **5** | **22** | **79** |
 
-*Not picked up* and *not placed* are scenes that ran out of time.
+"Not picked up" and "not placed" are scenes that ran out of time.
 
-One rule is stricter than it should be. A scene ends as "fell" when an object is more than 5 mm below the bench top, and an object that is dropped can sink in that far for a moment when it lands. In a look at the recordings afterwards, this had ended 4 of these 1200 scenes although the object was still on the bench. They stay counted as failures, and whether the policy would have solved them is not known.
+One of our rules is too strict. We end a scene as "fell" when an object sinks more than 5 mm below the bench top, and a dropped object can do that for a moment when it lands. We found four such scenes among these 1,200 when we went through the recordings. We still count them as failures, and we do not know whether the policy would have solved them.
 
-Each picture below shows the first scene in its test that failed in this way. None was picked by hand.
+The pictures show the first scene of each kind in its test. We did not pick them by hand.
 
-**Collision.** The circuit board touches the glass while it is carried past. All objects end in their places, but the scene counts as failed. The policy is told about one object at a time and does not know where the others are.
+**Collision.** The circuit board touches the glass while the hand carries it past. All objects end in their places, and the scene still counts as failed. The policy hears about one object at a time and does not know where the others stand.
 
 ![Four moments of a tidy scene: the hand carries a circuit board and brushes the drinking glass](images/failure_collision.jpg)
 
@@ -104,13 +110,15 @@ Each picture below shows the first scene in its test that failed in this way. No
 
 ![Four moments of a sort scene: the hand loses a screw in front of the right bin](images/failure_tipped.jpg)
 
-**Out of time.** The screwdriver is brought to the tool rack at 50 s, but ends partly outside. The policy does not come back to correct this and waits until the time is over.
+**Out of time.** The arm puts the screwdriver on the edge of the tool rack after about 50 s. It does not come back to correct this and waits until the time is over.
 
 ![Four moments of a tidy scene: the screwdriver lies across the edge of the tool rack, and the arm stands still](images/failure_timeout.jpg)
 
 ## English instructions
 
-A small reader turns each sentence into a structured command. The policy gets the command and does not read the sentence. The reader was tested three times and improved after the first and the second test. **Bold** marks a missed limit:
+A small reader turns each sentence into a command, and the policy gets the command alone. We tested the reader three times and improved it after the first and the second test. Bold marks a missed limit.
+
+<!-- table: language -->
 
 |  | Test 1 (Gemini) | Test 2 (Claude Opus 5.5) | Test 3 (ChatGPT) | Limit |
 | --- | --- | --- | --- | --- |
@@ -123,11 +131,15 @@ A small reader turns each sentence into a structured command. The policy gets th
 | Tidy solved, by sentence / by label | 88 / 89 | **72 / 78** | 79 / 82 | 70, and at most 5 below the label |
 | Scenes with another command than meant, fetch / sort | 5 / 0 | **6 / 0** | 0 / 0 | 5 each |
 
-The sentences differ between the tests, so the columns are not a fair comparison. "By label" means that the policy got the right command without a sentence. The outside sentences were written by other AIs, not by human users. The second author is related to the AI coding agent that helped to write the training sentences.
+Each test had its own sentences, so do not read the columns as a fair race. "By label" means that the policy got the right command without a sentence. Other AIs wrote the outside sentences; no human user did. The author of the second set is related to the AI coding agent that helped us write the training sentences.
 
 Reading one sentence takes 12 ms in the median and at most 162 ms on the CPU.
 
-### Reader and keyword matcher
+### Reader against fixed words
+
+The matcher looks for fixed words and object names. It gets the same corrected sentences as the reader.
+
+<!-- table: keyword -->
 
 | Third test | Reader | Keyword matcher |
 | --- | --- | --- |
@@ -144,17 +156,23 @@ Reading one sentence takes 12 ms in the median and at most 162 ms on the CPU.
 | What an object is for, instead of its name | 3 of 20 | 0 of 20 |
 | Object and bin never seen together (second reader) | 2243 of 2304 |  |
 
-The keyword matcher looks for fixed words and the names of objects. It gets the same corrected sentences as the reader. It refuses well and is close to the reader on the outside sentences; the reader is better with new wordings.
+It refuses well and comes close to the reader on the outside sentences. The reader pulls ahead on new wordings.
 
 ### A misread sentence
 
-In the second test, *"I need the screwdrver real quick"* was read as a request for a screw, because of the typing mistake. The robot fetched the wrong object without a fault in its motion. The reader now corrects typing mistakes first.
+In the second test, the reader took *"I need the screwdrver real quick"* for a request for a screw. The typing mistake misled it, and the robot fetched the wrong object without a fault in its motion. The reader now corrects typing mistakes first.
 
 ![Four moments of a fetch scene: the robot brings a screw, although a screwdriver lies next to it](images/failure_misread.jpg)
 
+### Mistakes in the last test
+
+The reader should have refused five sentences that it accepted. Two are clear mistakes: it read *"Fetch the wrench from the bench"* as the hex key, and *"Is the hex nut currently in the left bin?"* as an order. The other three are *"Can you hand me the screwdriver?"*, *"Could you sort all the PCBs into the right bin?"* and *"Are you able to tidy the workbench?"*. Their author meant them as questions, and the reader took them for polite requests. We kept the labels and count all five.
+
 ## New objects
 
-The commands and the networks that find objects know ten kinds. For a new object, the policy was told the name of the most similar known one. The pairs were fixed before the test, and there was no limit to reach. Each object lay alone on the bench:
+The finder networks know ten kinds of objects. For a new one, we gave the policy the name of the closest match, which we had fixed before the test. Each object lay alone on the bench, and we set no goal.
+
+<!-- table: new_object -->
 
 | New object | Policy is told | Policy | Found | Controller | Policy, known object |
 | --- | --- | --- | --- | --- | --- |
@@ -162,17 +180,15 @@ The commands and the networks that find objects know ten kinds. For a new object
 | Bearing | nut | **48 of 50** | 48 | 50 of 50 | 50 of 50 |
 | Sensor board | pcb | **0 of 50** | 0 | 50 of 50 | 50 of 50 |
 
-The last column is a control: the known object of each pair, also alone on the bench.
+The last column is a control with the known object of each pair, also alone on the bench.
 
-The marker pen and the sensor board were never found in the images, so the arm did not even try to grasp them. Every new object that was found was also placed. A likely reason is colour, but this was not tested: the bearing looks like the nut, while the pen and the sensor board have other colours than the screwdriver and the circuit board.
+The policy never found the marker pen or the sensor board, so the arm did not try to grasp them. It placed each new object that it found. We suspect colour and have not tested it: the bearing looks like the nut, while the pen and the sensor board differ in colour from the screwdriver and the circuit board.
 
 ![Four moments of a fetch scene: the blue marker pen lies on the bench, and the arm stays away from it](images/failure_new_object.jpg)
 
-## Demo video
-
-`scripts/make_video.py` renders the demo video from recorded scenes of the third language test. The scenes were picked, and the picture says so and how fast each one is played.
-
 ## All missed limits
+
+<!-- table: missed -->
 
 - Language test 1: own unseen sentences 84.5%, at least 95%
 - Language test 1: contrast pairs 58/62
@@ -185,18 +201,10 @@ The marker pen and the sensor board were never found in the images, so the arm d
 - Language test 2: fetch: 6 scenes with another command
 - Language test 3: outside refused 35/40, at least 36
 
-## Not tested
+## What we did not test
 
-- Real hardware, real cameras, other light or other backgrounds.
-- Sentences by human users.
-- Objects that are soft or lie on top of each other.
-- Thin objects lying flat on the bench; the fingertips cannot get low enough beside them.
+We have no results for real hardware, real cameras, other light or other backgrounds, and none for sentences by human users. We also left out soft objects, objects that lie on top of each other, and thin objects flat on the bench, which the fingertips cannot grip.
 
-## Sources
+## Where the numbers come from
 
-| Result | Script | Commit |
-|---|---|---|
-| Classical controller | `scripts/test_motion.py`, `scripts/test_grasping.py`, `scripts/test_tasks.py` | repeated for this page |
-| Policy | `scripts/test_policy.py` | aded506 |
-| English instructions | `scripts/test_instructions.py` | f3be7f4, f4c921c, c73b6f1 |
-| New objects | `scripts/test_new_objects.py` | 5ceb98c |
+The tests save their results in `outputs/`, which is not part of the repository. `scripts/test_motion.py`, `scripts/test_grasping.py` and `scripts/test_tasks.py` test the controller. `scripts/test_policy.py` ran at commit aded506, `scripts/test_instructions.py` at f3be7f4, f4c921c and c73b6f1, and `scripts/test_new_objects.py` at 5ceb98c.

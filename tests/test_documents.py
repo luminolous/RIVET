@@ -19,7 +19,8 @@ def anchors(path):
 
 @pytest.mark.parametrize("path", DOCUMENTS, ids=lambda path: path.name)
 def test_every_link_leads_somewhere(path):
-    for link in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
+    text = path.read_text(encoding="utf-8")
+    for link in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:href|src)="([^"]+)"', text):
         if link.startswith("http"):
             continue
         name, _, anchor = link.partition("#")
@@ -46,16 +47,16 @@ def rows(title, text=README):
 def test_the_numbers_of_the_readme_match_the_saved_results():
     pytest.importorskip("matplotlib")
     pytest.importorskip("torch")
-    from rivet.policy.results import ResultsPage, of, spread
+    from rivet.policy.results import ResultsPage, of
 
     page = ResultsPage(REPOSITORY)
     policy, controller = page.final["methods"]["policy"], page.final["methods"]["controller"]
+    goals = [f"{100 * policy[task]['target']:.0f}" for task in ("fetch", "sort", "tidy")]
     third = page.language[-1]["scenes"]["sentence"]
     for task, title in (("fetch", "Fetch one object"), ("sort", "Sort 1 to 3"), ("tidy", "Tidy everything")):
-        solved, other = policy[task]["solved"], controller[task]["solved"]
-        found = [cells[1:] for cells in rows(title)]
-        assert [str(solved), str(third[task]["solved"]), str(other)] in found
-        assert [of(solved, 100), f"{100 * policy[task]['target']:.0f}", spread(solved, 100), of(other, 100)] in found
+        solved = [policy[task]["solved"], third[task]["solved"], controller[task]["solved"]]
+        assert [str(number) for number in solved] in [cells[1:] for cells in rows(title)]
+    assert "{} and {}".format(", ".join(goals[:2]), goals[2]) in README
 
     language = [[cell.replace("**", "") for cell in re.split(r"\s*\|\s*", line.strip("| "))]
                 for line in page.language_table().splitlines()[2:]]

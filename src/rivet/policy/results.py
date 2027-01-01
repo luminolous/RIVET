@@ -1,4 +1,4 @@
-"""Writes `docs/results.md` from the saved results of all tests. No number on that page is typed by hand.
+"""Fills the tables of `docs/results.md` from the saved results of all tests, and draws its pictures.
 
 Needs Matplotlib and Pillow, which come with the `plot` extra.
 """
@@ -226,7 +226,7 @@ class ResultsPage:
         header = ["New object", "Policy is told", "Policy", "Found", "Controller", "Policy, known object"]
         return table(header, rows)
 
-    def missed(self) -> str:
+    def missed_table(self) -> str:
         """Every check that a test missed, as a list."""
         lines = [
             f"- Language test {i}: {text}"
@@ -311,7 +311,7 @@ class ResultsPage:
         }
 
     def facts(self) -> dict[str, str]:
-        """Single numbers for the text of the page."""
+        """Single numbers that the text of the page mentions. A test compares them."""
         final, third = self.final, self.language[-1]
         second = self._outputs / "instruction_test" / LANGUAGE_TESTS[1] / "scenes.csv"
         with second.open(encoding="utf-8", newline="") as file:
@@ -328,17 +328,15 @@ class ResultsPage:
             "slowest_read_ms": f"{1e3 * third['reading_time_s']['max']:.0f}", "met": str(sum(third["checks"].values())),
             "checks": str(len(third["checks"])), "misread": misread["sentence"],
             "misread_kind": misread["told"].split()[1].replace("_", " "),
-            "never_found": " and the ".join(never), "commit_policy": final["frozen"]["commit"][:7],
-            "commits_language": ", ".join(s["frozen"]["commit"][:7] for s in self.language),
+            "never_found": " or the ".join(never), "commit_policy": final["frozen"]["commit"][:7],
+            "commits_language": "{}, {} and {}".format(*(s["frozen"]["commit"][:7] for s in self.language)),
             "commit_new": self.new["frozen"]["commit"][:7],
         }
 
-    def write(self, template: str) -> str:
-        """Fill the template. `{{name}}` stands for a table of this class or for one of `facts`."""
-        facts = self.facts()
+    def refresh(self, text: str) -> str:
+        """Put the present numbers into every table of a page. `<!-- table: NAME -->` stands above each of them."""
 
         def fill(match: re.Match[str]) -> str:
-            name = match[1]
-            return facts[name] if name in facts else getattr(self, name)()
+            return f"{match[1]}\n\n{getattr(self, match[2] + '_table')()}\n"
 
-        return re.sub(r"\{\{(\w+)\}\}", fill, template)
+        return re.sub(r"(<!-- table: (\w+) -->)\n(?:\n(?:[|-].*\n)+)?", fill, text)

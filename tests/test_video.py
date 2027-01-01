@@ -25,8 +25,8 @@ def test_a_sentence_is_complete_when_its_command_appears():
         assert video.typed(sentence, video.TYPE_S) == sentence
 
 
-def test_command_text():
-    assert video.command_text("fetch hex_key hand_over_zone") == "fetch · hex key · hand-over zone"
+def test_command_parts():
+    assert video.command_parts("fetch hex_key hand_over_zone") == ["fetch", "hex key", "hand-over zone"]
 
 
 @needs_recordings

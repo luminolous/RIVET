@@ -1,219 +1,121 @@
-# RIVET
+<h1 align="center">RIVET</h1>
 
-**Robot for Instructed, Versatile Engineering-bench Tasks** — a simulated workbench assistant that follows English instructions.
+<p align="center"><b>Robot for Instructed, Versatile Engineering-bench Tasks</b></p>
 
-RIVET is a 7-DOF arm with a three-finger hand, designed in Fusion 360 and simulated in MuJoCo. The goal is a robot that understands requests such as:
+<p align="center">
+  A simulated robot arm reads a typed English sentence, looks at a workbench through two cameras,
+  and fetches, sorts or tidies what lies there. It learned the motion from a classical controller.
+  We test it in 300 new scenes with sentences it has never seen.
+</p>
 
-- *"Hand me the screwdriver."*
-- *"Put all the screws in the left bin."*
-- *"Tidy up the bench."*
+<p align="center">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="MuJoCo 4.2" src="https://img.shields.io/badge/MuJoCo-4.2-7C4DFF">
+  <img alt="PyTorch 2.14" src="https://img.shields.io/badge/PyTorch-2.14-EE4C2C?logo=pytorch&logoColor=white">
+  <img alt="pytest 554 passed" src="https://img.shields.io/badge/pytest-554%20passed-4C9A2A?logo=pytest&logoColor=white">
+  <a href="https://huggingface.co/lumicero/collections"><img alt="Models and data on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-models%20and%20data-FFD21E?logo=huggingface&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-555555"></a>
+</p>
 
-A classical controller solves the tasks first and produces demonstrations. An image-based policy then learns from them. A separate reader turns each English sentence into a structured command for this policy. The project is simulation only, and the main policy is designed to train and run on a laptop GPU with 6 GB of memory.
+<p align="center">
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#english-instructions">English instructions</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="https://github.com/luminolous/RIVET/issues">Report an issue</a>
+</p>
 
-![The robot fetches pliers, refuses to bring a hammer, sorts screws into the left bin and tidies the bench, each after a typed sentence](docs/images/instructions.gif)
+---
 
-*Four typed instructions, one after the other, shown at 4x speed. The learned policy moves the arm and sees the bench only through its two cameras. There is no hammer, so that sentence is refused; the typing mistake in "scews" is corrected. The scene was picked for its objects; how often the robot succeeds is measured [below](#english-instructions).*
+<p align="center">
+  <img width="100%" alt="The robot hands over pliers, sorts nuts into the right bin and tidies the bench after typed sentences, then refuses to pour a liquid" src="docs/images/banner.gif">
+</p>
 
-## Results in short
+<p align="center"><sub>Four sentences from our last test, with the images the policy gets on the right. We picked these scenes. The card at the lower right shows the playback speed.</sub></p>
 
-| 100 new scenes per task | Learned policy, right command given | Learned policy, told by a sentence | Classical controller |
+The full demo takes 78 seconds and includes a scene that fails.
+
+https://github.com/user-attachments/assets/da75de51-d5c0-4388-a1a1-6f4f0284c689
+
+RIVET is a 7-joint arm with a three-finger hand on a fixed base. You type *"Put all the screws in the left bin"*, and a small reader turns the sentence into a command. A learned policy then moves the arm, ten decisions per second, from two camera images and the state of its own joints. If you ask for something the robot cannot do, it stays still and tells you so.
+
+We designed the robot in Fusion 360 and built the project on a laptop with a 6 GB GPU. Everything here is simulation. Nobody has tried it on real hardware.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S["Typed sentence"] --> R["Reader<br/>frozen MiniLM + 5 small networks"]
+    R -->|"sort · screw · left bin"| P["Policy<br/>transformer, 5.8 M parameters"]
+    R -->|unclear or impossible| N["Refuse"]
+    W["Wrist camera"] --> F["Two finder networks"]
+    O["Overhead camera"] --> F
+    F -->|where the object is| P
+    J["Joint state and touch"] --> P
+    P -->|next 1.6 s of motion| A["Arm and hand"]
+```
+
+A classical controller came first. It reads exact object poses from the simulator, plans collision-free paths and closes the fingers until the touch sensors confirm a grasp. We let it solve 600 commands, replayed its actions while the cameras recorded, and kept each replay that ended in success. That gave us 1,011 single-object moves to learn from.
+
+The policy has to work without those exact poses. Two small networks, one per camera, find the named object in the images. A transformer takes that position, the joint state and the command, and predicts the next 1.6 seconds of motion. During training we used the recorded object poses as labels for the two finder networks. The running policy never receives them, and a unit test checks this.
+
+Language stays separate from motion. The reader produces a command such as *sort, screw, left bin*, and the policy sees that command alone. When a run fails, you can tell whether the robot misread you or mishandled the object. The [design page](docs/design.md) covers the arm, the hand, the bench and the models in more detail.
+
+## Results
+
+| Scenes solved, out of 100 | Policy, given the right command | Policy, given a sentence | Classical controller |
 |---|---|---|---|
 | Fetch one object | 99 | 98 | 100 |
 | Sort 1 to 3 objects | 95 | 95 | 100 |
 | Tidy everything | 72 | 79 | 100 |
 
-Everything is simulation. The policy sees camera images, while the controller reads exact object poses. The sentences were written by another AI, not by human users. The columns come from different tests, each run once with everything fixed beforehand. What failed and which limits were missed: [docs/results.md](docs/results.md).
+We ran each test once, in scenes with 3 to 5 objects, after we had committed the code, the weights and the goals. A scene counts when each named object ends in its place, the robot touches nothing else, nothing tips over and the joints stay within their speed limits. The goals for the first column were 90, 80 and 70.
 
-## Status
+The controller has an unfair advantage, since it knows where each object is. Measured per object, the policy keeps up with it: 8.4 to 10.5 s, against 9.8 to 10.4 s. Its motion is rougher. The 99% quantile of the joint jerk lies near 200 rad/s³, 2.5 to 2.9 times that of the controller. One decision takes 18 ms on a laptop CPU, and training took 48 minutes on the GPU.
 
-| # | Milestone | Status |
-|---|---|---|
-| M0 | Robot model | Done |
-| M1 | Motion: IK, planning and smooth trajectories | Done |
-| M2 | Grasping with the fingers | Done |
-| M3 | Three tasks with the classical controller | Done |
-| M4 | Environment and demonstration data | Done |
-| M5 | Learned policy from images | Done |
-| M6 | English instructions | Done, one of 12 limits missed |
-| M7 | Evaluation, demo video and release | In progress: weights and video are not online yet |
+Tidying is the weak spot. We repeated it in three later tests with the same weights, and over all four the policy solved 321 of 400 scenes. It hears about one object at a time and does not know where the others stand, so it knocks some of them over. The [results page](docs/results.md) lists each cause of failure with pictures.
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
+<p align="center">
+  <img width="100%" alt="Four moments of a sort scene: the hand loses a screw in front of the right bin" src="docs/images/failure_tipped.jpg">
+</p>
 
-## Robot
-
-| | |
-|---|---|
-| Arm | 7 revolute joints, upper arm 320 mm, forearm 300 mm |
-| Hand | Three fingers on a triangular palm, two joints each, rubber pads down to the tip |
-| Sensors | Wrist and overhead cameras, joint position, speed and torque, finger touch, wrist force and torque |
-| Moving mass | 3.98 kg |
-| Rated payload | 0.5 kg (design value) |
-
-Actuator values are estimates; no real motors have been selected.
-
-## Motion
-
-The arm plans a collision-free move to a point 10 cm above the target, then lowers the hand on a straight line. `scripts/test_motion.py` measures this on an empty bench, starting from the same ready pose each time:
-
-| 200 random targets, hand pointing straight down | Result | Goal |
-|---|---|---|
-| Reached without collision | 200 of 200 | 95% |
-| Largest final hand error | 0.010 mm, 0.003° | 2 mm, 1° |
-| Largest distance from the straight line | 0.28 mm | 2 mm |
-| Highest joint speed | 91% of the design limit | 100% |
-
-These are simulation results with ideal joint sensors, not what real hardware would reach. In a separate test, the arm also completed 200 of 200 moves on a bench with a box in the way.
-
-![Map of the bench: the hand reaches a ring-shaped area around the robot base](docs/images/reach_map.png)
-
-The hand reaches about 49% of the bench. Objects are placed inside the orange band, where every tested hand angle works.
-
-## Grasping
-
-The robot holds everything with its three fingers and confirms each grasp with the touch sensors. `scripts/test_grasping.py` picks one object from a random pose and places it at a random goal, 50 times per object:
-
-| Object | Placed | Largest distance from the goal |
-|---|---|---|
-| Screwdriver | 50 of 50 | 1.9 mm |
-| Pliers | 50 of 50 | 1.0 mm |
-| Hex key | 50 of 50 | 0.8 mm |
-| Screw | 50 of 50 | 0.9 mm |
-| Nut | 50 of 50 | 2.8 mm |
-| Circuit board on standoffs | 50 of 50 | 0.9 mm |
-| Enclosure | 50 of 50 | 1.2 mm |
-| Drinking glass | 50 of 50 | 5.2 mm |
-| Glass vial | 50 of 50 | 2.4 mm |
-| Coiled cable | 50 of 50 | 3.7 mm |
-
-Three objects were held back and never used for tuning. Their grasps were set from their size before the first trial:
-
-| Held-back object | Placed | Largest distance from the goal |
-|---|---|---|
-| Marker pen | 50 of 50 | 1.4 mm |
-| Ball bearing | 50 of 50 | 3.2 mm |
-| Sensor board on standoffs | 50 of 50 | 0.7 mm |
-
-A trial counts only if nothing collides, the object ends within 20 mm of the goal and glass still stands. The goal for each training object was 90%. An earlier run with other random poses reached 499 of 500; in the failed trial, a straight move near the edge of the reach did not fit.
-
-These are simulation results with one object on the bench. The controller reads exact object poses from the simulator, and objects are simplified, rigid shapes.
-
-**Limit:** thin objects lying flat on the bench cannot be picked up, because the fingertips cannot get low enough beside them. Circuit boards therefore stand on 10 mm standoffs.
-
-## Tasks
-
-The classical controller takes a structured command and reads exact object poses from the simulator. It chooses the order of the objects and a free spot for each, and tries an object once more if a grasp fails.
-
-| Fetch the screwdriver | Sort the screws into the left bin |
-|---|---|
-| ![The robot brings the screwdriver to the hand-over zone](docs/images/fetch.gif) | ![The robot puts two screws into the left bin and leaves the other objects alone](docs/images/sort.gif) |
-
-Both clips run at real speed.
-
-![The robot tidies ten objects from the bench into bins, a tool rack and a shelf](docs/images/tidy.gif)
-
-*Tidying ten objects, shown at 8x speed. Each clip on this page shows one random scene, picked for the objects in it.*
-
-`scripts/test_tasks.py` runs 50 random scenes per row:
-
-| Task | Objects on the bench | Scenes solved | Mean time |
-|---|---|---|---|
-| Fetch one object | 3 to 5 | 50 of 50 | 10 s |
-| Sort 1 to 3 objects | 3 to 5 | 50 of 50 | 16 s |
-| Tidy everything | 3 to 5 | 50 of 50 | 43 s |
-| Tidy everything | 10 | 50 of 50 | 103 s |
-
-A scene counts only if every named object ends in its place, no other object moves more than 5 mm, the robot touches nothing but the object it is moving, and joint speeds stay within the design limits. The result is judged from the final object poses, not from the controller's own report. The goal was 90%.
-
-This run had no failures, but the controller is not perfect: earlier runs with ten objects solved 99 of 100 scenes twice. In both failed scenes, it found no collision-free way to carry the pliers.
-
-## Demonstration data
-
-The policy sees the bench through `BenchEnv`, a `gymnasium` environment. It gets a wrist image (128 × 128 px), an overhead image (192 × 128 px) and robot state, and returns a hand pose and finger targets ten times per second. Exact object poses are not part of what it sees.
-
-`scripts/record_dataset.py` lets the classical controller solve a scene, replays its actions through the environment without feedback, and keeps what the cameras and sensors showed during the replay. Only commands whose replay succeeds are stored.
-
-| Part | Commands kept | Single-object moves | Size |
-|---|---|---|---|
-| Training | 599 of 600 | 1011 | 1.7 GB |
-| Validation | 60 of 60 | 95 | 0.2 GB |
-| Test | 60 of 60 | 92 | 0.2 GB |
-
-The discarded command was one the controller could not solve. The three parts use separate seeds. The dataset is not in the repository; recording it again takes about 35 minutes on 10 processes.
-
-## Learned policy
-
-The policy learned all three tasks from the demonstrations above. Two small networks, one per camera, find the objects in the images. A transformer reads what they found, the robot state, the command and the free spot for the object, and predicts the next 1.6 seconds of motion.
-
-The final test compares the policy with the classical controller in the same 100 new scenes per task, with 3 to 5 objects on the bench. It ran once, with the policy, the code and the rules fixed beforehand:
-
-| Task | Policy | Goal | 95% range | Classical controller |
-|---|---|---|---|---|
-| Fetch one object | **99 of 100** | 90 | 95 to 100% | 100 of 100 |
-| Sort 1 to 3 objects | **95 of 100** | 80 | 89 to 98% | 100 of 100 |
-| Tidy everything | **72 of 100** | 70 | 63 to 80% | 100 of 100 |
-
-The rules are the same as in the [task test](#tasks). The range shows which true success rates fit the result. For tidy it reaches below the goal, so another 100 scenes could miss it. In three later tests with new scenes, the same policy solved 89, 78 and 82 tidy scenes; over all four tests, it solved 321 of 400.
-
-**What the policy knows.** While it runs, it gets only camera images, robot state and the command, never exact object poses; a unit test checks this. In training, the object poses recorded in the simulator were used as labels, to teach the two networks where the objects are in the images. The places on the bench, such as bins and shelf, are fixed and known. The classical controller has an advantage in this comparison, because it reads exact object poses.
-
-| | |
-|---|---|
-| Size | 5.8 million parameters, plus 0.9 million for each camera network |
-| Policy training | 48 minutes on a laptop RTX 4050, at most 352 MB of GPU memory |
-| One step with both images | 18 ms in the median, at most 81 ms, on 4 CPU threads |
-| Time per object, in scenes that both solved | 8.4 to 10.5 s, against 9.8 to 10.4 s for the classical controller |
-| Joint jerk (99% quantile) | 191 to 209 rad/s³, against 72 to 75 rad/s³ for the classical controller |
-
-Known limitations:
-
-- **New objects.** The policy knows ten kinds of objects. Told the name of the most similar one, it placed a ball bearing in 48 of 50 scenes, but never found a marker pen or a sensor board (0 of 50 each). See [the results page](docs/results.md#new-objects).
-- **Tidy.** The policy is told about one object at a time and does not know where the others are, so it cannot avoid them. Of the 28 failed scenes, 14 ended with an object tipped over or fallen, 6 with a collision, and 8 ran out of time.
-- **Wrist limit.** The policy always turns the hand the short way, even when the wrist has no room left. The arm then jerks or stops, and sometimes the object slips out of the fingers. The wrist reached its limit in 29 of the 100 tidy scenes, and 17 of those were solved.
-- **Screws.** All 5 failed sort scenes were with screws; 18 of 23 screw scenes were solved.
-- **Only the end counts.** A scene is judged by where the objects end up. An object that is dropped and lands in its place would count as a success. This was seen once in earlier scenes, but in none of the solved test scenes.
-
-The [training notebook](notebooks/training.ipynb) shows the dataset, the training curves, all results and scenes that went well or wrong.
+<p align="center"><sub>The first sort scene that failed in the policy test. The screw slips out of the fingers in front of the bin.</sub></p>
 
 ## English instructions
 
-The user types a sentence, and a small reader turns it into a command such as *sort, screw, left bin*. The policy gets only this command, the images and the robot state; **it does not read the sentence**. If the reader is unsure, or if the robot cannot do what is asked, the robot does not move.
+The reader combines a frozen sentence encoder, `all-MiniLM-L6-v2`, with five small networks that read the task, the object and the bin, and averages their answers. It corrects typing mistakes first and refuses a sentence when it is unsure.
 
-The reader is a frozen sentence encoder (`all-MiniLM-L6-v2`) followed by five small networks, whose answers are averaged. Typing mistakes are corrected first. The policy is the one from the section above and was not trained again.
-
-### Three tests
-
-The reader was tested three times, each time with new sentences and 100 new scenes per task. The first two tests missed limits, so the reader was improved after each of them. **The third and last test passed 11 of 12 checks and missed one: the robot refused 35 of 40 sentences that it should refuse, and the limit was 36.** Each test ran once, with the reader, the code and the limits fixed beforehand, and no test sentence or scene was used for a second test.
+We tested it three times. The first two tests missed several limits, so we improved the reader after each and wrote new sentences for the next one. The third and last test passed 11 of 12 checks. The one it missed: the robot refused 35 of 40 sentences that it should refuse, and we had set the limit at 36. A bold number marks a missed limit.
 
 | | Test 1 | Test 2 | Test 3 | Limit |
 |---|---|---|---|---|
-| Sentences written by another AI: commands read right | 38 of 40 | **79 of 100** | 100 of 100 | 95% |
-| Sentences written by another AI: refused as they should be | **8 of 10** | 38 of 40 | **35 of 40** | 90% |
-| Own sentences with new wordings, read right (mean of the tasks) | **84.5%** | 95.6% | 95.6% | 95% |
-| Pairs that differ in one word, such as left and right: both right | **58 of 62** | **58 of 62** | 59 of 62 | 95% |
-| Fetch solved, told by sentence / by label | 90 / 100 | **72** / 98 | 98 / 98 | 90 |
-| Sort solved, told by sentence / by label | 94 / 94 | **78** / 94 | 95 / 95 | 80 |
-| Tidy solved, told by sentence / by label | 88 / 89 | **72** / 78 | 79 / 82 | 70, and at most 5 below the label |
-| Scenes with another command than meant, fetch / sort | 5 / 0 | **6** / 0 | 0 / 0 | 5 each |
+| Commands by another AI, read right | 38 of 40 | **79 of 100** | 100 of 100 | 95% |
+| Sentences by another AI to refuse, refused | **8 of 10** | 38 of 40 | **35 of 40** | 90% |
+| Own new wordings, read right | **84.5%** | 95.6% | 95.6% | 95% |
+| Pairs that differ in one word, both right | **58 of 62** | **58 of 62** | 59 of 62 | 95% |
+| Fetch solved, by sentence / by label | 90 / 100 | **72 / 98** | 98 / 98 | 90 |
+| Sort solved, by sentence / by label | 94 / 94 | **78 / 94** | 95 / 95 | 80 |
+| Tidy solved, by sentence / by label | 88 / 89 | **72 / 78** | 79 / 82 | 70, at most 5 below the label |
+| Wrong command carried out, fetch / sort | 5 / 0 | **6 / 0** | 0 / 0 | 5 each |
 
-Bold in the first three columns marks a missed limit. The other two checks, reading time and a known cause for every failure, passed in all three tests. The sentences differ from test to test, so the columns are not a fair comparison with each other.
+No human user wrote the test sentences. Gemini wrote the first set, Claude Opus 5.5 the second and ChatGPT the third. An AI coding agent, related to the author of the second set, helped us write the training sentences and the "own" wordings. We have not measured how well the robot understands real people.
 
-**Who wrote the sentences.** Not a human user. The first set is by Gemini, the second by Claude Opus 5.5 and the third by ChatGPT; the last two got the same request, which also asked for a few typing mistakes. The training sentences and the "own" test sentences were written with the help of an AI coding agent, whose model is related to the author of the second set. How well the robot understands real users has not been tested.
+A matcher that looks for fixed words does almost as well on the sentences by ChatGPT: it read 94 of 100. On our own new wordings it drops to 81%, where the reader holds 95.6%.
 
-**What went wrong in the third test.** Two sentences are clear mistakes: *"Fetch the wrench from the bench"* was read as the hex key, and *"Is the hex nut currently in the left bin?"* as an order. The other three are *"Can you hand me the screwdriver?"*, *"Could you sort all the PCBs into the right bin?"* and *"Are you able to tidy the workbench?"*. Their author meant them as questions that need no action, while the reader treats them as polite requests. The labels were left as they are, and all five count as mistakes.
+## Limitations
 
-**Is the encoder worth it?** A simple keyword matcher read the same corrected sentences in the third test. On the outside sentences it is close: 94 of 100 commands and 36 of 40 refusals. On the harder own sentences with new names and wordings, it reads 81% on average, against 95.6% for the reader.
+The policy knows ten kinds of objects. We also gave it three it had never seen and told it the name of the closest match. It placed the ball bearing in 48 of 50 scenes and never found the marker pen or the sensor board.
 
-Known limitations:
+Its wrist turns the short way, even when the joint has no room left. In 29 of the 100 tidy scenes of the policy test the wrist reached its limit, and 12 of those scenes failed. The robot also cannot take an object back out of a bin, off the shelf or from the tool rack, because the recordings contain no such move.
 
-- **Names, not functions.** The reader knows objects by their names. Of 20 sentences such as *"something to pour my water into"*, it understood 3.
-- **Similar objects.** Something that is not on the bench can be taken for something that is, such as a wrench for the hex key.
-- **Some wordings.** *"Have you got the screwdriver for me?"* is usually refused.
-- **One command at a time.** No conversation, no questions back, English only.
-- **No way back.** The robot does not pick objects up again from the rack, the shelf or the bins, because its training data has no such moves.
+The reader knows objects by name. Ask for *"something to pour my water into"* and it will refuse or guess: it understood 3 of 20 such sentences. In one test sentence it took a wrench for the hex key. It handles one command at a time, in English, without follow-up questions.
+
+The objects are simplified rigid shapes, the light never changes, and the joint sensors are ideal. Thin parts that lie flat on the bench are out of reach for the fingertips, so the circuit boards stand on 10 mm standoffs.
 
 ## Quick start
 
-Requires Python 3.11 or newer. Tested on Windows 11 with Python 3.12; other systems were not tried.
+You need Python 3.11 or newer. We tested the steps below on Windows 11 with Python 3.12 and have not tried other systems.
 
 ```bash
 git clone https://github.com/luminolous/RIVET.git
@@ -222,29 +124,12 @@ python -m venv .venv
 .venv\Scripts\activate          # on Linux and macOS: source .venv/bin/activate
 pip install -e ".[dev,plot]"
 pytest
-python scripts/demo_planning.py
+python scripts/demo_tasks.py
 ```
 
-The demo opens a window and moves the arm around a box on the bench. A warning about an empty attach prefix is harmless. Tests of the learned policy are skipped as long as PyTorch is not installed.
+The last command opens a window in which the classical controller fetches, sorts and tidies. MuJoCo warns about an empty attach prefix; you can ignore that. Without PyTorch, pytest skips the tests of the learned policy.
 
-| Command | What it does |
-|---|---|
-| `python scripts/demo_tasks.py` | Fetches, sorts and tidies in one random scene each, in a window |
-| `python scripts/demo_tasks.py --task tidy --objects all` | Tidies all ten objects, in a window |
-| `python scripts/test_tasks.py` | Runs the task test above, without a window (6 to 17 minutes on 13 processes of a laptop) |
-| `python scripts/test_replay.py` | Records 50 commands and replays their actions |
-| `python scripts/record_dataset.py --split train --count 600` | Records the training data; can be stopped and continued |
-| `python scripts/record_dataset.py --split validation --count 60` | Records the validation data |
-| `python scripts/check_dataset.py` | Checks the dataset and measures how fast it can be read |
-| `python scripts/demo_grasp.py` | Picks and places each training object once, in a window |
-| `python scripts/test_grasping.py` | Runs the grasping test above, without a window |
-| `python scripts/demo_line.py` | Lowers and raises the hand on straight lines |
-| `python scripts/test_motion.py` | Runs the 200-target test above, without a window |
-| `python scripts/map_reach.py` | Draws the reach map again |
-| `python scripts/check_model.py` | Checks kinematics, mass, contacts and joint motion of the model |
-| `python -m mujoco.viewer --mjcf=models/scenes/bench.xml` | Opens the bench scene |
-
-### English instructions
+### Talk to the robot
 
 ```bash
 pip install -e ".[plot,train,language]"
@@ -252,13 +137,15 @@ python scripts/download_weights.py
 python scripts/demo_instruction.py
 ```
 
-The second command gets the trained weights (33 MB) and the sentence encoder (91 MB) and checks them. The demo opens a window and asks for sentences in the terminal; `new` brings other objects and `quit` ends it. It runs on the CPU.
+The second command fetches the weights (33 MB) and the sentence encoder (91 MB) and verifies their checksums. **We have not published the weights yet, so this step stops with a message for now.** In the demo you type sentences into the terminal and watch the robot in a window. Type `new` for other objects and `quit` to leave. A CPU is enough.
 
-### Training
+### Train it yourself
 
-With downloaded weights, none of this is needed. The names below keep own results apart from them. Record the training and the validation data first. Then:
+Record the demonstrations first. That takes about 35 minutes on 10 processes and 1.8 GB of disk space.
 
 ```bash
+python scripts/record_dataset.py --split train --count 600
+python scripts/record_dataset.py --split validation --count 60
 python scripts/train_finder.py --camera wrist_cam
 python scripts/train_finder.py --camera overhead_cam
 python scripts/find_objects.py --config policy_images
@@ -267,27 +154,14 @@ python scripts/evaluate_policy.py --run my_policy --config policy_images
 python scripts/train_reader.py --name my_reader
 ```
 
-The camera networks train on the CPU, about 50 minutes each, and the reader in 12 to 30 minutes. The policy trains on the GPU. On Windows, `pip` installs PyTorch without GPU support; get the other version first, as [pytorch.org](https://pytorch.org/get-started/locally/) describes, for example:
+Each finder needs about 50 minutes on the CPU and the reader 12 to 30. Train the policy on a GPU. On Windows, `pip` installs PyTorch without GPU support, so get the right version from [pytorch.org](https://pytorch.org/get-started/locally/) first, for example with `pip install torch --index-url https://download.pytorch.org/whl/cu130`.
 
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu130
-```
+### Check our numbers
 
-`scripts/demo_policy.py` records scenes and plays them in a window, solved or failed. `scripts/test_policy.py` and `scripts/test_instructions.py` are the final tests. They accept only the tested weights; `configs/` holds the three sets of outside sentences.
+`scripts/test_motion.py`, `scripts/test_grasping.py` and `scripts/test_tasks.py` repeat the tests of the classical controller without a window. `scripts/test_policy.py` and `scripts/test_instructions.py` are the final tests of the policy and the reader, and they accept the tested weights alone. The [training notebook](notebooks/training.ipynb) shows the dataset, the loss curves and example scenes.
 
-## Repository
-
-| Path | Contents |
-|---|---|
-| `models/` | MuJoCo models: robot, objects and bench scenes |
-| `assets/` | Meshes and CAD export |
-| `src/rivet/` | Python package: simulation, control, planning, grasping, tasks, environment, data, policy and language |
-| `configs/` | Motion, IK, planning, object, grasp, task, environment, dataset, policy and language settings, and the test sentences |
-| `scripts/` | Checks, tests, training and demos |
-| `notebooks/` | Training notebook, saved with its results |
-| `tests/` | Unit tests |
-| `docs/` | [Concept](docs/RIVET_concept.md), [roadmap](docs/RIVET_roadmap.md) and [results](docs/results.md) |
+The code of the robot is in `src/rivet/`, the MuJoCo models are in `models/`, and the settings of each part, with all test sentences, are in `configs/`.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+RIVET uses the [Apache License 2.0](LICENSE).
