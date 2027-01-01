@@ -483,3 +483,28 @@ Four details that the plan did not name:
 2. The place that the object pretends to have before the correction (Section 2.4) must also lie 0.28 to 0.57 m from the base axis of the arm, not only inside the area on the bench. The simulator has the same rule when it places objects.
 3. The interval of D(40) - D(0), for H4, is 97.5%, like the other intervals of success.
 4. `ruff` 0.17.8 was installed in `.venv` for the style check named in R1.1.
+
+**2027-01-01, second entry, before R1.3.** Known at this time: only the result of check 1. No data of stage A existed, and check 2 had not been run. No limit, interval or measure was changed.
+
+Changes of `scripts/research/analyse_stage_a.py`, so that `report.md` shows what Section 4 asks for:
+
+1. All checks of the main test and of success stand in `report.md`, not only in `result.json`. If one points to another reading, this is said right below the main result. The main test always decides. "Another reading" means:
+   - analysis of variance, and R without near scenes: the rules and limits of the main test give H1 or H2 another status;
+   - C - N in millimetres against R, and success in log-odds against points: the interval lies on another side of 0, or includes 0 where the other does not. These have no limit of relevance. Success is not compared if it cannot be read;
+   - sign in each seed: only the count is shown.
+2. If the stage is valid, the report always names one status of H1: supported, refuted, refuted in its second part, or undecided. Before, "undecided" was missing if another row applied. If both rows of "refuted" apply, the status is "refuted", and a second line says that the small slowing does not depend on the sight.
+3. Correction of the row "Harm, H1 not supported" in Section 3. It said that speeds lower success for another reason, also if H1 was only undecided. Now:
+   - H1 refuted, because there is no relevant slowing at 40 mm: "Speeds lower success for another reason".
+   - H1 undecided, or refuted only in its second part: "Speeds lower success. Whether a slower reaction is the reason is undecided."
+4. An invalid stage gets no reading from the checks either. The numbers stay.
+5. The report names the commits of all runs, and says so if they differ.
+6. A review compared the script with this plan. What it found:
+   - "Undecided" was said of H1 only. The report now gives a status of H2 too ("supported" if the interval of G(0) lies above -0.15), and says "undecided" for H4, and for harm unless H1 is supported. Then Section 3 asks for no word about harm.
+   - A value exactly on a limit could miss it through rounding in the computer, for example a loss of exactly 10 points. It now counts as on the limit.
+   - If the loss in check 2 is below 10 points, the report always says "less exact sight" (Section 2.6), not only together with H4.
+   - If success cannot be read, the line about missing room for harm is left out, because Section 6 wants nothing said about harm.
+   - "Near scenes" are those before step 10, as Section 4 says. The script had included step 10.
+   - The script stops if check 2 stopped stage A. `run_checks.py` no longer overwrites a verdict.
+   - `report.md` also shows what stood only in other files: the spread between trainings, the course of R, speed and way at step 5, offline measures, rank correlations and McNemar tests.
+
+Order of work: the owner replaced "The agent stops and reports after each step" (Section 9) by three packages with one stop after each. Package 1 is this change, package 2 is R1.3 and R1.6, package 3 is R1.4, R1.5 and the evaluation in R1.7. What is done and how results are read does not change.

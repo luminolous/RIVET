@@ -81,7 +81,9 @@ def main():
     else:
         result |= judge_check_2({n: read_scenes(f) for n, f in folders.items()}, points, settings)
     target = results_folder(f"verdict_check_{args.check}" + ("_joint_noise" if args.joint_noise else ""))
-    target.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise SystemExit(f"{target} exists already; results are never overwritten")
+    target.mkdir(parents=True)
     (target / "verdict.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     write_provenance(target, [folder / name for folder in folders.values() for name in ("course.npz", "scenes.csv")])
     print(json.dumps(result, indent=2))

@@ -480,7 +480,13 @@ def test_the_blocked_analysis_takes_out_what_a_seed_does_to_all_conditions():
     assert inside / 2000 == pytest.approx(0.95, abs=0.02)
 
 
-CHECK_2 = {"may_be_called_weak_sight": True, "harm_can_show": True}
+OTHER = "Speeds lower success for another reason"
+UNCLEAR = "Speeds lower success. Whether a slower reaction is the reason is undecided"
+CHECK_2 = {
+    "may_be_called_weak_sight": True, "harm_can_show": True, "loss_points": 25.0, "room_for_harm_points": 15.0,
+    "joint_error_zero_is_possible": True, "wrong_level_works": True, "exact_level_can_be_measured": True,
+}  # fmt: skip
+NO_HARM = "Harm undecided"
 
 
 def made_up_policies(responses, corrected, ordinary=(0.9, 0.9, 0.7, 0.7), spread=0.01, possible=0.85):
@@ -500,12 +506,14 @@ def made_up_policies(responses, corrected, ordinary=(0.9, 0.9, 0.7, 0.7), spread
 @pytest.mark.parametrize(
     "responses, corrected, expected",
     [
-        ((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.7), ["H1 supported", "Speeds slow the reaction. Nothing"]),
-        ((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.5), ["H1 supported", "Harm at 40 mm, in run C", "H4 supported"]),
-        ((0.8, 0.8, 0.8, 0.8), (0.8, 0.8, 0.7, 0.7), ["H1 refuted: no relevant"]),
-        ((0.8, 0.5, 0.8, 0.5), (0.8, 0.8, 0.7, 0.7), ["H1 refuted in its second part", "H2 refuted"]),
-        ((0.8, 0.8, 0.5, 0.8), (0.8, 0.8, 0.7, 0.7), ["H1 refuted: no relevant", "Wrong direction"]),
-        ((0.8, 0.8, 0.8, 0.8), (0.8, 0.6, 0.7, 0.5), ["H1 refuted: no", "Harm at 40 mm, in run C", "Speeds lower"]),
+        ((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.7), ["H1 supported", "H2 supported", "Speeds slow the reaction. Nothing"]),
+        ((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.5), ["H1 supported", "H2 supported", "Harm at 40 mm, in run C", "H4 supported"]),
+        ((0.8, 0.8, 0.8, 0.8), (0.8, 0.8, 0.7, 0.7), ["H1 refuted: no relevant", "H2 supported", NO_HARM]),
+        ((0.8, 0.5, 0.8, 0.5), (0.8, 0.8, 0.7, 0.7), ["H1 refuted in its second part", "H2 refuted", NO_HARM]),
+        ((0.8, 0.8, 0.5, 0.8), (0.8, 0.8, 0.7, 0.7), ["H1 refuted: no relevant", "H2 supported", "Wrong direction", NO_HARM]),
+        ((0.8, 0.5, 0.8, 0.5), (0.8, 0.8, 0.7, 0.5), ["H1 refuted in its second part", "H2", "Harm", "H4", UNCLEAR]),
+        ((0.8, 0.8, 0.8, 0.8), (0.8, 0.6, 0.7, 0.5), ["H1 refuted: no", "H2", "Harm at 40 mm, in run C", "H4 undecided", OTHER]),
+        ((0.8, 0.8, 0.8, 0.72), (0.8, 0.8, 0.7, 0.7), ["H1 refuted: no relevant", "The small slowing", "H2 supported", NO_HARM]),
     ],
 )
 def test_known_effects_get_the_reading_of_the_plan(responses, corrected, expected):
@@ -518,11 +526,197 @@ def test_known_effects_get_the_reading_of_the_plan(responses, corrected, expecte
 
 def test_large_spread_is_undecided_and_mild_sight_is_not_called_weak():
     noisy = made_up_policies((0.8, 0.8, 0.8, 0.6), (0.8, 0.8, 0.7, 0.6), spread=0.3)
-    assert analysis.analyse(noisy, STUDY, CHECK_2)["reading"] == ["Undecided"]
+    assert analysis.analyse(noisy, STUDY, CHECK_2)["reading"][0] == "H1 undecided"
     policies = made_up_policies((0.8, 0.8, 0.8, 0.5), (0.8, 0.8, 0.7, 0.5))
     mild = CHECK_2 | {"may_be_called_weak_sight": False}
     line = next(x for x in analysis.analyse(policies, STUDY, mild)["reading"] if x.startswith("H4"))
     assert "must not be called weak sight" in line
+
+
+def noisy_policies(name, spread, **effects):
+    """Made-up policies in which one number varies a lot between seeds."""
+    policies, rng = made_up_policies(**effects), np.random.default_rng(3)
+    for numbers in policies.values():
+        numbers[name] += rng.normal(0, spread)
+    return policies
+
+
+def test_h1_always_has_a_status():
+    policies = noisy_policies("response", 0.3, responses=(0.8,) * 4, corrected=(0.8, 0.8, 0.7, 0.4))
+    reading = analysis.analyse(policies, STUDY, CHECK_2)["reading"]
+    assert reading[0] == "H1 undecided" and reading[-1] == UNCLEAR
+    effects = {"responses": (0.8, 0.3, 0.8, 0.8), "corrected": (0.8, 0.8, 0.7, 0.7)}
+    policies = made_up_policies(**effects)
+    for seed, shift in enumerate((-0.6, 0.6, -0.6, 0.6, 0.0)):
+        policies[analysis.WRONG_SPEEDS, seed]["response"] += shift
+    assert analysis.analyse(policies, STUDY, CHECK_2)["reading"][0] == "H1 undecided"
+    assert analysis.analyse(policies, STUDY, CHECK_2)["reading"][1].startswith("H2 refuted")
+
+
+def interval_of(mean, half):
+    return {"mean": mean, "low": mean - half, "high": mean + half}
+
+
+@pytest.mark.parametrize(
+    "forty, more, expected",
+    [
+        ((-0.3, 0.1), (-0.3, 0.1), "supported"),
+        ((-0.3, 0.1), (-0.14, 0.1), "undecided"),
+        ((-0.3, 0.1), (-0.3, 0.4), "undecided"),
+        ((0.0, 0.1), (-0.3, 0.1), "refuted"),
+        ((-0.3, 0.1), (0.0, 0.1), "refuted in its second part"),
+        ((-0.05, 0.03), (0.0, 0.1), "refuted"),
+    ],
+)
+def test_the_status_of_h1_follows_the_table(forty, more, expected):
+    parts = {"at_0": interval_of(0, 0.1), "at_40": interval_of(*forty), "difference": interval_of(*more)}
+    assert analysis.judge_h1(parts, 0.15) == expected
+
+
+def test_the_status_of_h2_follows_the_plan():
+    for (mean, half), expected in {(-0.3, 0.1): "refuted", (0, 0.1): "supported", (-0.1, 0.2): "undecided"}.items():
+        assert analysis.judge_h2({"at_0": interval_of(mean, half)}, 0.15) == expected
+
+
+NO_EFFECT = {"responses": (0.8,) * 4, "corrected": (0.8, 0.8, 0.7, 0.7)}
+VALID = {"exact_policies_work": True, "correction_can_be_followed": True, "success_can_be_read": True}
+
+
+def made_up_checks(**changes):
+    """Checks that agree with a main test without any effect, but for the given ones."""
+    usual = {name: interval_of(0, 0.1) for name in analysis.CONTRASTS}
+    names = ("response_by_analysis_of_variance", "response_far_only", "followed_mm", "C", "O")
+    parts = {name: usual | changes.get(name, {}) for name in names}
+    main, success = usual, {"C": usual, "O": usual}
+    return main, success, {**parts, "success_log_odds": {run: parts[run] for run in "CO"}}
+
+
+@pytest.mark.parametrize(
+    "name, part, expected",
+    [
+        ("response_by_analysis_of_variance", {"at_40": interval_of(-0.1, 0.3)}, "R by analysis of variance: H1 undecided"),
+        ("response_by_analysis_of_variance", {"at_0": interval_of(-0.3, 0.1)}, "R by analysis of variance: H2 refuted"),
+        ("response_far_only", {"at_40": interval_of(-0.1, 0.3)}, "R without near scenes: H1 undecided"),
+        ("response_far_only", {"at_0": interval_of(float("nan"), 1)}, "R without near scenes: cannot be computed"),
+        ("followed_mm", {"difference": interval_of(-2, 1)}, "C - N in mm, difference: interval below 0, in R includes 0"),
+        ("C", {"at_40": interval_of(2, 1)}, "Solved C in log-odds, at_40: interval above 0, in points includes 0"),
+        ("O", {"at_0": interval_of(-2, 1)}, "Solved O in log-odds, at_0: interval below 0, in points includes 0"),
+    ],
+)
+def test_a_check_with_another_reading_is_named(name, part, expected):
+    limits = STUDY["analysis"]
+    assert analysis.find_other_readings(*made_up_checks(), limits, VALID) == []
+    found = analysis.find_other_readings(*made_up_checks(**{name: part}), limits, VALID)
+    assert len(found) == 1 and found[0].startswith(expected)
+    invalid = VALID | {"exact_policies_work": False}
+    assert analysis.find_other_readings(*made_up_checks(**{name: part}), limits, invalid) == []
+    unreadable = analysis.find_other_readings(
+        *made_up_checks(**{name: part}), limits, VALID | {"success_can_be_read": False}
+    )
+    assert unreadable == ([] if name in "CO" else found)
+
+
+def test_the_main_test_decides_against_the_checks():
+    policies = made_up_policies(**NO_EFFECT)
+    for seed in STUDY["conditions"]["seeds"]:
+        policies[analysis.WRONG_SPEEDS, seed]["response_far_only"] -= 0.4
+        policies[analysis.WRONG_SPEEDS, seed]["followed_mm"] -= 15
+    result = analysis.analyse(policies, STUDY, CHECK_2)
+    assert result["reading"][0].startswith("H1 refuted")
+    assert "R without near scenes: H1 supported, in the main test refuted" in result["other_readings"]
+    assert any(line.startswith("C - N in mm, at_40") for line in result["other_readings"])
+
+
+def read(response=(0, 0, 0), corrected=(0, 0, 0), ordinary=(0, 0, 0), half=1.0, half_r=0.01, check=CHECK_2, **validity):
+    """The reading for given means of the three contrasts, in the order 0 mm, 40 mm, difference."""
+    response, corrected, ordinary = (
+        {name: interval_of(mean, width) for name, mean in zip(analysis.CONTRASTS, means)}
+        for means, width in ((response, half_r), (corrected, half), (ordinary, half))
+    )
+    return analysis.read_results(response, corrected, ordinary, STUDY["analysis"], VALID | validity, check)
+
+
+def has(reading, begin):
+    return any(line.startswith(begin) for line in reading)
+
+
+def test_harm_needs_the_interval_and_the_value():
+    assert has(read(corrected=(0, -12, -12)), "Harm at 40 mm, in run C")
+    assert has(read(ordinary=(0, -12, -12)), "Harm at 40 mm, in run O")
+    assert has(read(corrected=(0, -12, -12), ordinary=(0, -12, -12)), "Harm at 40 mm, in run C and O")
+    for reading in (read(corrected=(0, -6, -6)), read(corrected=(0, -12, -12), half=13)):
+        assert not has(reading, "Harm at") and has(reading, NO_HARM)
+    for solved in ([131, 140, 122, 131, 129], [111, 119, 98, 108, 117]), ([120] * 5, [100] * 5):
+        exact = analysis.interval((np.array(solved[1]) / 200 - np.array(solved[0]) / 200) * 100, 0.975)
+        parts = {"at_0": interval_of(0, 1), "at_40": exact, "difference": exact}
+        zero = {name: interval_of(0, 0.01) for name in analysis.CONTRASTS}
+        found = analysis.read_results(zero, parts, parts, STUDY["analysis"], VALID, CHECK_2)
+        assert has(found, "Harm at 40 mm, in run C and O")  # a loss of exactly 10 points counts
+
+
+def test_h4_needs_both_of_its_conditions():
+    assert has(read(corrected=(0, -12, -12)), "H4 supported")
+    assert has(read(corrected=(0, -12, 0)), "H4 undecided")
+    assert has(read(corrected=(-10, -32, -22)), "H4 undecided")
+
+
+def test_speeds_need_a_relevant_slowing():
+    assert has(read(response=(0, -0.15, -0.15)), "H1 supported")
+    assert not has(read(response=(0, -0.145, -0.16), half_r=0.06), "H1 supported")
+    assert has(read(response=(-0.145, 0, 0), half_r=0.06), "H2 undecided")
+    assert has(read(response=(-0.15, 0, 0)), "H2 refuted")
+    assert not has(read(response=(0, 0.05, 0), half_r=0.06), "Wrong direction")
+    assert has(read(response=(0, 0.07, 0), half_r=0.06), "Wrong direction")
+
+
+def test_mild_sight_is_always_named():
+    mild = CHECK_2 | {"may_be_called_weak_sight": False}
+    for means in ((0, -0.3, -0.3), (0, 0, 0)):
+        assert read(response=means, check=mild)[-1].startswith("40 mm is called 'less exact sight'")
+        assert not has(read(response=means), "40 mm is called")
+
+
+def validity_of(ordinary=(0.9,) * 4, corrected=(0.5,) * 4, possible=(0.85,) * 4):
+    table = {"solved_O": ordinary, "solved_C": corrected, "possible": possible}
+    table = {name: np.repeat(np.array(values)[:, None], 5, 1) for name, values in table.items()}
+    return analysis.judge_validity(table, STUDY["analysis"], STUDY["checks"]["reach"])
+
+
+def test_validity_asks_for_one_group_or_for_all_as_the_plan_says():
+    assert validity_of() == VALID
+    assert validity_of(ordinary=(0.3, 0.6, 0.1, 0.1)) == VALID
+    assert not validity_of(ordinary=(0.3, 0.59, 0.9, 0.9))["exact_policies_work"]
+    assert not validity_of(possible=(0.85, 0.85, 0.85, 0.59))["correction_can_be_followed"]
+    assert validity_of(corrected=(0.0, 0.0, 0.01, 0.15)) == VALID == validity_of(corrected=(0, 0, 0.99, 0.95))
+    assert not validity_of(corrected=(0.5, 0.5, 0.14, 0.96))["success_can_be_read"]
+    table = {"solved_O": np.zeros((4, 5)), "solved_C": np.full((4, 5), 0.5), "possible": np.full((4, 5), 0.8)}
+    table["solved_O"][1] = np.array([105, 108, 126, 114, 147]) / 200  # exactly 60%
+    assert analysis.judge_validity(table, STUDY["analysis"], 0.6) == VALID
+
+
+def test_levels_and_signs_of_all_intervals():
+    policies = made_up_policies((0.8, 0.7, 0.8, 0.5), (0.8, 0.7, 0.7, 0.4), (0.9, 0.8, 0.7, 0.5), spread=0.03)
+    result = analysis.analyse(policies, STUDY, CHECK_2)
+    sources = [(result["response"], "response", 1, 0.95)]
+    sources += [(result["success_points"][run], f"solved_{run}", 100, 0.975) for run in "CO"]
+    for contrasts, name, factor, level in sources:
+        at = {c: np.array([policies[c, s][name] for s in range(5)]) * factor for c in analysis.CONDITIONS}
+        zero = at[analysis.EXACT_SPEEDS] - at[analysis.EXACT]
+        forty = at[analysis.WRONG_SPEEDS] - at[analysis.WRONG]
+        for label, values in {"at_0": zero, "at_40": forty, "difference": forty - zero}.items():
+            theirs = stats.ttest_1samp(values, 0).confidence_interval(level)
+            ours = contrasts[label]
+            assert (ours["mean"], ours["low"], ours["high"]) == pytest.approx((values.mean(), theirs.low, theirs.high))
+    odds = result["checks"]["success_log_odds"]["C"]["at_40"]
+    assert odds["mean"] == pytest.approx(np.log(0.4 / 0.6) - np.log(0.7 / 0.3), abs=0.15)
+
+
+def test_numbers_that_cannot_be_computed_do_not_stop_the_analysis():
+    policies = made_up_policies(**NO_EFFECT)
+    policies[analysis.EXACT, 0]["response"] = float("inf")
+    with np.errstate(invalid="ignore"):
+        result = analysis.analyse(policies, STUDY, CHECK_2)
+    assert result["reading"][0].startswith("H1") and any("cannot be" in line for line in result["other_readings"])
 
 
 def test_an_invalid_stage_is_named():
@@ -545,7 +739,7 @@ VERDICTS = ("supported", "refuted", "undecided", "harm", "slow")
     ],
 )
 def test_a_large_effect_is_not_read_if_the_stage_is_invalid(changes, failed):
-    assert len(analysis.analyse(made_up_policies(**LARGE), STUDY, CHECK_2)["reading"]) == 3
+    assert len(analysis.analyse(made_up_policies(**LARGE), STUDY, CHECK_2)["reading"]) == 4
     for check in (CHECK_2, CHECK_2 | {"harm_can_show": False}):
         result = analysis.analyse(made_up_policies(**LARGE, **changes), STUDY, check)
         assert result["reading"] == [f"Stage A is invalid. Not met: {'; '.join(failed)}"]
@@ -561,7 +755,8 @@ def test_harm_is_never_read_from_unreadable_success(corrected):
     assert not any(line.startswith(("Harm", "H4", "Speeds lower")) for line in reading)
     same = made_up_policies((0.8,) * 4, corrected, ordinary=(0.9, 0.9, 0.7, 0.3), spread=0.001)
     reading = analysis.analyse(same, STUDY, CHECK_2)["reading"]
-    assert [line[:10] for line in reading] == ["H1 refuted", "Success ca"]
+    assert [line[:10] for line in reading] == ["H1 refuted", "H2 support", "Success ca"]
+    assert analysis.analyse(same, STUDY, CHECK_2 | {"harm_can_show": False})["reading"] == reading
 
 
 def test_missing_room_for_harm_is_named_unless_harm_was_found():
@@ -576,6 +771,8 @@ def test_missing_room_for_harm_is_named_unless_harm_was_found():
 def test_mcnemar_counts_scenes_that_differ():
     first, second = {1: True, 2: True, 3: False}, {1: True, 2: False, 3: False}
     assert analysis.compare_scenes(first, second) == {"only_first": 1, "only_second": 0, "p": 1.0}
+    first, second = dict.fromkeys(range(20), True), {s: s >= 8 for s in range(20)}
+    assert analysis.compare_scenes(first, second) == {"only_first": 8, "only_second": 0, "p": pytest.approx(2 / 2**8)}
 
 
 @pytest.fixture
@@ -592,7 +789,8 @@ def stage_a(tmp_path, monkeypatch):
         folder = tmp_path / "a" / rules.run_name(*condition, seed)
         for part in (folder, folder / "stage_a", folder / "offline"):
             part.mkdir(parents=True)
-            (part / "provenance.json").write_text(json.dumps({"uncommitted_changes": False, "study": settings}))
+            made = {"uncommitted_changes": False, "study": settings, "git_commit": "a" * 40}
+            (part / "provenance.json").write_text(json.dumps(made))
         share = 0.5 if condition == analysis.WRONG_SPEEDS else 0.8
         np.savez(folder / "stage_a" / "course.npz", **made_up_course(share, noise_m=0.002, seed=number, near=3))
         with (folder / "stage_a" / "scenes.csv").open("w", newline="") as file:
@@ -610,14 +808,37 @@ def test_the_whole_analysis_finds_a_known_effect(stage_a):
     assert analysis.main() == 0
     result = json.loads((stage_a / "analysis" / "result.json").read_text(encoding="utf-8"))
     assert result["response"]["at_40"]["mean"] == pytest.approx(-0.3, abs=0.02)
-    assert result["reading"][0].startswith("H1 supported") and "harm" in result["reading"][1]
+    assert result["reading"][0].startswith("H1 supported") and "harm" in result["reading"][-1]
     with (stage_a / "analysis" / "policies.csv").open(newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
     assert len(rows) == 20 and {row["scenes_far"] for row in rows} == {"197"}
     report = (stage_a / "analysis" / "report.md").read_text(encoding="utf-8")
-    assert sum(line.startswith(("| 0 |", "| 40 |")) for line in report.splitlines()) == 20
+    main_table = report[: report.index("With speeds minus without:")]
+    assert sum(line.startswith(("| 0 |", "| 40 |")) for line in main_table.splitlines()) == 20
+    for title in analysis.CHECK_TITLES.values():
+        assert sum(line.startswith(f"| {title} |") for line in report.splitlines()) == 3
+    for text in ("R at step 13", "R, spread", "step 7 swap followed", "Spearman", "McNemar p", "40 mm cost 25.0 points"):
+        assert text in report
+    assert "No check points to another reading." in report and "at_40 in 5 of 5" in report
+    assert f"All 20 runs were trained, evaluated and measured offline at commit `{'a' * 40}`." in report
     with pytest.raises(SystemExit, match="exists already"):
         analysis.main()
+
+
+@pytest.mark.parametrize(
+    "name", ["joint_error_zero_is_possible", "wrong_level_works", "exact_level_can_be_measured"]
+)
+def test_nothing_is_analysed_if_check_2_stopped_the_stage(stage_a, name):
+    (stage_a / "verdict_check_2" / "verdict.json").write_text(json.dumps(CHECK_2 | {name: False}))
+    with pytest.raises(SystemExit, match="check 2 stopped stage A"):
+        analysis.main()
+
+
+def test_near_scenes_are_those_before_the_measured_step():
+    course = made_up_course(0.6, scenes=50)
+    course["C/distance_m"][:5, 9] = 0.1
+    course["C/distance_m"][5:20, 10] = 0.1
+    assert analysis.measure_policy(course, {}, STUDY)["scenes_far"] == 45
 
 
 def test_the_report_names_missing_room_for_harm(stage_a):
@@ -628,6 +849,25 @@ def test_the_report_names_missing_room_for_harm(stage_a):
     assert "H1 supported" in report and "- Check 2 left no room for harm to show" in report
 
 
+def test_the_report_names_other_commits_and_other_readings(stage_a):
+    name = rules.run_name(0.04, True, 4)
+    path = stage_a / "a" / name / "stage_a" / "provenance.json"
+    path.write_text(path.read_text().replace("a" * 40, "b" * 40))
+    for seed in STUDY["conditions"]["seeds"]:  # slow only in scenes in which the hand comes near early
+        slow, quick = (made_up_course(share, noise_m=0.002, seed=seed) for share in (0.1, 0.8))
+        course = {key: np.concatenate([slow[key][:100], quick[key][100:]]) for key in slow}
+        for run in "OCN":
+            course[f"{run}/distance_m"][:100, 8] = 0.11
+        np.savez(stage_a / "a" / rules.run_name(0.04, True, seed) / "stage_a" / "course.npz", **course)
+    assert analysis.main() == 0
+    report = (stage_a / "analysis" / "report.md").read_text(encoding="utf-8")
+    assert "**The runs were made at different commits:**" in report
+    assert f"- `{'b' * 40}`, evaluation: {name}\n" in report and f"- `{'a' * 40}`, training: all runs\n" in report
+    top = report[: report.index("Validity:")]
+    assert "**Checks that point to another reading.** The main test decides." in top
+    assert "- H1 supported" in top and "- R without near scenes: H1 refuted, in the main test supported" in top
+
+
 def test_the_report_of_an_invalid_stage_has_numbers_but_no_reading(stage_a):
     for folder in (stage_a / "a").iterdir():
         path = folder / "stage_a" / "scenes.csv"
@@ -635,8 +875,10 @@ def test_the_report_of_an_invalid_stage_has_numbers_but_no_reading(stage_a):
     assert analysis.main() == 0
     report = (stage_a / "analysis" / "report.md").read_text(encoding="utf-8")
     assert "- Stage A is invalid. Not met: exact policies work" in report
-    assert not any(word in report.lower() for word in VERDICTS)
-    assert sum(line.startswith(("| 0 |", "| 40 |")) for line in report.splitlines()) == 20
+    assert not any(word in report.lower() for word in (*VERDICTS, "another reading"))
+    assert "| R by analysis of variance | at_40 |" in report
+    main_table = report[: report.index("With speeds minus without:")]
+    assert sum(line.startswith(("| 0 |", "| 40 |")) for line in main_table.splitlines()) == 20
 
 
 def test_the_analysis_refuses_incomplete_and_uncommitted_runs(stage_a):
