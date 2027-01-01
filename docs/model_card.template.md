@@ -50,7 +50,7 @@ Success in 100 new simulated scenes per task:
 
 {{comparison_table}}
 
-Time and jerk are given as policy / classical controller.
+Time and jerk are given as policy / classical controller. The time per object counts only scenes that both solved.
 
 The reader was tested three times with new sentences, by other AIs and not by human users, and improved after the first and the second test. These weights are those of test 3. **Bold** marks a missed limit:
 

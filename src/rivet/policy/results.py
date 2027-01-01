@@ -123,17 +123,33 @@ class ResultsPage:
         ]
         return table(["Task", "Scenes solved", "Mean time"], rows)
 
+    def _scenes(self, method: str) -> dict[tuple[str, str], dict[str, str]]:
+        path = self._outputs / "final_test" / "test" / f"{method}.csv"
+        with path.open(encoding="utf-8", newline="") as file:
+            return {(row["task"], row["seed"]): row for row in csv.DictReader(file)}
+
+    def times_per_object(self, task: str, rate_hz: float = 10.0) -> tuple[float, float]:
+        """Seconds for each named object, policy and controller, in the scenes that both solved."""
+        policy, controller = self._scenes("policy"), self._scenes("controller")
+        both = [
+            (row, controller[key]) for key, row in policy.items()
+            if key[0] == task and row["success"] == controller[key]["success"] == "True"
+        ]
+        objects = sum(int(ours["named"]) for ours, _ in both)
+        ours_s, theirs_s = (sum(int(pair[i]["steps"]) for pair in both) / rate_hz / objects for i in (0, 1))
+        return ours_s, theirs_s
+
     def comparison_table(self) -> str:
         policy, controller = self.final["methods"]["policy"], self.final["methods"]["controller"]
         rows = []
         for task in TASKS:
-            ours, theirs = policy[task], controller[task]
+            ours, theirs, times = policy[task], controller[task], self.times_per_object(task)
             rows.append([
                 task.capitalize(), f"**{of(ours['solved'], ours['scenes'])}**", f"{100 * ours['target']:.0f}%",
                 spread(ours["solved"], ours["scenes"]), of(theirs["solved"], theirs["scenes"]),
-                f"{ours['time_s']:.0f} / {theirs['time_s']:.0f} s", f"{ours['jerk_99']:.0f} / {theirs['jerk_99']:.0f}",
+                f"{times[0]:.1f} / {times[1]:.1f} s", f"{ours['jerk_99']:.0f} / {theirs['jerk_99']:.0f}",
             ])
-        header = ["Task", "Policy", "Goal", "95% range", "Controller", "Mean time", "Joint jerk (rad/s³)"]
+        header = ["Task", "Policy", "Goal", "95% range", "Controller", "Time per object", "Joint jerk (rad/s³)"]
         return table(header, rows)
 
     def repeated_table(self) -> str:

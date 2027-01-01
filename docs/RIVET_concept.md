@@ -6,7 +6,7 @@ RIVET is a simulated workbench assistant that follows English instructions. A 7-
 
 | | |
 |---|---|
-| **Status** | Robot model, motion and grasping complete; tasks next |
+| **Status** | Complete up to the release; see the [roadmap](RIVET_roadmap.md) and the [results](results.md) |
 | **Purpose** | Portfolio project |
 | **Scope** | Simulation only |
 | **Stack** | Fusion 360, MuJoCo, Python, PyTorch |
@@ -82,6 +82,8 @@ A classical controller solves the tasks first. It then produces the demonstratio
 
 These are outside the core and start only after M7:
 
+- Finding objects that the policy never learned.
+- Telling the policy where the other objects are, so that it can avoid them.
 - Reinforcement learning for more robust grasps.
 - Fine-tuning a small vision-language-action model on a cloud GPU.
 - Holding a workpiece for the user.
@@ -331,7 +333,7 @@ All six joints are driven independently. A 0.8 Nm proximal joint gives roughly 1
 | Lens position at the zero pose | (0, −45, 850) mm |
 | Tilt | 20° toward the hand axis |
 | Field of view | About 60° horizontal |
-| Policy image | 128–224 px, set per experiment |
+| Policy image | 128 × 128 px |
 
 The camera sits on the palm side between `finger_b` and `finger_c`, so it looks between two fingers. A rendered check in the `ready` pose shows all three finger pads.
 
@@ -476,7 +478,7 @@ The controller may read exact object poses from the simulator. It is an expert f
 
 ### 13.1 Inputs and outputs
 
-| Item | Default |
+| Item | Choice |
 |---|---|
 | Images | Wrist camera 128 × 128 px, overhead camera 192 × 128 px |
 | Robot state | Joint positions and speeds, finger touch, wrist force and torque |
@@ -493,7 +495,7 @@ The controller may read exact object poses from the simulator. It is an expert f
 - One small network per camera that finds the objects in its images.
 - Transformer that reads the found object, its free slot, the robot state and the command, and predicts a chunk of actions. It is trained by behaviour cloning.
 - Size and batch chosen to fit 6 GB of GPU memory with mixed precision.
-- A diffusion-style output is an optional comparison.
+- A diffusion-style output was not tried.
 
 ### 13.3 Training order
 
@@ -576,15 +578,15 @@ RIVET-github/
 │   ├── tasks/              fetch, sort, tidy
 │   ├── envs/               gymnasium environment, observations, actions
 │   ├── data/               demonstration recording and loading
-│   ├── policy/             model, training, inference (M5)
-│   ├── language/           instruction templates and encoder (M6)
-│   └── evaluation/         (M7)
+│   ├── policy/             model, training, inference, evaluation, results page
+│   └── language/           sentences, spelling, encoder and reader
 ├── scripts/
+├── notebooks/
 ├── tests/
 └── docs/
 ```
 
-Folders marked with a milestone do not exist yet.
+The dataset, trained weights and test results are in `outputs/`, which is not in git.
 
 ### 15.3 Compute
 
@@ -594,7 +596,7 @@ Folders marked with a milestone do not exist yet.
 | Policy training and inference | Laptop GPU, 6 GB |
 | Vision-language-action fine-tuning (extension) | Cloud GPU |
 
-Camera rendering is likely to be slower than physics. Images are rendered at the policy rate, at low resolution, and stored compressed. Training saves regular checkpoints.
+Images are rendered at the policy rate, at low resolution, and stored compressed. Training saves regular checkpoints.
 
 ---
 
@@ -614,7 +616,13 @@ Method:
 - At least 50 random trials per task and condition.
 - The same test scenes for the classical controller and the policy.
 - Test seeds, objects and sentences are never used in training.
-- Every failure gets a cause: wrong object, missed grasp, drop, collision or timeout.
+- Every failure gets a cause: wrong object, not picked up, not placed, tipped over or fell, collision, or a misread or refused sentence.
+
+What was measured is in [results.md](results.md). In short:
+
+- **Known objects:** the policy met its goals for all three tasks and is about as fast as the classical controller, but its motion is rougher and tidying is the weakest task.
+- **New phrasings:** most are read right; one limit of the last test was missed.
+- **New objects:** one of three was found. The policy does not generalize to new objects in general.
 
 ---
 
@@ -623,7 +631,7 @@ Method:
 | Risk | Effect | Response |
 |---|---|---|
 | Thin parts flat on the bench are too low for the fingertips | They cannot be picked up | Leave them out of the object set; put circuit boards on standoffs (Section 8) |
-| Policy drifts away from the demonstrations | Failed tasks | Add recovery demonstrations with small disturbances |
+| Policy drifts away from the demonstrations | Failed tasks | Noise on joints and object estimates in training; recovery demonstrations were not needed for the goals |
 | Similar sentences are confused | Wrong object or bin | Contrast tests; one vector per word if needed |
 | Contact is unstable | Objects slip or jitter | Tune friction and solver settings; keep collision shapes simple |
 | Image training is slow on a laptop | Slow progress | Small images, cached data, one task first |

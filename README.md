@@ -14,6 +14,16 @@ A classical controller solves the tasks first and produces demonstrations. An im
 
 *Four typed instructions, one after the other, shown at 4x speed. The learned policy moves the arm and sees the bench only through its two cameras. There is no hammer, so that sentence is refused; the typing mistake in "scews" is corrected. The scene was picked for its objects; how often the robot succeeds is measured [below](#english-instructions).*
 
+## Results in short
+
+| 100 new scenes per task | Learned policy, right command given | Learned policy, told by a sentence | Classical controller |
+|---|---|---|---|
+| Fetch one object | 99 | 98 | 100 |
+| Sort 1 to 3 objects | 95 | 95 | 100 |
+| Tidy everything | 72 | 79 | 100 |
+
+Everything is simulation. The policy sees camera images, while the controller reads exact object poses. The sentences were written by another AI, not by human users. The columns come from different tests, each run once with everything fixed beforehand. What failed and which limits were missed: [docs/results.md](docs/results.md).
+
 ## Status
 
 | # | Milestone | Status |
@@ -25,9 +35,9 @@ A classical controller solves the tasks first and produces demonstrations. An im
 | M4 | Environment and demonstration data | Done |
 | M5 | Learned policy from images | Done |
 | M6 | English instructions | Done, one of 12 limits missed |
-| M7 | Evaluation, demo video and release | |
+| M7 | Evaluation, demo video and release | In progress: weights and video are not online yet |
 
-Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md). All test results, with pictures of failures and the limits that were missed: [docs/results.md](docs/results.md).
+Today the robot can fetch, sort and tidy ten kinds of bench objects, either with the classical controller or with a policy that sees them through two cameras. It takes typed English instructions: a separate reader turns each sentence into a structured command, and the policy itself does not read the sentence. Details: [docs/RIVET_roadmap.md](docs/RIVET_roadmap.md).
 
 ## Robot
 
@@ -142,7 +152,7 @@ The final test compares the policy with the classical controller in the same 100
 | Sort 1 to 3 objects | **95 of 100** | 80 | 89 to 98% | 100 of 100 |
 | Tidy everything | **72 of 100** | 70 | 63 to 80% | 100 of 100 |
 
-The rules are the same as in the [task test](#tasks). The range shows which true success rates fit the result. For tidy it reaches below the goal, so another 100 scenes could miss it.
+The rules are the same as in the [task test](#tasks). The range shows which true success rates fit the result. For tidy it reaches below the goal, so another 100 scenes could miss it. In three later tests with new scenes, the same policy solved 89, 78 and 82 tidy scenes; over all four tests, it solved 321 of 400.
 
 **What the policy knows.** While it runs, it gets only camera images, robot state and the command, never exact object poses; a unit test checks this. In training, the object poses recorded in the simulator were used as labels, to teach the two networks where the objects are in the images. The places on the bench, such as bins and shelf, are fixed and known. The classical controller has an advantage in this comparison, because it reads exact object poses.
 
@@ -151,6 +161,7 @@ The rules are the same as in the [task test](#tasks). The range shows which true
 | Size | 5.8 million parameters, plus 0.9 million for each camera network |
 | Policy training | 48 minutes on a laptop RTX 4050, at most 352 MB of GPU memory |
 | One step with both images | 18 ms in the median, at most 81 ms, on 4 CPU threads |
+| Time per object, in scenes that both solved | 8.4 to 10.5 s, against 9.8 to 10.4 s for the classical controller |
 | Joint jerk (99% quantile) | 191 to 209 rad/s³, against 72 to 75 rad/s³ for the classical controller |
 
 Known limitations:

@@ -58,13 +58,13 @@ There were 3 to 5 objects on the bench, or all ten in the last row. Two earlier 
 
 The policy and the classical controller started from the same 100 new scenes per task:
 
-| Task | Policy | Goal | 95% range | Controller | Mean time | Joint jerk (rad/s³) |
+| Task | Policy | Goal | 95% range | Controller | Time per object | Joint jerk (rad/s³) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Fetch | **99 of 100** | 90% | 95 to 100% | 100 of 100 | 9 / 10 s | 192 / 74 |
-| Sort | **95 of 100** | 80% | 89 to 98% | 100 of 100 | 15 / 16 s | 191 / 75 |
-| Tidy | **72 of 100** | 70% | 63 to 80% | 100 of 100 | 48 / 41 s | 209 / 72 |
+| Fetch | **99 of 100** | 90% | 95 to 100% | 100 of 100 | 8.4 / 9.8 s | 192 / 74 |
+| Sort | **95 of 100** | 80% | 89 to 98% | 100 of 100 | 10.0 / 10.4 s | 191 / 75 |
+| Tidy | **72 of 100** | 70% | 63 to 80% | 100 of 100 | 10.5 / 10.3 s | 209 / 72 |
 
-Time and jerk are given as policy / controller. The comparison is not even: the controller knows exact object poses, and the policy has to find the objects in the images. One policy step takes 18 ms in the median and at most 81 ms on the CPU.
+Time and jerk are given as policy / controller. The time per object counts only scenes that both solved. The comparison is not even: the controller knows exact object poses, and the policy has to find the objects in the images. In training, recorded object poses were used as labels for the two networks that find them; they are never an input of the policy. One policy step takes 18 ms in the median and at most 81 ms on the CPU.
 
 ### The same policy in four tests
 
@@ -91,6 +91,8 @@ One test of 100 scenes is a rough measure, above all for tidying. All four tests
 | **All failures** | **5** | **22** | **79** |
 
 *Not picked up* and *not placed* are scenes that ran out of time.
+
+One rule is stricter than it should be. A scene ends as "fell" when an object is more than 5 mm below the bench top, and an object that is dropped can sink in that far for a moment when it lands. In a look at the recordings afterwards, this had ended 4 of these 1200 scenes although the object was still on the bench. They stay counted as failures, and whether the policy would have solved them is not known.
 
 Each picture below shows the first scene in its test that failed in this way. None was picked by hand.
 
@@ -165,6 +167,10 @@ The last column is a control: the known object of each pair, also alone on the b
 The marker pen and the sensor board were never found in the images, so the arm did not even try to grasp them. Every new object that was found was also placed. A likely reason is colour, but this was not tested: the bearing looks like the nut, while the pen and the sensor board have other colours than the screwdriver and the circuit board.
 
 ![Four moments of a fetch scene: the blue marker pen lies on the bench, and the arm stays away from it](images/failure_new_object.jpg)
+
+## Demo video
+
+`scripts/make_video.py` renders the demo video from recorded scenes of the third language test. The scenes were picked, and the picture says so and how fast each one is played.
 
 ## All missed limits
 

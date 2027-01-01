@@ -9,7 +9,7 @@
 | M4 | Environment and demonstration data | Done (2026-12-29) |
 | M5 | Learned policy from images | Done (2026-12-31) |
 | M6 | English instructions | Done (2027-01-01), one limit missed |
-| M7 | Evaluation, demo video and release | |
+| M7 | Evaluation, demo video and release | In progress: weights and video are not online yet |
 | M8 | Extensions (optional) | |
 
 Each milestone ends in something that can be shown. M0–M3 already form a complete demo without learning. M4–M6 add the AI part. M7 makes it portfolio-ready.
@@ -100,8 +100,16 @@ Limits: objects are known by name and hardly by function, and an object that is 
 - Comparison with the classical controller on known objects, new objects and new phrasings.
 - Results table, failure analysis, demo video and final README.
 
+Done when all results are on one page, the quick start works in an empty environment, and the weights and the video are online.
+
+Result so far: [results.md](results.md) is written by a script from the saved test results and names every missed limit. For three new objects, the policy was told the name of the most similar known one, 50 scenes each. It placed the ball bearing 48 times and never found the marker pen or the sensor board; the classical controller placed all 150. Every command of the quick start that needs no window was tried in an empty environment on Windows, long trainings only for a few steps. The demo video is rendered from recorded test scenes.
+
+Limit: the policy knows ten kinds of objects, and a new one is found only if it looks much like a known one.
+
 ### M8 — Extensions (optional)
 
+- Finding objects that the policy never learned, for example with a general image network.
+- Telling the policy where the other objects are, so that it can avoid them.
 - Reinforcement learning for more robust grasps.
 - A policy that learns from the sentence itself.
 - A wider turning range of the last wrist joint (±270°), with a new dataset and a new training.

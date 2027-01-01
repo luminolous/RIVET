@@ -36,7 +36,7 @@ The policy and the classical controller started from the same 100 new scenes per
 
 {{comparison_table}}
 
-Time and jerk are given as policy / controller. The comparison is not even: the controller knows exact object poses, and the policy has to find the objects in the images. One policy step takes {{step_ms}} ms in the median and at most {{slowest_ms}} ms on the CPU.
+Time and jerk are given as policy / controller. The time per object counts only scenes that both solved. The comparison is not even: the controller knows exact object poses, and the policy has to find the objects in the images. In training, recorded object poses were used as labels for the two networks that find them; they are never an input of the policy. One policy step takes {{step_ms}} ms in the median and at most {{slowest_ms}} ms on the CPU.
 
 ### The same policy in four tests
 
@@ -53,6 +53,8 @@ One test of 100 scenes is a rough measure, above all for tidying. All four tests
 {{cause_table}}
 
 *Not picked up* and *not placed* are scenes that ran out of time.
+
+One rule is stricter than it should be. A scene ends as "fell" when an object is more than 5 mm below the bench top, and an object that is dropped can sink in that far for a moment when it lands. In a look at the recordings afterwards, this had ended 4 of these 1200 scenes although the object was still on the bench. They stay counted as failures, and whether the policy would have solved them is not known.
 
 Each picture below shows the first scene in its test that failed in this way. None was picked by hand.
 
@@ -101,6 +103,10 @@ The last column is a control: the known object of each pair, also alone on the b
 The {{never_found}} were never found in the images, so the arm did not even try to grasp them. Every new object that was found was also placed. A likely reason is colour, but this was not tested: the bearing looks like the nut, while the pen and the sensor board have other colours than the screwdriver and the circuit board.
 
 ![Four moments of a fetch scene: the blue marker pen lies on the bench, and the arm stays away from it](images/failure_new_object.jpg)
+
+## Demo video
+
+`scripts/make_video.py` renders the demo video from recorded scenes of the third language test. The scenes were picked, and the picture says so and how fast each one is played.
 
 ## All missed limits
 
