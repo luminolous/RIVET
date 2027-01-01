@@ -12,8 +12,8 @@
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="MuJoCo 4.2" src="https://img.shields.io/badge/MuJoCo-4.2-7C4DFF">
   <img alt="PyTorch 2.14" src="https://img.shields.io/badge/PyTorch-2.14-EE4C2C?logo=pytorch&logoColor=white">
-  <img alt="pytest 554 passed" src="https://img.shields.io/badge/pytest-554%20passed-4C9A2A?logo=pytest&logoColor=white">
-  <a href="https://huggingface.co/lumicero/collections"><img alt="Models and data on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-models%20and%20data-FFD21E?logo=huggingface&logoColor=white"></a>
+  <img alt="pytest 549 passed" src="https://img.shields.io/badge/pytest-549%20passed-4C9A2A?logo=pytest&logoColor=white">
+  <a href="https://huggingface.co/collections/lumicero/rivet"><img alt="Models and data on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-models%20and%20data-FFD21E?logo=huggingface&logoColor=white"></a>
   <a href="LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-555555"></a>
 </p>
 
@@ -131,11 +131,11 @@ python scripts/download_weights.py
 python scripts/demo_instruction.py
 ```
 
-The second command fetches the weights (33 MB) and the sentence encoder (91 MB) and verifies their checksums. **We have not published the weights yet, so this step stops with a message for now.** In the demo you type sentences into the terminal and watch the robot in a window. Type `new` for other objects and `quit` to leave. A CPU is enough.
+The second command fetches the weights (33 MB) and the sentence encoder (91 MB) and verifies their checksums. You find them on [Hugging Face](https://huggingface.co/lumicero/rivet). In the demo you type sentences into the terminal and watch the robot in a window. Type `new` for other objects and `quit` to leave. A CPU is enough.
 
 ### Train it yourself
 
-Record the demonstrations first. That takes about 35 minutes on 10 processes and 1.8 GB of disk space.
+Record the demonstrations first. That takes about 35 minutes on 10 processes and 2 GB of disk space. You can also download [our recordings](https://huggingface.co/datasets/lumicero/rivet-demonstrations) into `outputs/dataset/` and skip the first two commands.
 
 ```bash
 python scripts/record_dataset.py --split train --count 600

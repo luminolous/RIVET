@@ -1,6 +1,6 @@
 # The trained weights, as a download from Hugging Face. See scripts/download_weights.py.
 
-repository: null            # such as name/rivet; filled in when the weights are online
+repository: lumicero/rivet
 revision: main
 
 # Files there and here, below outputs/runs/. Their checksums are in final_test.yaml and instruction_test.yaml.

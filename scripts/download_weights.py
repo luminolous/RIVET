@@ -45,7 +45,7 @@ def fetch(name, source):
 
     weights = load_config("weights")
     if not weights["repository"]:
-        raise SystemExit("the weights are not online yet; see configs/weights.yaml")
+        raise SystemExit("configs/weights.yaml names no repository to download from")
     return Path(hf_hub_download(weights["repository"], name, revision=weights["revision"]))
 
 
