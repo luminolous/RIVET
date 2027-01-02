@@ -1,0 +1,85 @@
+# Study R2: do joint speeds slow the reaction even when sight is good? The plan is
+# docs/research/R2_speeds_good_sight.md; numbers in brackets are its sections.
+# Locked with the plan: a change needs a dated note there.
+
+# What the two kinds of sight add to `policy` below [2]. Within one kind, only the joint speeds differ.
+sights:
+  exact: {exact_poses: true}                # diagnosis only
+  finders:
+    exact_poses: false
+    finders: {wrist_cam: finder_wrist_cam, overhead_cam: finder_overhead_cam}   # released, trained once
+    use_confidence: false
+    estimate_noise: {position_m: 0.002, direction_rad: 0.035}                   # in training
+seeds: [10, 11, 12, 13, 14, 15, 16]
+
+# Names as in r1.yaml, because its functions read them.
+sight: {near_m: 0.12, directions: 64}
+correction: {size_m: 0.04, step: 5, measured_step: 10, course_steps: [6, 13], last_step: 14}
+
+# O: ordinary, C: correction, N: no correction. A short run stops after last_step.
+scene_sets:
+  main: {first_seed: 2072000, count: 200, runs: {O: full, C: full, N: short}}
+  check: {first_seed: 2072200, count: 100, runs: {O: full, C: full, N: full}}
+  trial: {first_seed: 2079000, count: 10, runs: {O: full, C: full, N: short}}   # counts for nothing
+recordings: {first_seed: 2073000, count: 100}
+
+# Scenes that were used before, both ends included: as in r1.yaml, and the range of R1.
+used_seeds:
+  - [1000000, 1000599]
+  - [2000000, 2000059]
+  - [2050000, 2050904]
+  - [2060000, 2060102]
+  - [2070000, 2071099]
+  - [3000000, 3000059]
+  - [3050000, 3050099]
+  - [3060000, 3060099]
+  - [3070000, 3070099]
+  - [3080000, 3080099]
+  - [3090000, 3090049]
+  - [3091000, 3091999]                      # kept free for later; not touched here
+
+offline: {ahead: 12, steps: [0, 7], min_swap_m: 0.15}
+
+# Technical check and validity [5].
+checks:
+  technical_seed: 101
+  fallback_joint_noise_rad: 0.02
+  solved: 0.4                               # one of the two groups of a kind of sight, in run O
+  same_before_m: 0.0005
+  repeat_m: 0.001
+  moving_rad_s: 0.4
+  moving_share: 0.9
+  far_share: 0.9
+  reach: 0.6                                # O - N as a share of the correction
+  response_error: 0.05                      # not used in R2
+  failures: 2                               # failed trainings of one policy after which the study stops
+
+# Rules for reading the results [3, 4].
+analysis:
+  relevant_response: 0.15
+  relevant_points: 10
+  interval: 0.95
+  single_interval: 0.975                    # if only one kind of sight is slowed
+  success_interval: 0.9875
+  resamples: 10000
+  readable_solved: [0.15, 0.95]
+  estimate_error_m: 0.02                    # scenes with a worse estimate are left out in one check
+
+policy:
+  tasks: [fetch]
+  action_count: 16
+  model: {width: 128, heads: 4, encoder_layers: 2, decoder_layers: 2, dropout: 0.0}
+  training:
+    steps: 12000
+    batch_size: 128
+    learning_rate: 3.0e-4
+    warmup_steps: 500
+    weight_decay: 1.0e-4
+    gradient_limit: 1.0
+    average_decay: 0.999
+    joint_noise_rad: 0.0                    # 0.02 only by the rule of the technical check
+    first_steps: {count: 10, weight: 3.0}
+    log_every: 50
+    validate_every: 500
+    save_every: 12000                       # only the last checkpoint is used
+  execution: {older_weight: 0.7, min_hand_height_m: 0.0215}
